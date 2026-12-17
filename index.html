@@ -568,9 +568,6 @@ kbd {
   background: #fff9ea;
   color: var(--ink);
 }
-#joystick {
-  display: none;
-}
 .mark {
   position: absolute;
   left: 0;
@@ -657,7 +654,6 @@ kbd {
 .touch #movement,
 .touch kbd,
 .mapping #movement,
-.mapping #joystick,
 .mapping #actions,
 .mapping #return,
 .mapping #messages,
@@ -674,27 +670,6 @@ kbd {
 .mapping .mark i {
   width: 30px;
   height: 30px;
-}
-.touch #joystick {
-  display: grid;
-  place-items: center;
-  pointer-events: auto;
-  position: absolute;
-  width: clamp(108px, 29vmin, 148px);
-  aspect-ratio: 1;
-  bottom: var(--bottom);
-  left: var(--left);
-  border-radius: 50%;
-  background: #233d3159;
-  border: 2px solid #fff8dfb0;
-  box-shadow: inset 0 2px 9px #39351d4d;
-}
-#joystick div {
-  background: #fff8e5e8;
-  width: 46%;
-  height: 46%;
-  border-radius: 50%;
-  box-shadow: 0 3px 5px #34291f47;
 }
 .touch #actions {
   width: min(51vw, 224px);
@@ -725,7 +700,7 @@ kbd {
   margin-bottom: 3px;
 }
 .touch #return {
-  bottom: calc(var(--bottom) + clamp(114px, 30vmin, 154px) + 7px);
+  bottom: var(--bottom);
 }
 #modal {
   z-index: 5;
@@ -1106,12 +1081,6 @@ kbd {
     height: 42px;
     font-size: 14px;
   }
-  .touch #joystick {
-    width: 105px;
-  }
-  .touch #return {
-    bottom: calc(var(--bottom) + 111px);
-  }
 }
 @media (max-width: 370px) {
   #avatar {
@@ -1131,7 +1100,6 @@ kbd {
   transition: none;
 }
 .mapping #actions,
-.mapping #joystick,
 .mapping #return {
   display: none !important;
 }
@@ -1406,7 +1374,6 @@ kbd {
  <div id="stats"><div id="profile"><div id="avatar"></div><div><span id="player"></span><div id="power"><div></div></div></div></div><button id="wishes" aria-label="Open wish list"><i data-i="paw"></i><span></span><i data-i="list"></i></button></div>
  <div id="watch"><i data-i="eye"></i><span></span><div><div></div></div></div>
  <div id="messages" role="status"><div id="notice"></div><div id="jokes"></div></div>
- <div id="joystick"><div></div></div>
  <div id="actions">
   <button id="act"><div id="progress"></div><i data-i="paw"></i><span>Explore</span><kbd>Space</kbd></button>
   <button id="sit"><i data-i="innocent"></i><span>Innocent</span><kbd>I</kbd></button>
@@ -2359,7 +2326,7 @@ const route = (() => {
     return best;
   }
 
-  // A joystick can steer between the citrus trunk and the fence, where no
+  // A cat can fit between the citrus trunk and the fence, where no
   // grid point fits. Follow the narrow strip out before joining a route.
   function connect(p, map, open) {
     const id = snap(p, map, open);
@@ -3225,7 +3192,8 @@ function drawHuman(g, h) {
   const doubtful = act === "skeptical" ? gesture : 0;
   const pet = act === "pet" ? gesture : 0,
     call = act === "call" ? gesture : 0;
-  const drink = act === "drink" ? ease(sat(age * 1.65)) : 0;
+  const brian = h.name === "Brian";
+  const drink = brian ? ease(h.sip || 0) : act === "drink" ? ease(sat(age * 1.65)) : 0;
   // Return to rest before the next step between piles.
   const feed =
     act === "feed" ? ease(sat(age / 0.48)) * ease(sat((1.86 - age) / 0.45)) : 0;
@@ -3234,11 +3202,11 @@ function drawHuman(g, h) {
       ? ease(sat((age - 0.39) / 0.59)) * ease(sat((1.7 - age) / 0.42))
       : 0;
   const release = place * ease(sat((age - 1.06) / 0.15));
-  const cotton = 0xfff6dc,
-    seam = 0xeadbc1,
-    pants = 0xb6aaa3,
-    cuff = 0x998f91,
-    sock = 0xc399ce;
+  const cotton = brian ? 0x343d3c : 0xfff6dc,
+    seam = brian ? 0x242b2d : 0xeadbc1,
+    pants = brian ? 0x777552 : 0xb6aaa3,
+    cuff = brian ? 0x5e5a43 : 0x998f91,
+    sock = brian ? 0xc18a4d : 0xc399ce;
   const skin = 0xf4b88f,
     flush = 0xe69178,
     lip = 0x883838,
@@ -3282,7 +3250,10 @@ function drawHuman(g, h) {
     ];
     line(ankle, foot(-0.041, 0.011), 0.047, sock, 0.049);
     g.ell(...foot(-0.04, 0.064), 0.053, 0.052, 0.125, sock, pitch);
-    line(foot(-0.04, 0.114), foot(-0.04, 0.127), 0.049, 0xf3d7dd, 0.046);
+    if (brian) {
+      g.ell(...foot(-0.081, 0.064), 0.058, 0.023, 0.133, 0x50382e, pitch);
+      line(ankle, foot(0.045, 0), 0.059, sock);
+    } else line(foot(-0.04, 0.114), foot(-0.04, 0.127), 0.049, 0xf3d7dd, 0.046);
   }
   // Torso pivots at the hips. The chair reclines, then the torso moves forward
   // before standing, so the moment of standing reads from across the yard.
@@ -3314,7 +3285,16 @@ function drawHuman(g, h) {
   g.ell(...body(0, 0.416, 0.002), 0.187, 0.071, 0.095, skin, pitch, yaw);
   g.ell(...body(0, 0.435, 0.073), 0.102, 0.056, 0.046, skin, pitch, yaw);
   g.ell(...body(0, 0.377, 0.026), 0.162, 0.064, 0.102, cotton, pitch, yaw);
-  for (let sign = -1; sign <= 1; sign += 2) {
+  if (brian) {
+    // Zip jacket with a little white tee showing between the lapels.
+    g.ell(...body(0, 0.274, 0), 0.218, 0.236, 0.164, cotton, pitch, yaw);
+    g.ell(...body(0, 0.414, 0.098), 0.083, 0.071, 0.042, 0xfffae9, pitch, yaw);
+    line(body(0, 0.074, 0.145), body(0, 0.31, 0.17), 0.007, 0x99a29b);
+    for (const side of [-1, 1]) {
+      line(body(0, 0.313, 0.162), body(side * 0.101, 0.469, 0.081), 0.024, seam);
+      line(body(side * 0.137, 0.16, 0.095), body(side * 0.096, 0.223, 0.146), 0.009, seam);
+    }
+  } else for (let sign = -1; sign <= 1; sign += 2) {
     line(
       body(0.128 * sign, 0.447, -0.068),
       body(0.125 * sign, 0.454, 0.055),
@@ -3332,7 +3312,7 @@ function drawHuman(g, h) {
   const headPitch =
     0.128 + 0.14 * doubtful +
     0.36 * reading + 0.27 * looking +
-    0.29 * pet +
+    (brian ? 0.17 : 0.29) * pet +
     0.23 * reach +
     0.06 * lean -
     0.155 * drink +
@@ -3378,8 +3358,8 @@ function drawHuman(g, h) {
     if (pet)
       wrist = blend(
         wrist,
-        sign === 1
-          ? [0.115, 0.874 + 0.018 * cos(t * 8.1), petZ]
+        sign === (brian ? -1 : 1)
+          ? [sign * 0.115, (brian ? 0.84 : 0.874) + 0.018 * cos(t * 8.1), petZ]
           : [-0.162, 0.727, 0.174],
         pet,
       );
@@ -3428,9 +3408,12 @@ function drawHuman(g, h) {
           : body(-0.164, 0.205 + 0.035 * sin(age * 8), 0.335),
         call,
       );
-    if (act === "drink" && sign === 1)
+    const mug = (brian || act === "drink") && sign === 1;
+    if (h.point && sign < 0)
+      wrist = blend(wrist, [-0.68, 0.93, 0.077], ease(h.point));
+    if (mug)
       wrist = blend(
-        body(0.186, 0.176, 0.304),
+        brian ? body(0.32, 0.225, 0.29) : body(0.186, 0.176, 0.304),
         head(0.069, -0.139, 0.185),
         drink,
       );
@@ -3454,17 +3437,21 @@ function drawHuman(g, h) {
       -0.86,
       -0.495,
     );
-    bead(shoulder, 0.064, skin);
-    line(shoulder, elbow, 0.064, skin, 0.047);
-    bead(elbow, 0.047, skin);
-    line(elbow, wrist, 0.051, skin, 0.032);
+    const sleeve = brian ? cotton : skin;
+    bead(shoulder, brian ? 0.084 : 0.064, sleeve);
+    line(shoulder, elbow, brian ? 0.084 : 0.064, sleeve, brian ? 0.062 : 0.047);
+    bead(elbow, brian ? 0.062 : 0.047, sleeve);
+    line(elbow, wrist, brian ? 0.063 : 0.051, sleeve, brian ? 0.043 : 0.032);
+    if (brian) line(blend(elbow, wrist, 0.88), wrist, 0.047, seam);
     const folded = max(s, sign > 0 ? feed : 0, call, pet, h.pickup?.grip || 0);
     const hand = blend(
       [wrist[0] - sign * 0.014, wrist[1] - 0.039, wrist[2] + 0.013],
       [wrist[0] - sign * 0.023, wrist[1] + 0.001, wrist[2] + 0.042],
       folded,
     );
-    if (act === "drink" && sign === 1) {
+    if (h.point && sign < 0)
+      line(hand, [hand[0] - 0.117 * h.point, hand[1], hand[2] + 0.014], 0.017, skin, 0.012);
+    if (mug) {
       const cup = [wrist[0] - 0.064, wrist[1] + 0.034, wrist[2] + 0.013];
       const rim = [cup[0], cup[1] + 0.046, cup[2] - 0.024 * drink],
         base = [cup[0], cup[1] - 0.069, cup[2] + 0.036 * drink];
@@ -3564,6 +3551,44 @@ function drawHuman(g, h) {
   }
   const oval = (x, y, z, w, h, d, c) =>
     g.ell(...head(x, y, z), w, h, d, c, headPitch, headYaw);
+  function sunglasses() {
+    const z = brian ? 0.129 : 0.112;
+    const frame = brian ? 0x091932 : ink;
+    line(head(-0.018, 0.016, z + 0.022), head(0.018, 0.016, z + 0.022), 0.008, frame);
+    for (const sign of [-1, 1]) {
+      line(head(0.115 * sign, 0.023, z - 0.011), head(0.132 * sign, 0.017, -0.014), 0.009, frame);
+      const x = 0.061 * sign;
+      oval(x, 0.009, z, 0.062, 0.048, 0.019, frame);
+      oval(x, 0.01, z + 0.008, 0.052, 0.037, 0.016, brian ? 0x123568 : glass);
+      if (brian) {
+        // A streak of sky slides over the mirrored lenses as he turns.
+        const glint = x - 0.018 * sin(headYaw);
+        line(head(glint - 0.023, 0.017, z + 0.022), head(glint + 0.019, 0.028, z + 0.021), 0.008, 0x417ab5);
+        line(head(glint - 0.012, 0.014, z + 0.026), head(glint + 0.009, 0.029, z + 0.024), 0.005, 0xb9eaff);
+      } else {
+        line(head(0.056 * sign, -0.005, 0.137), head(0.079 * sign, 0.022, 0.136), 0.0027, 0x92819d);
+      }
+      bead(head(0.108 * sign, 0.026, z + 0.013), 0.0039, brian ? 0xb8cad7 : gold);
+    }
+  }
+  if (brian) {
+    const cap = 0xfff7df, trim = 0xd9ceb4;
+    oval(0, 0.007, -0.037, 0.146, 0.147, 0.127, hair);
+    oval(0, 0, 0, 0.138, 0.162, 0.132, skin);
+    oval(0, -0.077, 0.036, 0.109, 0.081, 0.094, skin);
+    oval(0, -0.025, 0.124, 0.021, 0.021, 0.023, skin);
+    sunglasses();
+    for (const side of [-1, 1]) {
+      oval(side * 0.137, -0.022, 0, 0.022, 0.039, 0.023, skin);
+      oval(side * 0.121, 0.032, 0.025, 0.019, 0.05, 0.035, hair);
+      line(head(0, -0.073, 0.132), head(side * 0.038, -0.058, 0.127), 0.006, lip);
+    }
+    oval(0, 0.099, -0.011, 0.156, 0.106, 0.155, cap);
+    oval(0, 0.09, 0.114, 0.153, 0.017, 0.105, trim);
+    oval(0, 0.096, 0.114, 0.151, 0.016, 0.103, cap);
+    bead(head(0, 0.203, -0.01), 0.015, trim);
+    return;
+  }
   // Large, slightly angular sunglasses make the direction of attention clear.
   oval(0, 0.016, -0.051, 0.146, 0.176, 0.137, hair);
   oval(0, 0.005, 0, 0.126, 0.152, 0.119, skin);
@@ -3589,7 +3614,7 @@ function drawHuman(g, h) {
     0.014,
     0xd7543b,
   );
-  line(head(-0.018, 0.016, 0.134), head(0.018, 0.016, 0.134), 0.008, ink);
+  sunglasses();
   for (let sign = -1; sign <= 1; sign += 2) {
     oval(sign * 0.122, -0.016, -0.007, 0.025, 0.034, 0.018, skin);
     bead(head(sign * 0.132, -0.044, 0.002), 0.01, gold);
@@ -3626,21 +3651,6 @@ function drawHuman(g, h) {
       wave,
       0.004,
     );
-    line(
-      head(0.115 * sign, 0.023, 0.101),
-      head(0.132 * sign, 0.017, -0.014),
-      0.009,
-      ink,
-    );
-    oval(0.061 * sign, 0.009, 0.112, 0.062, 0.048, 0.019, ink);
-    oval(0.061 * sign, 0.01, 0.12, 0.052, 0.037, 0.016, glass);
-    line(
-      head(0.056 * sign, -0.005, 0.137),
-      head(0.079 * sign, 0.022, 0.136),
-      0.0027,
-      0x92819d,
-    );
-    bead(head(0.108 * sign, 0.026, 0.125), 0.0039, gold);
     line(
       head(0, -0.078, 0.124),
       head(sign * 0.024, -0.076, 0.121),
@@ -6837,7 +6847,7 @@ function createMischief(s, signal) {
 
 
 // Epsilon can carry one thing. Each stash keeps its contents until Eylem
-// actually looks there. Her search order only uses past discoveries.
+// actually looks there. She remembers her last find and trusts Brian once.
 function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, play }) {
   const p = s.player, h = s.human;
   const items = {
@@ -6845,14 +6855,15 @@ function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, p
     bag: { id: "bag", name: "peanut bag", p: xyz(-1.83, -3.66), home: [-2.95, 2.28, -3.34] },
   };
   const spots = [
-    { id: "spare", pin: "Chair", name: "spare chair", p: xyz(-2, -4.41), check: xyz(-2, -3.92), nook: [-2.54, 1.75, -4.04] },
+    { id: "spare", pin: "Chair", name: "Brian’s chair", p: xyz(-2, -4.41), check: xyz(-2, -3.92), nook: [-2.54, 1.75, -4.04] },
     { id: "pots", pin: "Pots", name: "flowerpots", p: xyz(-1.83, -1.58), check: xyz(-2, -2.12), nook: [-2.25, 1.75, -1.52] },
     { id: "box", pin: "Box", name: "garden box", p: xyz(2.33, -1.67), check: xyz(1.83, -1.61), nook: [2.10, 1.75, -1.03] },
   ];
+  const [recliner, pots] = spots;
   const all = Object.values(items);
   const actions = p.name !== "Epsilon" ? [] : [
     ...all.map((item) => ({ item, label: "Steal " + item.name })),
-    ...spots.map((spot) => ({ spot, label: "Hide by " + spot.name })),
+    ...spots.map((spot) => ({ spot, label: (spot === recliner ? "Hide under " : "Hide by ") + spot.name })),
   ].map((action) => {
     const { id, p } = action.item || action.spot;
     return { ...action, id, p, pts: 0, anim: "eat", duration: 0.75, range: 0.55, sound: "grass" };
@@ -6879,7 +6890,10 @@ function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, p
       item.hidden = a.spot;
       item.since = s.t;
       p.loot = null;
-      say("The " + item.name + " lives here now.", "win");
+      if (a.spot === recliner && !s.brian.covered) {
+        s.brian.sipAt = s.t;
+        say("Brian saw absolutely nothing.", "win");
+      } else say("The " + item.name + " lives here now.", "win");
     }
   }
 
@@ -6894,7 +6908,12 @@ function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, p
     h.mode = "search";
     s.risk = 0;
     play("chair");
-    say("“Where did I put my " + wanted.name + "?”", "", 3);
+    if (wanted.hidden === recliner && !s.brian.covered) {
+      s.brian.covered = true;
+      s.brian.pointAt = s.t;
+      route = [pots, ...route.filter((spot) => spot !== pots)];
+      say("“Have you checked the flowerpots?” — Brian", "win", 3);
+    } else say("“Where did I put my " + wanted.name + "?”", "", 3);
     return true;
   }
   function approach() {
@@ -6925,7 +6944,7 @@ function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, p
       say("“My " + wanted.name + "! Epsilon…”", "win");
     } else {
       route.shift();
-      say("“Nope. Maybe by the " + route[0].name + "?”", "", 2);
+      say("“Nope. Maybe by " + (route[0] === recliner ? "" : "the ") + route[0].name + "?”", "", 2);
       approach();
     }
   }
@@ -7022,6 +7041,7 @@ function createGame(name, untimed, audio, signal) {
     bed: vec(3.083, -2.71),
     catnip: vec(-1.583, -1.16),
     chairs: vec(-1.84, -2.22),
+    brian: vec(-1.54, -4.28),
     panel: vec(-3.16, -5.41),
     back: vec(-4.87, -5.412),
     home: vec(1.24, 5.24),
@@ -7034,6 +7054,7 @@ function createGame(name, untimed, audio, signal) {
     ["grass", "Nibble grass", "eat", 1.55, E ? 20 : 15, 0.77, "grass"],
     ["sun", "Sunbathe", "sleep", 2.9, 15, 0.87, "sun"],
     ["chairs", "Lap time", "lap", 3.3, 25, 0.81, "purr"],
+    ["brian", "Nap on Brian", "lap", 4.5, 0, 0.54, "purr"],
     ["gate", "Peek outside", "sit", 1.55, 20, 0.72, "purr"],
     ["catnip", "Rub on catnip", "catnip", 5.55, 20, 0.71, "rub"],
     E
@@ -7086,6 +7107,33 @@ function createGame(name, untimed, audio, signal) {
     (a.yaw += wrap(dir(a.p, b) - a.yaw) * Math.min(1, dt * 10));
   const aim = (a, ang, dt) =>
     (a.yaw += wrap(ang - a.yaw) * Math.min(1, dt * 10));
+  // Both laps fulfill the same wish. Only Eylem supervises the yard.
+  by("brian").wish = by("chairs");
+  const nextChair = ([x, y, z]) => [x, y, z - 1.35];
+  const b = s.brian = Object.assign(P("Brian", vec(-0.22, -4.56), -1.35), {
+    chair: nextChair(chair), lap: nextChair(nav.supervisor.lap),
+    sit: 0, lean: 0, turn: 0, sipAt: -10, pointAt: -10, covered: false,
+  });
+  const footrest = vec(-1.94, -3.98);
+  paths(b, footrest);
+  function tickBrian(dt) {
+    if (b.path.length) return stroll(b, dt, 1.24);
+    if (b.sit < 1) {
+      aim(b, 1.17, dt);
+      b.sit = clamp(b.sit + dt);
+      b.p = blend(footrest, b.chair, b.sit * b.sit * (3 - 2 * b.sit));
+    }
+    const glance = s.t - b.sipAt, hint = s.t - b.pointAt;
+    const gesture = (t, end) => clamp(Math.min(t, end - t) * 3);
+    b.sip = gesture(glance - 0.52, 1.12);
+    b.point = gesture(hint - 0.18, 1.85);
+    const pet = s.task?.a.id === "brian" && b.sit === 1;
+    pose(b, pet ? "pet" : "rest");
+    const look = glance < 0.75 || s.t < 3.1 || dist(p.p, b.p) < 1.6;
+    const turn = look && !pet ? clamp(wrap(dir(b.p, p.p) - b.yaw), -0.84, 0.84) : 0;
+    b.turn = mix(b.turn, mix(turn, -1, b.point), clamp(dt * 6));
+    b.lean = mix(b.lean, pet ? 0 : gesture(glance, 0.84) || (look ? 0.46 : 0), clamp(dt * 6));
+  }
   s.mischief = createMischief(s, signal);
   const cleanup = createCleanup(s, {
     loc, paths, stroll, aim, pose, play, say, goBack,
@@ -7156,7 +7204,7 @@ function createGame(name, untimed, audio, signal) {
     a.p = [x, mix(old[1], ground(x, z), clamp(dt * 21)), z];
     if (d > 0.00005) {
       a.speed = d / dt;
-      a.stride += d * (a === h ? 5.9 : 12.8);
+      a.stride += d * (a === h || a === b ? 5.9 : 12.8);
       aim(a, Math.atan2(x - old[0], z - old[2]), dt * 1.55);
       pose(a, "walk");
       if (a === p) {
@@ -7389,6 +7437,11 @@ function createGame(name, untimed, audio, signal) {
       }
     }
     s.task = { a, dur: steal ? 1.9 : a.duration, elapsed: 0, steal };
+    if (a.id === "brian" && b.sit < 1) {
+      pose(p, "sit");
+      s.task.waitForSeat = true;
+      return;
+    }
     // Line up with the pot or patch even if the player used Space from the edge.
     if (a.id === "bed" || a.id === "catnip") {
       if (aiTask === a.id) {
@@ -7466,6 +7519,11 @@ function createGame(name, untimed, audio, signal) {
     let m = s.task,
       a = m.a,
       id = a.id;
+    if (m.waitForSeat) {
+      if (b.sit < 1) return;
+      m.waitForSeat = false;
+      beginAction();
+    }
     if (m.align) {
       if (p.path.length) stroll(p, dt, 1.28);
       if (!p.path.length) beginAction();
@@ -7522,7 +7580,7 @@ function createGame(name, untimed, audio, signal) {
         m.phase = "Wiggle time";
       }
     }
-    if (["sun", "chairs", "clover"].includes(id))
+    if (a.anim === "lap" || id === "sun" || id === "clover")
       s.energy = Math.min(100, s.energy + dt * 40);
     if (f < 1) return;
     s.task = null;
@@ -7568,8 +7626,9 @@ function createGame(name, untimed, audio, signal) {
       distract("Crows", 6);
       play("crow");
     }
-    if (s.done[id]) say("Already enjoyed. Try another wish.");
-    else prize(a);
+    const wish = a.wish || a;
+    if (s.done[wish.id]) say(id === "brian" ? "Brian’s coffee is getting cold." : "Already enjoyed. Try another wish.");
+    else prize(wish);
   }
   const excuses = {
     wash: "This paw was filthy.",
@@ -7960,7 +8019,7 @@ function createGame(name, untimed, audio, signal) {
       play("dog");
       distract("Dog", 6);
       if (s.task?.steal) say("Barking next door. Safe up here.");
-      else if (s.task?.a.id === "chairs") say("Barking next door. Safe on her lap.");
+      else if (s.task?.a.anim === "lap") say("Barking next door. Safe on a lap.");
       else {
         cancel();
         s.alarm = 1.15;
@@ -7995,13 +8054,14 @@ function createGame(name, untimed, audio, signal) {
     )
       s.feedFocus = 0;
     for (let c of [p, q]) c.silly = Math.max(0, c.silly - dt);
-    for (let a of [p, h, q, ...s.birds]) {
+    for (let a of [p, h, b, q, ...s.birds]) {
       a.age += dt;
       a.speed = 0;
       a.t = s.t;
     }
     for (let k of ["innocent", "meow", "cool", "alarm"])
       s[k] = Math.max(0, s[k] - dt);
+    tickBrian(dt);
     s.cover = mix(s.cover, s.push, 1 - Math.exp(-9 * dt));
     if (s.task?.a.id !== "sun") {
       s.sun[0] = 1.32 + 0.58 * Math.sin(s.t * 0.114);
@@ -8036,7 +8096,8 @@ function createGame(name, untimed, audio, signal) {
       if (s.energy >= 31) exhausted = s.exhausted = false;
       return;
     }
-    let sprint = input.run && s.energy > 0 && !exhausted && !fear();
+    const runningToTap = s.target?.run && !input.x && !input.z;
+    const sprint = (input.run || runningToTap) && s.energy > 0 && !exhausted && !fear();
     let speed =
       (p.silly
         ? sprint
@@ -8125,10 +8186,11 @@ function createGame(name, untimed, audio, signal) {
       pos[1] = mix(c.p[1], target[1] - 0.21, f);
       return pos;
     }
-    if (c === p && s.task?.a.id === "chairs") {
+    if (c === p && s.task?.a.anim === "lap") {
       let m = s.task,
         f = clamp(Math.min(m.elapsed, m.dur - m.elapsed) * 2.4),
-        r = blend(p.p, m.steal ? seat : nav.supervisor.lap, f);
+        lap = m.a.id === "brian" ? b.lap : nav.supervisor.lap,
+        r = blend(p.p, m.steal ? seat : lap, f);
       r[1] += Math.sin(f * Math.PI) * 0.28;
       return r;
     }
@@ -8414,6 +8476,34 @@ function gardenProps(brush, s) {
 }
 
 
+// Use screen coordinates to recognize the second tap. The camera may have
+// moved since the first tap, so keep the original path and destination.
+function createGroundTaps() {
+  let last;
+  function clear() {
+    last = null;
+  }
+  function remember(e, target) {
+    if (e.pointerType === "touch" && target && !target.id)
+      last = { target, x: e.clientX, y: e.clientY, time: e.timeStamp };
+  }
+  function repeat(e, target) {
+    const first = last;
+    clear();
+    if (
+      !first ||
+      first.target !== target ||
+      e.pointerType !== "touch" ||
+      e.timeStamp - first.time > 350 ||
+      Math.hypot(e.clientX - first.x, e.clientY - first.y) > 36
+    ) return false;
+    target.run = true;
+    return true;
+  }
+  return { clear, remember, repeat };
+}
+
+
 const $ = (id) => document.getElementById(id),
   qsel = (sel) => document.querySelector(sel);
 const set = (el, t) => {
@@ -8464,10 +8554,10 @@ let s = null,
   noticeEnd = 0;
 let input = { x: 0, z: 0, run: false },
   keys = new Set(),
-  stick = { x: 0, z: 0, id: null },
   dash = null,
   marks = {},
   effects = [];
+const groundTaps = createGroundTaps();
 const twopi = Math.PI * 2;
 document
   .querySelectorAll("[data-i]")
@@ -8695,6 +8785,14 @@ function camera(dt) {
       5.92 - Math.min(1.98, a.span * 0.19),
     );
   }
+  // Frame the walk to the recliner on wide screens until the cat moves.
+  if (ratio > 1.16 && h >= 530 && s.t < 3.4 && !s.map && !s.task && !s.target &&
+      !s.player.stride && !s.social && !s.high() && !s.feedFocus) {
+    a.z = -3.23;
+    a.y = 2.12;
+    a.x *= 0.4;
+    a.span = Math.max(a.span, 7.15);
+  }
   // At the corner, turn just far enough to show the gap and the cover sliding aside.
   if (!s.map) {
     const d = dist(p, [-3.96, 1.62, -5.41]),
@@ -8712,15 +8810,22 @@ function camera(dt) {
       s.task.a.id !== "panel" &&
       s.task.a.id !== "home"
     ) {
-      let lap = s.task.a.id === "chairs",
+      let lap = s.task.a.anim === "lap",
+        brian = s.task.a.id === "brian",
         v = clamp(
           Math.min(s.task.elapsed * 2.5, (s.task.dur - s.task.elapsed) * 2.5),
         );
       a.x = mix(a.x, lap ? -2.78 : p[0], v);
-      a.z = mix(a.z, lap ? -2.54 : p[2], v);
+      a.z = mix(a.z, brian ? s.brian.chair[2] : lap ? -2.54 : p[2], v);
       a.y = mix(a.y, p[1] + (lap ? 0.66 : 0.31), v);
       a.pitch = mix(a.pitch, lap ? 0.58 : 0.715, v);
       a.span *= 1 - (lap ? 0.46 : 0.22) * v;
+      if (brian) {
+        a.angle = mix(a.angle, 0.68, v);
+        a.y = mix(a.y, p[1] + 0.78, v);
+        a.pitch = mix(a.pitch, 0.26, v);
+        a.span = mix(a.span, Math.max(2.24, 1.96 / ratio), v);
+      }
       if (s.task.a.id === "catnip" || s.task.a.id === "bed") {
         const nip = s.task.a.id === "catnip";
         a.pitch = mix(a.pitch, nip ? 0.45 : 0.65, v);
@@ -8753,6 +8858,16 @@ function camera(dt) {
     a.angle = 0;
     a.pitch = 0.64;
     a.span = Math.max(4.2, (Math.abs(x - p[0]) + 2) / ratio, Math.abs(z - p[2]) + 2.9);
+  }
+  // A raised mug, then a conspicuous point. Moving breaks the close-up.
+  if ((s.t - s.brian.sipAt < 1.58 || s.brian.point) && !s.map && !s.high() &&
+      !s.task && !s.target && !s.player.speed && !s.social && dist(p, s.brian.p) < 1.65) {
+    a.x = (p[0] + s.brian.p[0]) / 2;
+    a.z = s.brian.chair[2] + 0.18;
+    a.y = 2.38;
+    a.angle = 0.82;
+    a.pitch = 0.41;
+    a.span = Math.max(2.98, 2.76 / ratio);
   }
   // When Epsilon stays to watch, keep both sides of the gap in frame.
   if (
@@ -8949,6 +9064,7 @@ function gameFrame(dt) {
   r.frame(camera(dt), s, (brush) => {
     if (s.map || s.player.p[2] > -1) doorstep(brush);
     drawHuman(brush(s.human.p, s.human.yaw), s.human);
+    drawHuman(brush(s.brian.p, s.brian.yaw), s.brian);
     for (const b of s.birds) {
       const draw = b.name === "Bluebird" ? drawBlueBird : drawCrow;
       const g = brush(b.p, b.yaw);
@@ -9013,7 +9129,7 @@ function gameFrame(dt) {
       (s.map || (!s.feedFocus && !playingStick())) &&
       (!s.social || s.map || s.social.phase === "approach") &&
       !s.task?.cross &&
-      !["chairs", "catnip", "bed"].includes(s.task?.a.id)
+      s.task?.a.anim !== "lap" && !["catnip", "bed"].includes(s.task?.a.id)
     )
       ring(s.player.p, s.map ? 0.41 : 0.33, 0xffeca0, s.t * 0.25);
   });
@@ -9097,7 +9213,7 @@ function start() {
   prev = performance.now();
   signal("text", {
     message: document.body.classList.contains("touch")
-      ? "Tap a paw for a wish or a double arrow to jump."
+      ? "Tap to walk. Double-tap to run. Tap a paw for a wish."
       : "Space for a nearby wish. B to jump on the fence or railing.",
     time: 5,
   });
@@ -9152,6 +9268,9 @@ function signal(type, data) {
 }
 function stealing(a) {
   return a.id === "chairs" && s.stealSeat();
+}
+function wishDone(a) {
+  return stealing(a) ? s.mischief.wishes.seat.done : !!s.done[(a.wish || a).id];
 }
 function label(a) {
   if (stealing(a)) return "Steal her seat";
@@ -9215,7 +9334,7 @@ function jumpHud(near) {
     $("movement").lastChild.textContent = movement;
   show("actions", !high && !s.human.pickup);
   show("markers", !s.human.pickup && (!s.innocent || s.map));
-  for (const id of ["joystick", "movement"]) show(id, !s.human.pickup);
+  show("movement", !s.human.pickup);
   show("routes", !!s.perch && !s.map && !s.leap);
   if (s.perch && !s.leap) {
     const options = s.landings();
@@ -9360,7 +9479,7 @@ function updateHud() {
   );
   $("call").disabled = !!s.cool;
   $("sit").classList.toggle("held", s.innocent > 0);
-  $("dash").classList.toggle("held", input.run);
+  $("dash").classList.toggle("held", input.run || s.sprinting);
   show(
     "return",
     !h.pickup &&
@@ -9432,7 +9551,7 @@ function updateHud() {
     let el = marks[a.id],
       active = !s.map && (a === current || a === queued),
       home = a.id === "home",
-      done = stealing(a) ? s.mischief.wishes.seat.done : !!s.done[a.id],
+      done = wishDone(a),
       exit = a.id === "back";
     let [x, y] = r.project(a.p, s.map ? 0.16 : active ? 1.13 : 0.635);
     if (s.map && innerWidth < 570) {
@@ -9458,6 +9577,7 @@ function updateHud() {
     el.hidden =
       s.high() ||
       !s.heist.available(a) || (a.item && !active) ||
+      (!s.map && s.task?.a.id === "brian") ||
       (!s.map && (h.mode === "search" || h.found) && dist(a.p, h.p) < 0.85 && !a.spot && !active) ||
       (!s.map && h.job === a.id && !h.path.length) ||
       (exit && !s.open) ||
@@ -9615,8 +9735,14 @@ $("return").onclick = () =>
   s.away() && !s.open
     ? jump("fence")
     : choose(s.by(s.away() ? "back" : "home"));
+window.addEventListener("pointerdown", (e) => {
+  if (e.target !== $("yard")) groundTaps.clear();
+}, true);
+window.addEventListener("pointercancel", groundTaps.clear);
 $("yard").addEventListener("pointerdown", (e) => {
   if (!s || dialog || e.button !== 0 || s.ended || !cam) return;
+  if (e.pointerType === "touch" && !e.isPrimary && dash == null) return;
+  if (groundTaps.repeat(e, s.target)) return;
   // Test the visible timber segment before unprojecting onto the ground.
   function hitTrack(id) {
     const t = s.tracks[id],
@@ -9674,6 +9800,10 @@ $("yard").addEventListener("pointerdown", (e) => {
       hits([-2.74, 2.24, -3.2], Math.max(20, (0.17 * innerHeight) / cam.span))
     )
       return s.feedBirds();
+    const brian = s.brian.p.slice();
+    brian[1] += 1.37 - s.brian.sit * 0.43;
+    if (hits(brian, Math.max(23, (0.38 * innerHeight) / cam.span)))
+      return choose(s.by("brian"));
   }
   if (!s.player.loot && !s.map && !s.task && !s.social && !s.leap) {
     for (const a of s.jumpSpots()) {
@@ -9681,11 +9811,13 @@ $("yard").addEventListener("pointerdown", (e) => {
       if (along !== null) return jump(a.id, along);
     }
   }
-  let p = r.unproject(e.clientX, e.clientY);
-  if (s.map) map();
+  const fromMap = s.map;
+  const p = r.unproject(e.clientX, e.clientY);
+  if (fromMap) map();
   if (p) {
     queued = null;
     s.walk(p);
+    if (!fromMap) groundTaps.remember(e, s.target);
   }
 });
 function dismiss() {
@@ -9727,7 +9859,7 @@ function tutorial() {
       tip(
         "map",
         touch
-          ? "Tap a paw to walk over and act. Or steer with the thumbstick and use the big action button. Hold Dash to run."
+          ? "Tap the ground to walk. Double-tap the same spot to run. Tap a paw to walk over and act."
           : "Click a paw to walk over and act. Or move with WASD or arrows, hold Shift to run and press Space to act.",
       ) +
       tip(
@@ -9766,7 +9898,7 @@ function tutorial() {
       tip(
         "jump",
         (touch ? "Tap a double arrow" : "Click a double arrow or press B") +
-          " to jump on the fence or railing. Steer along the top and choose where to jump next.",
+          " to jump on the fence or railing. Tap along the top to move, then choose a landing.",
       ),
     tip(
       "fence",
@@ -9867,7 +9999,8 @@ function wishPage(tricks) {
     )
       continue;
     const id = "w-" + a.id,
-      done = stealing(a) ? s.mischief.wishes.seat.done : s.done[a.id],
+      done = wishDone(a),
+      points = (a.wish || a).pts,
       favorite =
         choice === "Epsilon"
           ? ["steps", "grass"].includes(a.id)
@@ -9887,7 +10020,7 @@ function wishPage(tricks) {
       (favorite && !done ? icon("heart") : "") +
       (done
         ? "<i>" + icon("check") + "</i>"
-        : "<b>" + (a.pts && !stealing(a) ? "+" + a.pts : "→") + "</b>") +
+        : "<b>" + (points && !stealing(a) ? "+" + points : "→") + "</b>") +
       "</button>";
     btn[id] = () => {
       dismiss();
@@ -10065,38 +10198,15 @@ $("modal").onclick = (e) => {
 function release() {
   keys.clear();
   dash = null;
-  stick = { x: 0, z: 0, id: null };
-  qsel("#joystick div").style.transform = "";
+  groundTaps.clear();
   input = { x: 0, z: 0, run: false };
 }
-function analog(e) {
-  if (stick.id !== e.pointerId) return;
-  let a = $("joystick").getBoundingClientRect(),
-    r = a.width * 0.32;
-  let x = (e.clientX - a.left - a.width / 2) / r,
-    z = (e.clientY - a.top - a.height / 2) / r,
-    d = Math.max(1, Math.hypot(x, z));
-  stick.x = x / d;
-  stick.z = z / d;
-  qsel("#joystick div").style.transform =
-    "translate(" + r * stick.x + "px," + r * stick.z + "px)";
-}
-$("joystick").onpointerdown = (e) => {
-  stick.id = e.pointerId;
-  e.currentTarget.setPointerCapture(e.pointerId);
-  analog(e);
-};
-$("joystick").onpointermove = analog;
 $("dash").onpointerdown = (e) => {
   dash = e.pointerId;
   e.currentTarget.setPointerCapture(e.pointerId);
 };
 function endPointer(e) {
   if (e.pointerId === dash) dash = null;
-  if (e.pointerId === stick.id) {
-    stick = { x: 0, z: 0, id: null };
-    qsel("#joystick div").style.transform = "";
-  }
 }
 for (let ev of ["pointerup", "pointercancel", "lostpointercapture"])
   window.addEventListener(ev, endPointer);
@@ -10209,10 +10319,15 @@ function leaveWindow() {
   release();
   if (s && !dialog && !s.ended) pause();
 }
-window.addEventListener("blur", leaveWindow);
+window.addEventListener("blur", () => {
+  // Mobile browser controls can take focus while the yard is still visible.
+  if (navigator.maxTouchPoints > 0 && !document.hidden) release();
+  else leaveWindow();
+});
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) leaveWindow();
 });
+window.addEventListener("pagehide", leaveWindow);
 window.addEventListener("contextmenu", (e) => e.preventDefault());
 $("yard").addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
@@ -10223,17 +10338,17 @@ $("yard").addEventListener("webglcontextrestored", () => {
   dirty = true;
 });
 function step(dt) {
-  let down = (a, b) => +(keys.has(a) || keys.has(b));
-  let x = stick.x + down("d", "arrowright") - down("a", "arrowleft"),
-    z = stick.z + down("s", "arrowdown") - down("w", "arrowup"),
-    mag = Math.hypot(x, z);
-  input.x = mag < 0.11 ? 0 : x / Math.max(mag, 1);
-  input.z = mag < 0.11 ? 0 : z / Math.max(mag, 1);
+  const down = (a, b) => +(keys.has(a) || keys.has(b));
+  const x = down("d", "arrowright") - down("a", "arrowleft"),
+    z = down("s", "arrowdown") - down("w", "arrowup"),
+    length = Math.hypot(x, z) || 1;
+  input.x = x / length;
+  input.z = z / length;
   input.run = dash != null || keys.has("shift");
-  if (mag >= 0.11) {
+  if (x || z) {
     queued = null;
     if (s.map) map();
-    // Keep the thumbstick aligned to the screen as the camera turns at the gap.
+    // Keep the movement keys aligned to the screen as the camera turns at the gap.
     if (cam?.angle && !s.high()) {
       let a = cam.angle,
         u = input.x,
