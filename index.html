@@ -2125,6 +2125,18 @@ const nav={
     5.489625,
     -1.8199999999999998
   ],
+  "wireEnds": [
+    [
+      -11.7,
+      6.01,
+      -2.42
+    ],
+    [
+      4.699999999999999,
+      6.01,
+      -1.46
+    ]
+  ],
   "voices": {
     "Epsilon": "grouchy, short and rough",
     "Nova": "sweet, pleading and drawn out"
@@ -3768,7 +3780,8 @@ function drawCrow(g, b) {
   const flap = t * 23,
     beat = sin(flap);
   const pitch = 0.04 - 0.19 * (1 - air) + 0.64 * peck - 0.11 * call + (b.look != null ? 0.19 : 0);
-  const y = 0.155 + 0.004 * sin(t * 3) - 0.029 * peck;
+  const flex = b.gripping ? b.flex || 0 : 0;
+  const y = 0.155 + 0.004 * sin(t * 3) - 0.029 * peck - 0.032 * flex;
   const pc = cos(pitch),
     ps = sin(pitch);
   const p = (x, h, z) => [x, y + pc * h - ps * z, ps * h + pc * z];
@@ -3809,7 +3822,7 @@ function drawCrow(g, b) {
   for (let sign = -1; sign <= 1; sign += 2) {
     g.ell(...beak(0.051 * sign, 0.008, 0.045), 0.013, 0.013, 0.013, 0x0d1018);
     g.ell(...beak(0.058 * sign, 0.012, 0.051), 0.005, 0.005, 0.005, 0xffefd0);
-    const ankle = [sign * 0.032, 0.012 + air * 0.057, 0.027 - air * 0.147];
+    const ankle = [sign * 0.032, 0.012 + air * 0.057, b.gripping ? -0.015 : 0.027 - air * 0.147];
     g.rod(...ankle, ...p(sign * 0.033, -0.062, 0), 0.01, inky, 0.014);
     g.rod(
       ...ankle,
@@ -3822,6 +3835,10 @@ function drawCrow(g, b) {
       night,
       0.004,
     );
+    if (b.gripping) {
+      const toe = sign * 0.053;
+      g.rod(toe, 0.007, 0.028, toe, -0.018, 0.014, 0.004, inky, 0.002);
+    }
     g.tri(
       p(0, 0, -0.09),
       p(sign * 0.069, 0.018, -0.291),
@@ -4054,6 +4071,16 @@ function drawCat(g, c, lifting) {
   const tau = 2 * PI,
     phase = c.stride || 0;
   const ease = (v) => ((v = min(1, max(0, v))), v * v * (3 - 2 * v));
+  // Ear, eyes, then chin. The head can follow a call without steering the cat.
+  const listen = c.listen;
+  const heard = listen ? t - listen.start : -2;
+  const release = listen ? heard - listen.hold : -2;
+  const sideOfCall = Math.sign(listen?.turn || 1);
+  const listening = ease((heard - 0.17) / 0.32) - ease(release / 0.72);
+  const chin = ease((heard - 0.25) / 0.39) - ease((release - 0.08) / 0.66);
+  const glanceAtCall = ease((heard - 0.09) / 0.1) - ease((heard - 0.33) / 0.28);
+  const tracking = c.action === "idle" && c.trackedAt != null
+    ? ease(age / 0.15) * (1 - ease((t - c.trackedAt) / 0.26)) : 0;
   const easeIn = ease(age / 0.18);
   const pose = (key) => (c.action === key ? easeIn : 0);
   // A leap uses the caller's foot trajectory. Load the haunches, extend
@@ -4195,6 +4222,7 @@ function drawCat(g, c, lifting) {
     paw = E ? 0xffc975 : 0x463539;
   const chest = E ? 0xffbb63 : 0xf8d4a3;
   const sway =
+    0.016 * sideOfCall * listening +
     0.012 * step * sin(phase) -
     0.009 * brush +
     0.013 * bury * sin(sweep) +
@@ -4241,6 +4269,7 @@ function drawCat(g, c, lifting) {
     0.013 * balance -
     0.019 * bat;
   const shoulderY =
+    0.023 * chin +
     0.215 +
     0.055 * sit -
     0.122 * rest -
@@ -4564,7 +4593,10 @@ function drawCat(g, c, lifting) {
   for (let i = 1; i <= 9; i++) {
     const u = i / 9,
       arc = u * 3.5 - 0.41;
+    const flick = heard - u * 0.19;
     const tipWag =
+      0.13 * sideOfCall * u * u * sin(11 * flick) *
+        (ease((flick - 0.18) / 0.25) - ease((flick - 0.55) / 0.64)) +
       0.02 * sin(t * 3.6 + u * 2.5) +
       acting * 0.084 * u * u * sin(18 * age - 4 * u);
     const x =
@@ -4625,10 +4657,11 @@ function drawCat(g, c, lifting) {
   const cycle = t * 1.18 + (E ? 0.12 : 2.24);
   const nibble = eat * sin(age * 13);
   const yaw =
+    (listen?.turn || 0) * listening +
     0.18 * washSide * wash +
     0.52 * sky * sin(age * 5.7) +
     0.46 * glance * peekSide +
-    0.32 * sin(cycle) * curious +
+    0.32 * sin(cycle) * curious * (1 - listening) * (1 - tracking) +
     rub * 0.77 * sin(5 * age) +
     0.87 * brush +
     0.23 * flop * sin(age * 6) +
@@ -4638,6 +4671,7 @@ function drawCat(g, c, lifting) {
     rest * 0.88 * hand +
     0.055 * step * sin(phase);
   const roll =
+    -0.17 * sideOfCall * (ease((heard - 0.37) / 0.36) - ease((heard - 1.07) / 0.56)) +
     washSide * (0.35 * guilty - 0.72 * glance) +
     0.19 * stalk * sin(6 * age) +
     0.066 * curious * sin(t * 1.84) +
@@ -4649,8 +4683,9 @@ function drawCat(g, c, lifting) {
     rest * 0.35 * hand -
     0.075 * shift;
   const nod =
-    -0.1 -
-    0.07 * curious * sin(t * 1.83) -
+    0.42 * tracking - 0.1 -
+    (listen?.rise || 0) * chin -
+    0.07 * curious * sin(t * 1.83) * (1 - chin) -
     0.81 * sky - 0.23 * guilty + 0.34 * wash + 0.16 * pawLick +
     0.073 * step * sin(phase * 2) +
     0.77 * eat +
@@ -4759,7 +4794,8 @@ function drawCat(g, c, lifting) {
     1 -
     max(
       rest,
-      blink * (1 - focus - bat - acting),
+      blink * (1 - focus - bat - acting) * (1 - listening),
+      ease((release - 0.17) / 0.08) - ease((release - 0.35) / 0.21),
       0.96 * sniff,
       0.97 * pawLick,
       0.98 * rub,
@@ -4776,7 +4812,11 @@ function drawCat(g, c, lifting) {
     0.55 * tongue;
   for (let s of [-1, 1]) {
     // Ears with two planes of fur and a recessed warm lining.
-    const twitch = max(0, sin(t * 2 + s * 1.79)) ** 22;
+    const ear = heard - (s === sideOfCall ? 0 : 0.105);
+    const twitch =
+      max(0, sin(t * 2 + s * 1.79)) ** 22 * (1 - listening) +
+      2.3 * (ease((ear - 0.03) / 0.105) - ease((ear - 0.16) / 0.17)) +
+      0.48 * listening;
     const lay =
       0.039 * guilty +
       0.027 * alarm +
@@ -4822,7 +4862,7 @@ function drawCat(g, c, lifting) {
       );
     // Tiny crescent eyelids replace the pupils entirely at full closure.
     if (open > 0.1) {
-      const look = 0.009 * peekSide * glance;
+      const look = 0.009 * (peekSide * glance + sideOfCall * glanceAtCall);
       ball(
         s * 0.05,
         0.006,
@@ -5090,7 +5130,8 @@ layout(location=0) in vec3 pt;
 layout(location=1) in vec3 norm;
 layout(location=2) in vec3 color;
 uniform vec3 center,view,right,up,span,offset;
-uniform float time,wind;
+uniform float time,wind,wireDip,wireX;
+uniform vec3 wireStart,wireEnd;
 out vec3 pos,n,c,light,localPoint;
 vec3 ls(vec3 b){
  vec3 z=normalize(vec3(-.49,1.,.31)),x=normalize(cross(vec3(0,1,0),z));vec3 a=b-vec3(-3.6,1.6,0.);
@@ -5104,6 +5145,13 @@ void project(){
     head +
     `
 void main(){pos=pt*.0005+offset;localPoint=pt*.0005;n=norm;c=color;
+ // Only the lowest span moves. Taper to zero at both fixed insulators.
+ if(wireDip!=0.){
+   float u=(pos.x-wireStart.x)/(wireEnd.x-wireStart.x);
+   float z=mix(wireStart.z,wireEnd.z,u);
+   float run=pos.x<wireX ? wireX-wireStart.x : wireEnd.x-wireX;
+   if(abs(pos.z-z)<.04)pos.y-=wireDip*max(0.,1.-abs(pos.x-wireX)/run);
+ }
  if(wind>0.)pos.x+=wind*max(0.,pos.y-1.69)*sin(time*1.7+pos.x*1.6+pos.z*2.2);
  project();}`;
   let instanced =
@@ -5124,7 +5172,7 @@ void main(){mat3 m=mat3(axisX,axisY,axisZ);vec3 q=pt;
   const fragment = (skin) => `
 in vec3 pos,n,c,light,localPoint;
 out vec4 pixel;
-uniform float time,portrait,ambient,soft;
+uniform float time,portrait,ambient;
 uniform vec3 cat,other,person,sunspot,center,view;
 uniform sampler2D sm;
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -5142,9 +5190,10 @@ void main(){
    vis+=step(light.z-bias,texture(sm,uv).x)/9.;
   }
  }
+ // Timed rounds warm from soft afternoon light to gold. Leave the portrait alone.
+ float afternoon=(1.-portrait)*mix(.52,1.,smoothstep(0.,.95,ambient));
  vec3 tone=c;
  #ifdef SCENE
- float height=pos.y;
  if(c.g>c.r*1.05&&c.g>c.b*1.24){
   float lawn=noise(pos.xz*1.25)*.13+noise(pos.xz*13.)*.045;
   tone*=vec3(.98,1.,1.04)*(.92+lawn);
@@ -5156,6 +5205,10 @@ void main(){
  if(normal.y>.35){
   float contact=max(max(shadePatch(pos,cat,vec2(.345,.40)),shadePatch(pos,other,vec2(.34,.37))),shadePatch(pos,person,vec2(.385,.355)));
   oc-=.31*contact;
+  vec3 shift=vec3(.16,0.,-.095);
+  vec2 radius=vec2(.47,.35);
+  float catShadow=max(shadePatch(pos,cat+shift,radius),shadePatch(pos,other+shift,radius));
+  oc*=1.-.36*afternoon*catShadow*normal.y;
   float corner=min(abs(pos.x+4.),min(abs(pos.x-4.),abs(pos.z+6.)));
   oc*=.78+.22*smoothstep(0.,.37,corner);
  }
@@ -5167,14 +5220,29 @@ void main(){
    if(pos.z< -4.7)tone=mix(tone,tone*vec3(.92,.935,.79),.7);
  }
  #endif
- float dapple=.72+.28*smoothstep(.24,.64,noise(pos.xz*1.45+vec2(time*.028,time*.01)));
+ // Project moving leaf shadows along the sun ray, shared by the yard and actors.
+ vec2 leaf=pos.xz-pos.y*L.xz/L.y+vec2(.109*time,.043*sin(time*1.2));
+ float canopy=smoothstep(.34,.66,.64*noise(leaf*2.7)+.36*noise(leaf*6.2));
+ float sunlit=(.35+.65*canopy)*vis;
+ vec3 shade=vec3(.55,.545,.665)+.094*normal.y+vec3(.038,.016,.002)*(1.-normal.y);
+ vec3 late=tone*(shade+vec3(.775,.556,.301)*sunlit*(.23+.77*d));
+ #ifdef SCENE
+ float dapple=.72+.28*canopy;
+ if(portrait>0.)dapple=.72+.28*smoothstep(.24,.64,noise(pos.xz*1.45+vec2(time*.028,time*.01)));
  vec3 base=vec3(.57,.55,.60)+.126*normal.y+.045*normal.x;
  vec3 col=tone*(base+vec3(.53,.505,.394)*vis*d*dapple);
- #ifndef SCENE
- col=tone*(vec3(.75,.698,.707)+.088*normal.y+vec3(.40,.37,.307)*d*(.55+.45*vis));
- col+=vec3(.12,.086,.046)*pow(1.-max(0.,dot(view,normal)),3.)*max(0.,normal.y);
+ late+=vec3(.96,.64,.35)*.115*smoothstep(.4,3.8,dot(center-pos,view));
+ col=mix(col,late,afternoon);
+ // The playable sun patch should still stand out under the canopy.
+ float spot=shadePatch(pos,sunspot,vec2(1.22,.92))*(1.-.6*portrait);
+ col+=vec3(.24,.162,.041)*spot;
  #else
- float spot=shadePatch(pos,sunspot,vec2(1.22,.92))*(1.-.6*portrait);col+=vec3(.24,.162,.041)*spot;
+ vec3 col=tone*(vec3(.75,.698,.707)+.088*normal.y+vec3(.40,.37,.307)*d*(.55+.45*vis));
+ float edge=1.-clamp(dot(view,normal),0.,1.);
+ col+=vec3(.12,.086,.046)*edge*edge*edge*max(0.,normal.y);
+ late+=vec3(.38,.205,.064)*pow(edge,2.5)*max(0.,dot(normal,normalize(vec3(-.81,.56,.14))));
+ late+=tone*vec3(.10,.078,.036)*max(0.,-normal.y);
+ col=mix(col,late,afternoon);
  #endif
  float fog=smoothstep(.95,5.6,dot(center-pos,view))*portrait;
  col=mix(col,vec3(.997,.884,.632),fog*.315);
@@ -5509,6 +5577,9 @@ void main(){
     scene.v("other", catContact(state.cats[1]));
     scene.v("person", state.human.p);
     scene.v("sunspot", state.sun);
+    scene.v("wireStart", nav.wireEnds[0]);
+    scene.v("wireEnd", nav.wireEnds[1]);
+    scene.f("wireX", nav.wirePerch[0]);
     for (let [id, [i, n]] of fixed) {
       if (state.title && id === "White_box") continue;
       if (
@@ -5533,6 +5604,7 @@ void main(){
             ? 0.012
             : 0,
       );
+      if (id === "Power_lines") scene.f("wireDip", state.wireDip || 0);
       const shift = state.cover ?? state.push;
       scene.v(
         "offset",
@@ -5543,6 +5615,7 @@ void main(){
             : [0, 0, 0],
       );
       gl.drawArrays(gl.TRIANGLES, i, n);
+      if (id === "Power_lines") scene.f("wireDip", 0);
     }
     common(actor);
     paint(brush);
@@ -6391,10 +6464,45 @@ function createBirds(
   blue.wait = 3.6;
   collector.load = 0;
   lookout.look = 0;
+  s.wireDip = 0;
+  let wireSpeed = 0;
+  // Exact damped spring step. Keep the landing impulse independent of pose
+  // timers, since the lookout can start calling while the line is moving.
+  function moveWire(dt) {
+    const rest = lookout.gripping ? 0.061 : 0;
+    const displacement = s.wireDip - rest;
+    if (!displacement && !wireSpeed) return;
+    const damping = 3.6, frequency = 10.2;
+    const decay = Math.exp(-damping * dt);
+    const cos = Math.cos(frequency * dt), sin = Math.sin(frequency * dt);
+    const wave = (wireSpeed + damping * displacement) / frequency;
+    const next = decay * (displacement * cos + wave * sin);
+    wireSpeed = decay * frequency * (wave * cos - displacement * sin) - damping * next;
+    s.wireDip = rest + next;
+    if (Math.abs(next) + Math.abs(wireSpeed) < 0.0001) {
+      s.wireDip = rest;
+      wireSpeed = 0;
+    }
+    if (lookout.gripping) {
+      lookout.p[1] = nav.wirePerch[1] - s.wireDip;
+      lookout.flex = clamp(next / 0.054);
+    }
+  }
   function caw() {
     if (lookout.flight || lookout.action === "call") return;
     lookout.callLength = play("crow") || 0.63;
     pose(lookout, "call");
+    // Remember the sound source even if the lookout changes posts next.
+    const cat = s.cats.find(c => c.name === "Epsilon");
+    if (!s.stickPlay && (cat.action === "idle" || cat.action === "sit")) {
+      const height = lookout.p[1] - cat.p[1] - 0.36;
+      cat.listen = {
+        start: s.t + 0.11,
+        hold: lookout.callLength > 0.7 ? 2.75 : 1.55,
+        turn: clamp(wrap(dir(cat.p, lookout.p) - cat.yaw), -1.15, 1.15),
+        rise: clamp(Math.atan2(height, dist(cat.p, lookout.p)), 0, 0.63),
+      };
+    }
     signal("caw", lookout);
   }
   function watch(dt) {
@@ -6489,6 +6597,7 @@ function createBirds(
   }
 
   function takeOff(b, dest) {
+    if (b === lookout) b.gripping = false;
     const d = dist(b.p, dest);
     b.flight = {
       from: b.p,
@@ -6517,6 +6626,13 @@ function createBirds(
     b.flap = 0;
     if (b === lookout) {
       b.yaw = watchYaw(dest);
+      if (dest === nav.wirePerch) {
+        b.gripping = true;
+        // Only move this round's bird, never the shared unloaded anchor.
+        b.p = dest.slice();
+        b.p[1] -= s.wireDip;
+        wireSpeed += 1.14;
+      }
       pose(b, "perch");
       collector.hesitate = Math.max(collector.hesitate, 0.36);
       return;
@@ -6533,7 +6649,7 @@ function createBirds(
         if (b.load) {
           s.feedFocus = Math.min(s.feedFocus, 0.95);
           lookout.look = 0;
-          takeOff(lookout, lookout.p === nav.wirePerch ? lookout.home : nav.wirePerch);
+          takeOff(lookout, lookout.gripping ? lookout.home : nav.wirePerch);
           lookout.flap = 0;
         }
         b.load = 0;
@@ -6618,6 +6734,7 @@ function createBirds(
     s.feedAge += dt;
     s.feedFocus = Math.max(0, s.feedFocus - dt);
     if (s.t >= s.nextFeed) start(false);
+    moveWire(dt);
     watch(dt);
     update(collector, dt);
     update(blue, dt);
@@ -6634,12 +6751,16 @@ function createStick(
   const eps = s.cats.find((c) => c.name === "Epsilon");
   const player = eps === s.player;
   function makeToy(p, yaw, mass) {
-    return { p, yaw, mass, swats: 0, roll: false, air: 0, lift: 0, watch: 0, v: [0, 0], spin: 0 };
+    return { p, yaw, mass, swats: 0, roll: false, vertical: 0, lift: 0, watch: 0, v: [0, 0], spin: 0 };
   }
   s.toy = s.stick = makeToy(xyz(0.55, -3.26), 0.45, 2);
   s.toys = [s.stick];
   s.stickPlay = false;
   let remaining = 0;
+  const gravity = 9.81;
+  // Shared by the approach and the peak of the bat pose at game scale.
+  const pawReach = 0.396;
+  const batDuration = 0.68;
   function reachableSnack() {
     if (!player || s.ended || frozen() || eps.peanut || s.leap ||
         s.perch !== "left" || s.toys.length >= 4) return;
@@ -6661,7 +6782,7 @@ function createStick(
     if (!nav.surfaces.some((surface) => surface.top === level)) return;
     for (const turn of turns) {
       const a = eps.yaw + turn;
-      const p = xyz(x + 0.396 * Math.sin(a), z + 0.396 * Math.cos(a));
+      const p = xyz(x + pawReach * Math.sin(a), z + pawReach * Math.cos(a));
       if (p[1] !== level || !free(p[0], p[2]) ||
           s.toys.some((t) => dist(t.p, p) < 0.28)) continue;
       eps.peanut = false;
@@ -6674,12 +6795,15 @@ function createStick(
     const toy = s.toy;
     const paw = toy.swats % 2 ? 1 : -1;
     const [x, y, z] = toy.p;
-    for (const turn of turns) {
-      const yaw = dir(eps.p, toy.p) + turn;
+    // A narrow tread may only leave room for a sideways approach.
+    const approach = dir(eps.p, toy.p);
+    const headings = turns.map(turn => approach + turn);
+    headings.push(Math.PI / 2, -Math.PI / 2);
+    for (const yaw of headings) {
       const u = Math.sin(yaw), v = Math.cos(yaw);
       const foot = xyz(
-        x - 0.396 * u - 0.035 * paw * v,
-        z - 0.396 * v + 0.035 * paw * u,
+        x - pawReach * u - 0.035 * paw * v,
+        z - pawReach * v + 0.035 * paw * u,
       );
       if (foot[1] !== y || !free(foot[0], foot[2]) || !paths(eps, foot)) continue;
       eps.paw = paw;
@@ -6706,6 +6830,14 @@ function createStick(
     remaining = 3;
     s.stickPlay = target.roll || lineUp();
     if (!s.stickPlay) say("Try again from a clearer spot.");
+  }
+  function strike(toy, angle, speed, paw) {
+    toy.v = [Math.sin(angle) * speed, Math.cos(angle) * speed];
+    toy.spin = paw * (6 + Math.random() * 4);
+    toy.roll = true;
+    toy.vertical = 1.18;
+    toy.watch = 2.6;
+    play("pawWood");
   }
   function swipe(dt) {
     const toy = s.toy;
@@ -6742,22 +6874,69 @@ function createStick(
       m.hit = true;
       const angle = m.yaw - eps.paw * (0.32 + Math.random() * 0.85);
       const speed = 2.1 + Math.random() * 1.4;
-      toy.v = [Math.sin(angle) * speed, Math.cos(angle) * speed];
-      toy.spin = eps.paw * (6 + Math.random() * 4);
-      toy.roll = true;
-      toy.air = 0.36;
-      toy.watch = 2.6;
+      strike(toy, angle, speed, eps.paw);
       toy.swats++;
-      play("pawWood");
     }
-    if (eps.age < 0.68) return true;
+    if (eps.age < batDuration) return true;
     eps.swipe = null;
     pose(eps, "idle");
     return player && --remaining > 0;
   }
+  function finishReturn(nova, nut, dt) {
+    if (nova.age >= batDuration) {
+      nova.swipe = null;
+      pose(nova, "idle");
+      return false;
+    }
+    if (nova.swipe.toy !== nut || nova.swipe.hit) return true;
+    const offset = nova.paw * 0.14;
+    if (nova.age < 0.27) aim(nova, dir(nova.p, nut.p) - offset, dt * 1.5);
+    // The forepaw crosses the shell at 0.30 s. It can miss a high bounce.
+    if (nova.age >= 0.28 && nova.age <= 0.34) {
+      const angle = nova.yaw + offset;
+      const paw = [
+        nova.p[0] + pawReach * Math.sin(angle),
+        nova.p[1],
+        nova.p[2] + pawReach * Math.cos(angle),
+      ];
+      if (dist(paw, nut.p) < 0.1 && Math.abs(paw[1] - nut.p[1] - nut.lift) < 0.08) {
+        strike(nut, angle, 1.55 + Math.random() * 0.7, nova.paw);
+        nova.swipe.hit = true;
+      }
+    }
+    return true;
+  }
+  // Pause Nova's stroll for a passing shell. Never take over a player's paws.
+  function returnPeanut(dt) {
+    if (!player) return false;
+    const nova = s.cats[1], nut = s.toy;
+    if (nova.action === "bat") return finishReturn(nova, nut, dt);
+    if (nut === s.stick || !nut.roll || (!s.stickPlay && !nut.watch) ||
+        !["idle", "sit", "walk"].includes(nova.action)) return false;
+    const dx = nova.p[0] - nut.p[0], dz = nova.p[2] - nut.p[2];
+    const distance = Math.hypot(dx, dz);
+    if (distance > 1.85 || distance < 0.36 || Math.abs(nova.p[1] - nut.p[1]) > 0.56)
+      return false;
+    const [vx, vz] = nut.v;
+    const closing = (dx * vx + dz * vz) / distance;
+    if (closing <= 0) return false;
+    const yaw = dir(nova.p, nut.p);
+    const cross = dx * vz - dz * vx;
+    aim(nova, yaw, dt * 1.5);
+    nova.trackedAt = s.t;
+    // Start winding up early, but only commit a hit at actual contact.
+    if (distance <= pawReach + closing * 0.29 &&
+        Math.abs(cross) < 0.47 * Math.hypot(vx, vz)) {
+      nova.paw = cross < 0 ? -1 : 1;
+      nova.swipe = { toy: nut, hit: false };
+      pose(nova, "bat");
+    } else pose(nova, "idle");
+    return true;
+  }
   // Exchange momentum along the contact normal. A glancing blow spins the twig.
   function collide(a, b) {
-    if ((!a.roll && !b.roll) || a.p[1] !== b.p[1] || Math.abs(a.lift - b.lift) > 0.07) return;
+    if (!a.roll && !b.roll) return;
+    if (Math.abs(a.p[1] + a.lift - b.p[1] - b.lift) > 0.07) return;
     let dx = b.p[0] - a.p[0], dz = b.p[2] - a.p[2];
     // The twig comes first in s.toys. Find the nearest point on its shaft.
     if (a === s.stick) {
@@ -6783,7 +6962,9 @@ function createStick(
   }
   function roll(toy, dt) {
     const [, y, z] = toy.p;
-    const drag = y === 1.62 && z > -4.72 ? 3.9 : 2.45;
+    const peanut = toy !== s.stick;
+    const airborne = toy.lift > 0 || toy.vertical > 0;
+    const drag = peanut && airborne ? 0.24 : y === 1.62 && z > -4.72 ? 3.9 : 2.45;
     const speed = Math.hypot(...toy.v);
     const factor = speed ? Math.max(0, 1 - drag * dt / speed) : 0;
     for (let i = 0; i < 2; i++) {
@@ -6791,21 +6972,33 @@ function createStick(
       toy.v[i] *= factor;
       const p = toy.p[n] + toy.v[i] * dt;
       const X = i ? toy.p[0] : p, Z = i ? p : z;
-      if (free(X, Z) && ground(X, Z) === y) toy.p[n] = p;
-      else {
+      const floor = ground(X, Z);
+      const drop = toy.p[1] - floor;
+      if (free(X, Z) && (drop === 0 || (peanut && drop > 0 && drop < 0.19))) {
+        toy.p[n] = p;
+        // Keep world height continuous as the floor drops out underneath.
+        toy.lift += drop;
+        toy.p[1] = floor;
+      } else {
         toy.v[i] *= -0.58;
         toy.spin *= -0.68;
       }
     }
     toy.yaw += toy.spin * dt;
     toy.spin *= factor;
-    toy.air = Math.max(0, toy.air - dt);
-    const t = 0.36 - toy.air;
-    toy.lift =
-      t < 0.24
-        ? 4.9 * t * (0.24 - t)
-        : Math.max(0, 4.9 * (t - 0.24) * (0.36 - t));
-    toy.roll = factor > 0 || toy.air > 0;
+    toy.lift += (toy.vertical - 0.5 * gravity * dt) * dt;
+    toy.vertical -= gravity * dt;
+    if (toy.lift <= 0) {
+      toy.lift = 0;
+      const impact = -toy.vertical;
+      toy.vertical = impact > 0.7 ? impact * 0.48 : 0;
+      if (peanut && impact > 0.7) {
+        toy.v[0] *= 0.82;
+        toy.v[1] *= 0.82;
+        if (impact > 1.5) play("pawWood");
+      }
+    }
+    toy.roll = factor > 0 || toy.lift > 0 || toy.vertical > 0;
   }
   function physics(dt) {
     s.toy.watch = Math.max(0, s.toy.watch - dt);
@@ -6822,7 +7015,7 @@ function createStick(
     s.stickPlay = swipe(dt);
     return s.stickPlay;
   }
-  return { start, tick, physics, lineUp, swipe, reachableSnack, snatch };
+  return { start, tick, physics, lineUp, swipe, returnPeanut, reachableSnack, snatch };
 }
 
 
@@ -7259,6 +7452,7 @@ function createGame(name, untimed, audio, signal) {
     play = (x) => audio.play(x);
   const pose = (a, act) => {
     if (a.action !== act) {
+      if (a.listen && act !== "sit" && act !== "idle") a.listen = null;
       a.action = act;
       a.age = 0;
     }
@@ -8075,6 +8269,8 @@ function createGame(name, untimed, audio, signal) {
         signal("sibling", q);
         aiTask = "";
       }
+    } else if (twig.returnPeanut(dt)) {
+      return;
     } else if (aiTask === "stick") {
       if (!twig.swipe(dt)) {
         aiTask = "";
@@ -8219,6 +8415,8 @@ function createGame(name, untimed, audio, signal) {
       a.age += dt;
       a.speed = 0;
       a.t = s.t;
+      if (a.listen && s.t > a.listen.start + a.listen.hold + 0.75)
+        a.listen = null;
     }
     for (let k of ["innocent", "meow", "cool", "alarm"])
       s[k] = Math.max(0, s[k] - dt);
