@@ -11372,7 +11372,9 @@ const houseWishes = [
   ],
   ["litter", "office", "Use the litter box", [1.58, 3.31], -1.29, "squat", "dig", 1, "All done."],
   ["kibble", "office", "Crunch kibble", [4.6, 2.55], Math.PI / 2, "eat", "grass", 1, "Excellent crunch."],
-  ["tub", "bath", "Hunt a drip", [1.53, 1.27], -Math.PI / 2, "bat", "pawStone", 1, "Wet paw. Worth it."],
+  // The tub is rotated along the west wall. Its dry basin sits below the porcelain rim.
+  ["tub", "bath", "Jump into bathtub", [1.66, 1.34], -Math.PI / 2, "sit", "pawStone", 1,
+    "A giant box. Excellent.", [0.557, 0.247, 1.34]],
   [
     "table",
     "dining",
@@ -11455,7 +11457,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     sound,
     hearts,
     message,
-    leg: !land ? 0 : id === "windowBox" ? 1.34 : id === "grayChair" ? 2.46 : 0.81,
+    leg: !land ? 0 : id === "windowBox" || id === "tub" ? 1.34 : id === "grayChair" ? 2.46 : 0.81,
     to: land ? homePoint(room, land[0], land[2], land[1]) : null,
   }));
   const water = available.find(a => a.id === "water");
@@ -11790,6 +11792,30 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       play(a.sound);
     }
   }
+  function tubVisit(m, c, dt) {
+    // Keep the pathfinding anchor on the bath mat. Turn lengthwise in the
+    // air so all four paws land inside the narrow basin, clear of the rim.
+    const { a, time, duration } = m;
+    const out = time >= duration - a.leg;
+    const beat = out ? time - (duration - a.leg) : time;
+    const u = clamp((beat - 0.355) / 0.71);
+    const inside = out ? 1 - u : u;
+    c.spot = blend(a.p, a.to, inside);
+    c.spot[1] += 0.025 * (1 - inside) + 4 * 0.65 * u * (1 - u);
+    const along = 0.13;
+    if (!out && time >= a.leg) {
+      pose(c, a.anim);
+      return;
+    }
+    const across = a.yaw + (out ? Math.PI : 0);
+    const turn = sofaEase((inside - 0.26) / 0.64);
+    if (!out && !u) aim(c, across, dt * 1.6);
+    else c.yaw = mix(across, along, turn);
+    c.flight = u;
+    c.rise = (out ? -1 : 1) * (a.to[1] - 0.025);
+    if (c === p && u === 1 && c.action === "leap") play(a.sound);
+    pose(c, !u ? "gather" : u < 1 ? "leap" : "land");
+  }
   function drinkVisit(m, c, dt) {
     aim(c, m.a.yaw, dt * 1.36);
     pose(c, m.a.anim);
@@ -11931,6 +11957,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     }
     if (!m.waiting || m.leaving || m.time < a.leg) m.time += dt;
     if (a.id === "litter") litterVisit(m, c, dt);
+    else if (a.id === "tub") tubVisit(m, c, dt);
     else if (a.id === "grayChair") chairVisit(m, c, dt);
     else if (a.id === "water") drinkVisit(m, c, dt);
     else poseChore(m, c, dt);
@@ -15035,26 +15062,6 @@ function houseDetails(brush, home, f) {
     g.rod(0.09, 0, 0, 0.126, 0, 0, 0.016, 0xb84438);
   } else {
     if (task?.a.id === "litter" && !s.map) return;
-    const t = effect("tub");
-    const g = brush([1.18, 0, 5.27]);
-    g.rod(-0.223, 0.54, 0, -0.223, 0.699, 0, 0.021, 0x818c90);
-    g.rod(-0.223, 0.698, 0, 0, 0.698, 0, 0.021, 0x9eaeb6);
-    g.rod(0, 0.698, 0, 0, 0.613, 0, 0.023, 0x9eaeb6);
-    const drop = (s.t * 1.37) % 1;
-    g.ell(0, 0.61 - 0.57 * drop * drop, 0, 0.018, 0.036, 0.018, 0x80d8ed);
-    if (t > 0)
-      for (let i = 0; i < 7; i++) {
-        const u = (t * 1.6 + i * 0.12) % 1;
-        g.ell(
-          u * 0.18 * Math.sin(i * 2),
-          0.05 + 0.56 * u * (1 - u),
-          0.22 * u,
-          0.014,
-          0.024,
-          0.014,
-          0x9cd7eb,
-        );
-      }
     const bird = { t: s.t, age: s.t, action: "perch", flap: 0 };
     const visit = effect("tree");
     if (visit > 0 && task?.a.id !== "bay") {
@@ -15084,7 +15091,7 @@ const houseShots = {
   windowBox: [0.48, 0.5, 3.05],
   hammock: [0.59, 0.46, 3.25],
   bay: [Math.PI - 0.27, 0.38, 3.35],
-  tub: [0.56, 0.65, 2.8],
+  tub: [0.88, 0.78, 2.45],
 };
 function bowlTime(h) {
   if (dialog === "ants") return 2.52;
@@ -15150,6 +15157,14 @@ function houseCamera(dt) {
     ),
     z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
   };
+  if (m?.a.id === "tub") {
+    // Hold the shot steady through both arcs and ease in for the sit.
+    const sit = sofaEase((Math.min(m.time, m.duration - m.time) - 0.9) / 0.82);
+    a.x = mix(a.x, 1.04 - 0.38 * sit, near);
+    a.y = mix(a.y, 0.6, near);
+    a.z = mix(a.z, m.a.to[2], near);
+    a.span = mix(a.span, Math.max(zoom - 0.54 * sit, (2.55 - 0.87 * sit) / ratio), near);
+  }
   if (m?.a.id === "grayChair" || m?.a.id === "water") {
     const chair = m.a.id === "grayChair";
     const target = homePoint("living", chair ? 2.351 : 2.268, chair ? 0.38 : 1.085);
@@ -15303,7 +15318,10 @@ function houseFrame(dt, dreamSeconds = 0) {
       if (insideCloset && !onClosetFloor(pos)) continue;
       if (lookingOutside && roomAt(f, pos) !== "living") continue;
       // Use the same ear and head turn as a sound in the yard.
-      const look = c === h.p && bowl > 1.36
+      const inTub = (c === h.p ? h.task : c.job)?.a.id === "tub" && c.action === "sit";
+      const look = inTub
+        ? { ...c, listen: { start: c.t - c.age, hold: 1.46, turn: 0.69, rise: 0.37 } }
+        : c === h.p && bowl > 1.36
         ? { ...c, listen: { start: c.t - (bowl - 1.36), hold: 1.55, turn: -0.82, rise: -0.51 } }
         : c;
       const model = dreamSeconds && c === h.p ? { ...look, t: look.t + dreamSeconds } : look;
@@ -15699,7 +15717,7 @@ function houseHud() {
           : spot.id === "laundry" && s.map
             ? [1.13, 0, 12.94]
             : spot.p;
-    if (spot.id === "grayChair") pin = spot.to;
+    if (spot.id === "grayChair" || spot.id === "tub") pin = spot.to;
     if (spot.id === "water") pin = homePoint("living", waterBowl.x, waterBowl.z);
     let [x, y] = r.project(pin, s.map ? 0.14 : active ? 1.08 : 0.58);
     if (s.map) {
