@@ -1634,6 +1634,8 @@ body:not(.mapping) .planLabel {
 .playing #arcade, .sofaMovie :is(#hud, #roomPins, #effects, #tools, #return, #floorSwitch, #collect) {display:none}
 #arcade {background:var(--glass);box-shadow:var(--shadow);padding:0 15px;min-height:40px;gap:6px}
 #arcade svg {width:19px;height:19px}
+body.nightGame > :not(#yard, #breakfastClub) { display:none !important }
+body.nightGame { background:#14172d }
 .sofaMovie {background:#172824}
 .sofaMovie #modal {align-items:end;background:linear-gradient(transparent 60%,#2818094a);backdrop-filter:none;-webkit-backdrop-filter:none}
 .sofaMovie #dialog {padding:20px 22px;width:min(440px,100%);margin-bottom:5px}
@@ -3148,6 +3150,22 @@ function makeAudio() {
     ],
   };
   function synth(id) {
+    if (id === "snore") return render(2.25, (mix, strike, rustle) => {
+      const rasp = noise(80, 540);
+      mix(0, 1.32, t => {
+        const throat = TAU * (93 * t + 7 * t * t);
+        return env(t, 1.32, .53, .44) * (.23 * sin(throat) + rasp() * (.8 + .51 * sin(throat / 4)));
+      });
+      rustle(1.39, .82, 270, 1350, .29);
+    });
+    if (id === "clatter") return render(.85, (mix, strike, rustle) => {
+      for (const [at, strength] of [[0, 1], [.129, .54], [.219, .33], [.274, .14]]) {
+        strike(at, 696, .4 * strength, .084);
+        strike(at, 1183, .35 * strength, .13);
+        strike(at, 179, .64 * strength, .04);
+        rustle(at, .08, 80, 2400, strength);
+      }
+    });
     if (id === "squeak") return render(.32, mix => {
       for(const at of [0,.145])mix(at,.115,t=>{
         const u=t/.115;
@@ -3372,6 +3390,8 @@ function makeAudio() {
     dip: 0.052,
     pounce: 0.109,
     purr: 0.12,
+    snore: 0.045,
+    clatter: 0.092,
     grass: 0.081,
     dig: 0.125,
     rub: 0.077,
@@ -3427,11 +3447,11 @@ function makeAudio() {
     if (!bank.has(id)) bank.set(id, synth(id));
     return bank.get(id);
   }
-  function emit(id, speed = 1, loop = false) {
+  function emit(id, speed = 1, loop = false, arcade = false) {
     if (
       !ctx ||
       muted ||
-      (paused && !ui.has(id)) ||
+      (paused && !arcade && !ui.has(id)) ||
       !Object.prototype.hasOwnProperty.call(levels, id)
     )
       return;
@@ -3565,7 +3585,12 @@ function makeAudio() {
     indoors = on;
     backyard();
   }
-  return { start, mute, pause, play, step, wind, setIndoors };
+  // A modal game borrows the mixer while house ambience remains paused.
+  function arcadeVoice(id, speed, loop) {
+    const event = emit(id, speed, loop, true);
+    if (event) return () => { if (live.has(event)) fade(event); };
+  }
+  return { start, mute, pause, play, step, wind, setIndoors, arcadeVoice };
 }
 
 
@@ -5792,6 +5817,22 @@ void main(){
      col+=vec3(.14,.105,.045)*beam*(1.-smoothstep(.3,4.,pos.z));
    }
  }
+ // Moonlight and the pool of light beside the bed in Breakfast Club.
+ if(inside>1.5){
+   vec3 toLamp=vec3(1.32,1.36,-.88)-pos;
+   float lamp=(.28+.72*max(0.,dot(normal,normalize(toLamp))))/(.36+dot(toLamp,toLamp));
+   vec3 moon=normalize(vec3(-.8,1.,-.42));
+   float beam=1.-smoothstep(.60,.77,abs(pos.x+.52*pos.z+.4));
+   float bounce=max(0.,dot(normal,moon));
+   float rim=pow(1.-abs(clamp(dot(view,normal),-1.,1.)),3.);
+   col=c*(vec3(.50,.54,.77)+.08*normal.y+vec3(.18,.28,.38)*bounce*(.4+.6*beam));
+   col+=c*vec3(.79,.445,.155)*lamp+vec3(.16,.245,.33)*rim*bounce;
+   col+=vec3(.12,.18,.29)*beam*max(normal.y,0.)*.36;
+   if(pos.y<cat.y+.02)col*=1.-.48*shadePatch(pos,cat,vec2(.29,.36));
+   if(pos.y<.03)col*=.54+.46*smoothstep(.8,1.36,max(abs(pos.x),abs(pos.z)));
+   if(c.r>.99 && c.g>.81 && c.b<.58)col+=vec3(.58,.41,.12);
+   if(c.r>.87 && c.g<.71 && c.b<.44 && distance(pos,cat)<.85)col+=c*vec3(.33,.18,.03);
+ }
  float fog=smoothstep(.95,5.6,dot(center-pos,view))*portrait;
  col=mix(col,vec3(.997,.884,.632),fog*.315);
  col=mix(col,col*vec3(.95,.88,.88)+vec3(.085,.035,.033),ambient);
@@ -6156,7 +6197,7 @@ void main(){
       p.v("up", [-sa * sy, cy, -ca * sy]);
       p.v("span", [(2 * scale) / W, (2 * scale) / H, 0]);
       p.f("time", state.t);
-      p.f("inside", indoor ? 1 : 0);
+      p.f("inside", state.midnight ? 2 : indoor ? 1 : 0);
       const air = state.breeze;
       p.v("breeze", air ? [air.strength, air.bend, air.drift] : [0.38, 0, state.t * 0.1]);
       p.f("portrait", state.title ? 1 : 0);
@@ -11442,6 +11483,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
         if (c.name === "Nova") signal("sofa");
         else { home.mouseFound = true; say("Was that a mouse? Not worth getting up for.", "", 3); }
       }
+      if (a.id === "duvet" && c.name === "Epsilon") signal("breakfast");
       if (a.id === "kibble") signal("officeBowl");
     }
     return true;
@@ -13881,7 +13923,7 @@ function houseScene(brush, home, f, overview, eye, time) {
 }
 // The sofa belongs to the main game. Only load the pinball table on request.
 let sofaMovie = null;
-const arcadeUnlocks = new Set(["nova", "ants"].filter((id) => saved("arcade." + id, "") === "1"));
+const arcadeUnlocks = new Set(["nova", "ants", "breakfast"].filter((id) => saved("arcade." + id, "") === "1"));
 function discoverArcade(id) {
   arcadeUnlocks.add(id);
   save("arcade." + id, "1");
@@ -13912,13 +13954,40 @@ async function playArcade(id) {
   const inHouse = !!round;
   const token = {};
   currentArcade = token;
-  if (inHouse) {
+  const night = id === "breakfast";
+  if (inHouse && !night) {
     sofaMovie = { phase: "eyes", age: 0 };
     $("dialog").replaceChildren();
     show("modal", false);
     dialog = "pinball";
   } else popup("arcade", '<h2 id="heading">Opening the arcade…</h2>', {});
   try {
+    if (night) {
+      await arcadeScript("breakfast.js");
+      if (currentArcade !== token || s !== round || dialog !== "arcade") return;
+      show("modal", false);
+      audio.start();
+      breakfast = window.BreakfastClub.open({
+        render: (...args) => r.frame(...args), project: (...args) => r.project(...args),
+        drawCat, icon, audio, muted, inHouse, bonus: inHouse && !round.house.fedAtNight,
+        onMute(value) {
+          muted = value;
+          save("mute", +value);
+          soundIcon();
+        },
+        onReturn(won) {
+          breakfast = null;
+          if (inHouse && won && !round.house.fedAtNight) {
+            round.house.fedAtNight = true;
+            round.score += 40;
+            signal("text", {message: "Breakfast at 3 AM! +40", kind: "win", time: 3});
+          }
+          dismiss();
+          dirty = true;
+        },
+      });
+      return;
+    }
     if (id === "nova") {
       for (const file of ["table.js", "art.js", "nova.js"]) await arcadeScript("nova/" + file);
       if (inHouse && sofaMovie?.phase === "eyes") await new Promise((resolve) => (sofaMovie.ready = resolve));
@@ -13973,13 +14042,14 @@ async function playArcade(id) {
     );
   }
 }
-let currentArcade = null;
+let currentArcade = null, breakfast = null;
 $("arcade").onclick = () => {
   const buttons = {};
   let html = '<h2 id="heading">Arcade</h2><p>Replay a discovery for fun.</p>';
   for (const [id, title] of [
     ["nova", "Nova’s Mouse Trap"],
     ["ants", "Epsilon vs. the Ants"],
+    ["breakfast", "3 AM Breakfast Club"],
   ]) {
     if (!arcadeUnlocks.has(id)) continue;
     html += '<div class="row"><button id="play-' + id + '">' + icon("play") + title + "</button></div>";
@@ -15106,6 +15176,10 @@ function title() {
   s = null;
 }
 function signal(type, data) {
+  if (type === "breakfast") {
+    discoverArcade("breakfast");
+    return playArcade("breakfast");
+  }
   if (type === "sofa") return sofaEncounter();
   if(type==="rooms")return roomTransition(data);
   if (type === "litter") return offerLitter(data);
@@ -16142,6 +16216,7 @@ for (let ev of ["pointerup", "pointercancel", "lostpointercapture"])
 window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   let k = e.key.toLowerCase();
+  if (breakfast) return;
   if (dialog) {
     if (dialog === "litter" && k === " " && $("peeNow") && document.activeElement !== $("close")) {
       e.preventDefault();
@@ -16268,6 +16343,7 @@ window.addEventListener("keyup", (e) => {
   keys.delete(e.key.toLowerCase());
 });
 function leaveWindow() {
+  breakfast?.pause();
   release();
   if (s && !dialog && !s.ended) pause();
 }
@@ -16330,6 +16406,12 @@ function step(dt) {
   }
 }
 function animate(now) {
+  if (breakfast) {
+    const dt = clamp((now - prev) * 0.001, 0, 0.1);
+    prev = now;
+    breakfast.frame(dt);
+    return void requestAnimationFrame(animate);
+  }
   if (!dirty && !s && now - prev < 1000 / 31) {
     requestAnimationFrame(animate);
     return;

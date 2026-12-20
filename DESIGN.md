@@ -16,6 +16,14 @@ The living room’s two padded steps lead to Epsilon’s perch by the kitchen. *
 
 The water bowl sits beside the upper step. **Drink water** earns either cat 15 points and one wish on the first visit. Nova laps directly from the bowl. Epsilon dips one paw, lifts it over the rim, licks twice and goes back for a second dip. The ripples, falling drop and licking sounds follow the same timing as his paw.
 
+### Epsilon’s 3 AM Breakfast Club
+
+**Nest in the duvet** still earns one wish and 20 points on the first visit. Only Epsilon gets the midnight invitation. From the moment the clock starts spinning, the house timer waits. **Go back to sleep** skips the encounter. Completing another nap brings the invitation back.
+
+The player has 90 seconds to wake Brian or Eylem. Brian stirs more at a meow and Eylem responds more to purring. Repeating one noise gets less effective. Footsteps, a well-timed pounce and four objects on the nightstands can turn a sleepy murmur into breakfast. A roll can dislodge Epsilon, the covers muffle the noise, and a long purr can become an involuntary cuddle.
+
+Waking one human starts a six-second chance for double breakfast. Enough clatter can also bring Nova to the bowls. Three shoves mean eviction. Falling asleep in a cuddle or reaching 4 AM with neither human awake ends the attempt. The first breakfast earned adds 40 points per house round. Every ending has a single **Back to house** button. An Arcade replay returns to the title screen and awards no house points.
+
 ### One tiny ant
 
 In the upstairs office, choose **Crunch kibble**. The camera follows the cat to the dish. An ant in a red headband makes off with a crumb. Epsilon takes it personally. If Nova spots it first, she calls in Epsilon.
@@ -44,7 +52,7 @@ On a catch, Nova lifts her paw for a look. The mouse runs away. She checks the o
 
 **Claim the sofa** is still worth one wish and 20 points for either cat. Walking up to the sofa can reveal the mouse without granting that wish. The first catch adds **40 points once per round** when you return to the house. It grants no extra wish. Get both humans to the sofa for **Pest Control** and finish the round with treats after a catch to earn **Licensed Exterminator**.
 
-The invitation, animation and table pause the house clock. A loss or an early exit costs nothing. Try again through **House wishes → Investigate the squeaking**. Once the player discovers either encounter, its replay is available from **Arcade** on the title screen. The browser remembers discoveries when local storage is available. Menu replays cannot change a household score.
+The invitation, animation and table pause the house clock. A loss or an early exit costs nothing. Try again through **House wishes → Investigate the squeaking**. Once the player discovers an encounter, its replay is available from **Arcade** on the title screen. The browser remembers discoveries when local storage is available. Menu replays cannot change a household score.
 
 ### Mind the rim
 
@@ -63,7 +71,7 @@ The clock pauses at the prompt. Close it to walk away, or finish the visit for o
 
 ## Where the larger game could go
 
-The ideas below are proposals for future play. The four-wish game and the two encounters above can be played today.
+The ideas below are proposals for future play. The four-wish game and the three encounters above can be played today.
 
 ### Give each cat an agenda
 
@@ -118,5 +126,7 @@ When playtesting, ask what the player thought the human saw, what the cat believ
 The player’s completed `kibble` action in [the house](index.html) sends `officeBowl`. The house owns the invitation, time, selected cat, score and once-per-round reward. [The race](arcade/ants.js) owns the course, controls, artwork, sound and endings. It returns the race result when the player leaves. The public site needs only static files.
 
 The sofa scene uses the house renderer, the player’s selected art style and Nova’s existing model. [The table](arcade/nova/table.js) owns the physics, [the artwork](arcade/nova/art.js) draws the playfield and [the controller](arcade/nova/nova.js) returns a result when the player leaves. The house controls the reward and the two residents’ trips to the sofa.
+
+[Breakfast Club](arcade/breakfast.js) uses the house renderer and cat models with separate scene state, input handlers and audio cues. The duvet signal comes from the player’s completed task. The house retains the score and tracks the bonus once per run.
 
 For a future encounter, check both cats, both timer settings, a canceled action, a declined invitation, an interrupted download, a loss, a win, a repeat win and a fresh round. Confirm that a companion acting independently cannot open a game, that returning restores the same place, and that ordinary wishes and treat collection still work.
