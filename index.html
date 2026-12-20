@@ -1594,12 +1594,39 @@ body:not(.mapping) .planLabel {
     margin: -16px 0 0 -16px;
   }
 }
+
+.playing #arcade, .sofaMovie :is(#hud, #roomPins, #effects, #tools, #return, #floorSwitch, #collect) {display:none}
+#arcade {background:var(--glass);box-shadow:var(--shadow);padding:0 15px;min-height:40px;gap:6px}
+#arcade svg {width:19px;height:19px}
+.sofaMovie {background:#172824}
+.sofaMovie #modal {align-items:end;background:linear-gradient(transparent 60%,#2818094a);backdrop-filter:none;-webkit-backdrop-filter:none}
+.sofaMovie #dialog {padding:20px 22px;width:min(440px,100%);margin-bottom:5px}
+.sofaMovie #dialog h2 {font-size:clamp(20px,4vh,29px);margin:0;padding:0 26px}
+.sofaMovie #dialog p {margin:6px 0 10px}
+.sofaMovie #dialog #close {top:9px;right:10px}
+#investigate small {display:flex;align-items:center;gap:3px;color:#ffed99}
+@media(max-width:480px){
+  .sofaMovie #dialog {padding:16px 12px}
+  .sofaMovie #dialog h2 {font-size:clamp(18px,6vw,24px)}
+  .sofaMovie #dialog #close {height:30px;width:30px;top:9px;right:8px}
+  .sofaMovie #dialog #investigate {font-size:15px}
+}
+.sofaMovie #dialog .row {margin:0}
+.sofaMovie #dialog #investigate {margin:0;flex:2.3;font-size:16px;background:var(--orange);color:white;padding:9px}
+#mouseCaption {position:absolute;z-index:4;bottom:10%;left:50%;transform:translateX(-50%);background:var(--cream);box-shadow:var(--shadow);border-radius:24px;text-align:center;width:max-content;max-width:90%;padding:12px 20px}
+@media(max-height:520px){
+ .sofaMovie #dialog {padding:10px 16px}
+ .sofaMovie #dialog p {display:none}
+ .sofaMovie #dialog h2 {margin-bottom:9px}
+ .sofaMovie #dialog #close {top:5px;right:9px;width:30px;height:30px}
+}
 </style>
 </head>
 <body>
 <canvas id="yard" aria-label="A three-level backyard with a second garden beyond the low fence on the left"></canvas>
 <div id="markers" hidden></div>
 <div id="roomPins" hidden></div>
+<div id="mouseCaption" role="status" hidden></div>
 <div id="effects"></div>
 <main id="title">
  <div id="paper"></div>
@@ -1619,6 +1646,7 @@ body:not(.mapping) .planLabel {
  </div>
 </main>
 <div id="tools">
+ <button hidden id="arcade"><i data-i="play"></i>Arcade</button>
  <button id="clock" hidden aria-label="Pause game"></button>
  <button class="round" id="map" hidden title="Yard map (Tab)" aria-label="Toggle yard map"><i data-i="map"></i></button>
  <button class="round" id="sound" aria-label="Mute sound"></button>
@@ -3084,6 +3112,12 @@ function makeAudio() {
     ],
   };
   function synth(id) {
+    if (id === "squeak") return render(.32, mix => {
+      for(const at of [0,.145])mix(at,.115,t=>{
+        const u=t/.115;
+        return .6*sin(TAU*(1580*t+2300*t*t))*sin(Math.PI*u)**2;
+      });
+    });
     if (id === "Epsilon" || id === "Nova") return meow(id === "Nova");
     if (id === "growl") return growl();
     if (id === "dog" || id === "crow") return visitor(id === "dog");
@@ -3319,10 +3353,11 @@ function makeAudio() {
     pawGrass: 0.041,
     pawWood: 0.047,
     pawStone: 0.038,
+    squeak: 0.072,
     air: 0.019,
     birds: 0.008,
   };
-  const ui = new Set(["click", "home", "timeout", "start"]);
+  const ui = new Set(["click", "home", "timeout", "start", "squeak"]);
   // The build validates the format and strips the WAV headers.
   const nextTake = new Map();
   function recorded(id) {
@@ -5276,7 +5311,7 @@ function drawCat(g, c, lifting) {
         s * 0.049 + look,
         0.008,
         0.099 + (E ? 0 : 0.011),
-        0.015 + 0.006 * guilty,
+        0.015 + 0.006 * guilty + 0.006 * (c.bigEyes || 0),
         0.022 * open,
         0.014,
         0x241c22,
@@ -7709,6 +7744,11 @@ function createCleanup(s, { loc, paths, stroll, aim, pose, play, say, goBack }) 
 // One shared checklist per outing. Judge the result, whoever caused the distraction.
 function createMischief(s, signal) {
   const wishes = {
+    ...(s.player.name === "Nova" ? { pest: {
+      icon: "paw", title: "Pest Control",
+      hint: "Get both humans to check under the sofa.",
+      joke: "I found it. You two can take it from here.",
+    }} : {}),
     seat: {
       icon: "heart", title: "Seat thief",
       hint: "Get her up and sit in her warm spot. Try feeding the birds.",
@@ -7757,6 +7797,7 @@ function createMischief(s, signal) {
   }
   return {
     wishes, cleanup, prank, escape,
+    pest() { if (wishes.pest) earn(wishes.pest); },
     fooled() { bluffUntil = s.t + 5; },
     get halfway() { return pranks.size === 1 && !wishes.double.done; },
     get completed() { return Object.values(wishes).filter((w) => w.done); },
@@ -10752,6 +10793,8 @@ const houseWishes = [
   ],
 ];
 const houseJobs = {
+  inspectBrian: ["living", 8.15, 1.78, 0.52, "look", "Look under the sofa"],
+  inspectEylem: ["living", 7.92, 1.05, 0.31, "look", "Check for a mouse"],
   // room, local x and z, yaw, action, name in the activity list, clear floor access
   coffee: ["galley", 3.22, 5.42, 0, "brew", "Make coffee"],
   read: ["study", 3.945, 2.075, Math.PI / 2, "read", "Read in the office", [3.31, 2.075]],
@@ -10877,7 +10920,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
       a.p = blend(a.start, a.stand, u);
       if (u === 1) a.phase = "walk";
     } else if (a.phase === "walk") {
-      follow(a, dt, 1.15, true);
+      follow(a, dt, a.job.id.startsWith("inspect") ? 1.9 : 1.15, true);
       if (!a.path.length) {
         a.phase = "settle";
         a.elapsed = 0;
@@ -10988,6 +11031,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     } else if (a === stairs[home.floor]) {
       home.travel = { time: 0, from: home.floor };
       play("zoom");
+    } else if (a.id === "mouseReplay") {
+      signal("sofa");
     } else if (a.id === "treats") {
       play("treats");
       finish(true);
@@ -11060,6 +11105,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
         signal("burst", { p: c.p.slice(), text: "+" + a.pts, big: s.count === s.goal });
       }
       say(s.count === s.goal ? "Four wishes! Collect treats or keep exploring." : a.message, "win", 2.65);
+      if (a.id === "sofa" && !home.mouseFound) {
+        if (c.name === "Nova") signal("sofa");
+        else { home.mouseFound = true; say("Was that a mouse? Not worth getting up for.", "", 3); }
+      }
       if (a.id === "kibble") signal("officeBowl");
     }
     return true;
@@ -11099,6 +11148,30 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     p.spot = null;
     s.cool = Math.max(0, s.cool - dt);
     for (const a of home.people) updateResident(a, dt);
+    // The first visitor waits until the other has reached the sofa.
+    if (home.searching && home.floor === 1 && !home.travel) {
+      let arrived = 0;
+      for (const a of home.people) {
+        const visit = a.name === "Brian" ? "inspectBrian" : "inspectEylem";
+        if (a.job.id !== visit && a.phase === "walk") {
+          // Turn around in the hall instead of finishing a long walk away.
+          a.job.feet = a.p;
+          a.index = -1;
+          job(a, visit);
+          a.phase = "walk";
+        }
+        if (a.phase === "busy" && a.job.id !== visit) changeJob(a, visit);
+        if (a.job.id === visit && a.phase === "busy") {
+          a.wait = 6;
+          arrived++;
+        }
+      }
+      if (arrived === 2) {
+        home.searching = false;
+        s.mischief.pest();
+        say("Eylem: “Please tell me it’s a toy.”", "", 3.8);
+      }
+    }
     companion(dt);
     if (!home.floor) {
       const inDoorway = [p, q].some((c) => onClosetFloor(c.p) || dist(c.p, [4.5, 0, 7.87]) < 1.53);
@@ -13472,8 +13545,313 @@ function houseScene(brush, home, f, overview, eye, time) {
   };
   homeFurnishings(f, brush, null, visible, time, !overview, atPost);
 }
+// The sofa belongs to the main game. Only load the pinball table on request.
+let sofaMovie = null;
+const arcadeUnlocks = new Set(["nova", "ants"].filter((id) => saved("arcade." + id, "") === "1"));
+function discoverArcade(id) {
+  arcadeUnlocks.add(id);
+  save("arcade." + id, "1");
+  show("arcade", true);
+}
+const arcadeScripts = new Map();
+function arcadeScript(file) {
+  if (!arcadeScripts.has(file)) {
+    arcadeScripts.set(
+      file,
+      new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.onload = resolve;
+        script.onerror = () => {
+          script.remove();
+          arcadeScripts.delete(file);
+          reject(new Error(file));
+        };
+        script.src = "./arcade/" + file;
+        document.head.appendChild(script);
+      }),
+    );
+  }
+  return arcadeScripts.get(file);
+}
+async function playArcade(id) {
+  const round = s;
+  const inHouse = !!round;
+  const token = {};
+  currentArcade = token;
+  if (inHouse) {
+    sofaMovie = { phase: "eyes", age: 0 };
+    $("dialog").replaceChildren();
+    show("modal", false);
+    dialog = "pinball";
+  } else popup("arcade", '<h2 id="heading">Opening the arcade…</h2>', {});
+  try {
+    if (id === "nova") {
+      for (const file of ["table.js", "art.js", "nova.js"]) await arcadeScript("nova/" + file);
+      if (inHouse && sofaMovie?.phase === "eyes") await new Promise((resolve) => (sofaMovie.ready = resolve));
+    } else if (!(await loadAntGame())) throw new Error("Ant race unavailable");
+    if (currentArcade !== token || s !== round || dialog !== (inHouse ? "pinball" : "arcade")) return;
+    const game = id === "nova" ? window.NovaPinball : window.KitchenRace;
+    if (inHouse) {
+      sofaMovie = null;
+      $("mouseCaption").hidden = true;
+      show("modal", false);
+    }
+    game.open({
+      muted,
+      onMute(value) {
+        muted = value;
+        save("mute", +value);
+        soundIcon();
+      },
+      returnLabel: inHouse ? "Back to house" : "Back to menu",
+      onReturn: (result) => {
+        if (currentArcade !== token) return;
+        currentArcade = null;
+        if (!inHouse) {
+          dismiss();
+          return;
+        }
+        if (result.status === "quit") {
+          dismiss();
+          return;
+        }
+        const h = s.house,
+          won = result.status === "won",
+          fresh = won && !h.mouseCaught;
+        if (fresh) {
+          h.mouseCaught = true;
+          s.score += 40;
+          h.searching = true;
+        }
+        sofaMovie = { phase: won ? "catch" : "miss", age: 0, fresh };
+        dialog = "mouse";
+        dirty = true;
+      },
+    });
+  } catch (error) {
+    if (currentArcade !== token || s !== round || !["pinball", "arcade"].includes(dialog)) return;
+    console.warn("Could not load the arcade", error);
+    clearSofa();
+    popup(
+      "arcade",
+      '<h2 id="heading">The arcade is unavailable</h2><p>Keep the arcade folder beside the house and try again.</p><button class="main" id="arcadeBack">Go back</button>',
+      { arcadeBack: dismiss },
+    );
+  }
+}
+let currentArcade = null;
+$("arcade").onclick = () => {
+  const buttons = {};
+  let html = '<h2 id="heading">Arcade</h2><p>Replay a discovery for fun.</p>';
+  for (const [id, title] of [
+    ["nova", "Nova’s Mouse Trap"],
+    ["ants", "Epsilon vs. the Ants"],
+  ]) {
+    if (!arcadeUnlocks.has(id)) continue;
+    html += '<div class="row"><button id="play-' + id + '">' + icon("play") + title + "</button></div>";
+    buttons["play-" + id] = () => playArcade(id);
+  }
+  popup("arcade", html, buttons);
+};
+show("arcade", arcadeUnlocks.size > 0);
+function clearSofa() {
+  currentArcade = null;
+  if (!sofaMovie && !document.body.classList.contains("sofaMovie")) return;
+  sofaMovie?.ready?.();
+  sofaMovie = null;
+  document.body.classList.remove("sofaMovie");
+  $("mouseCaption").hidden = true;
+  $("yard").style.opacity = "";
+  dirty = true;
+}
+function sofaEncounter() {
+  if (dialog || s.map || s.ended || s.player.name !== "Nova") return;
+  const h = s.house;
+  if (!h.active || h.floor !== 1 || h.travel) return;
+  release();
+  h.mouseFound = true;
+  discoverArcade("nova");
+  dialog = "mouse";
+  audio.pause(true);
+  document.body.classList.add("sofaMovie");
+  sofaMovie = { phase: "spot", age: 0 };
+}
+function offerMouse() {
+  sofaMovie.phase = "offer";
+  popup(
+    "mouse",
+    '<h2 id="heading">A suspicious squeak</h2>' +
+      "<p>A tiny tail just slipped under the sofa.</p>" +
+      '<div class="row"><button id="laterMouse">Ignore it</button><button id="investigate" class="main">Investigate the squeaking' +
+      (s.house.mouseCaught ? "" : "<small>" + icon("star") + "+40</small>") +
+      "</button></div>",
+    { laterMouse: dismiss, investigate: () => playArcade("nova") },
+  );
+  $("investigate").focus({ preventScroll: true });
+}
+function tinyMouse(brush, x, z, yaw, t, run = 1) {
+  const bounce = 0.008 * run * Math.abs(Math.sin(t * 36));
+  const g = brush(homePoint("living", x, z, 0.051 + bounce), yaw);
+  const fur = 0x857782;
+  g.ell(0, 0, -0.012, 0.059, 0.048, 0.096, fur);
+  g.ell(0, 0.011, 0.063, 0.053, 0.051, 0.059, 0xa99aa2);
+  g.ell(0, 0.001, 0.108, 0.035, 0.027, 0.041, 0xe4c6b4);
+  g.ell(0, 0.009, 0.145, 0.012, 0.011, 0.01, 0x5f3539);
+  for (const side of [-1, 1]) {
+    g.ell(side * 0.045, 0.054, 0.05, 0.032, 0.032, 0.014, fur);
+    g.ell(side * 0.045, 0.055, 0.057, 0.026, 0.024, 0.012, 0xfe978d);
+    g.ell(side * 0.034, 0.024, 0.102, 0.009, 0.011, 0.009, 0x22191c);
+    g.ell(side * 0.035, 0.029, 0.11, 0.003, 0.003, 0.003, 0xffffff);
+    for (const foot of [-1, 1]) {
+      const d = side * foot * run;
+      g.ell(
+        0.038 * side,
+        -0.039 + d * 0.008 * Math.cos(28 * t),
+        foot * 0.048 + 0.025 * d * Math.sin(t * 28),
+        0.016,
+        0.009,
+        0.024,
+        0xdb968c,
+      );
+    }
+  }
+  let a = [0, 0, -0.084];
+  for (let j = 1; j <= 7; j++) {
+    const b = [0.042 * Math.sin(5 * t - j * 0.78), (-0.037 * j) / 7, -0.084 - 0.026 * j];
+    g.rod(...a, ...b, 0.009 - j * 0.0008, 0xdb8b89);
+    a = b;
+  }
+}
+// A small cutaway uses Nova's actual model, the selected skin and the living room.
+// Run this on its own clock while the main simulation and its timer are paused.
+function sofaFrame(dt) {
+  const m = sofaMovie,
+    h = s.house;
+  const smooth = (n) => {
+    const u = clamp(n);
+    return u * u * (3 - 2 * u);
+  };
+  const front = m.phase === "eyes",
+    found = m.phase === "spot",
+    win = m.phase === "catch",
+    lost = m.phase === "miss";
+  const t = (m.age += document.hidden ? 0 : dt),
+    ratio = innerWidth / innerHeight;
+  const offer = m.phase === "offer",
+    returning = win || lost;
+
+  const caption = $("mouseCaption");
+  const close = front ? smooth(t / 1.1) : 0;
+  const framing = front
+    ? {
+        x: 8.27 + close * 0.11,
+        y: 0.385,
+        z: 15.69,
+        angle: Math.PI / 2,
+        pitch: 0.11,
+        span: mix(Math.max(0.94, 0.71 / ratio), Math.max(0.12, 0.21 / ratio), close),
+      }
+    : {
+        x: 8.17,
+        y: mix(0.22, 0.06, smooth((t - 1.76) / 0.66) * Number(found || offer)),
+        z: 15.59,
+        angle: -0.12,
+        pitch: win ? 0.62 : 0.49,
+        span: Math.max(1.64, 1.95 / ratio),
+      };
+  if (found && m.start === undefined) m.start = cam;
+  if (found && m.start)
+    for (const k of Object.keys(framing)) framing[k] = mix(m.start[k], framing[k], smooth(t / 0.53));
+  if (!m.sounded && ((found && t > 0.56) || (win && t > 0.75))) {
+    m.sounded = true;
+    audio.play("squeak");
+  }
+  const p = homePoint("living", 8.075, 2.79);
+  const cat = {
+    ...h.p,
+    t,
+    age: t,
+    action: front ? "idle" : lost && t > 1.1 && t < 2 ? "bat" : win && t > 1.55 ? "sit" : "stalk",
+    speed: 0,
+    paw: 1,
+    listen: found ? { start: 0.57, hold: 1.2, turn: -0.45, rise: -0.16 } : null,
+    bigEyes: front ? smooth(t / 0.55) : 0.3,
+  };
+  if (cat.action === "bat") cat.age = t - 1.1;
+  if (cat.action === "sit") cat.age = t - 1.55;
+  cam = framing;
+  r.frame(cam, s, (brush) => {
+    if (!front) {
+      houseScene(brush, h, 1, false, p, s.t);
+      for (const a of h.people) if (roomAt(1, a.p) === "living") drawHuman(brush(a.p, a.yaw), a);
+      if (found || offer) {
+        const run = smooth((t - 0.57) / 0.86);
+        const hide = smooth((t - 1.98) / 0.43);
+        tinyMouse(
+          brush,
+          7.3 + 1.198 * run + hide * 0.39,
+          3.13 - 0.27 * run,
+          1.84,
+          t,
+          run < 1 || hide > 0 ? 1 : 0,
+        );
+      }
+      if (win && t > 0.76) {
+        const run = smooth((t - 0.76) / 1.65);
+        tinyMouse(
+          brush,
+          8.48 - 2.13 * run,
+          2.78 + 0.41 * Math.sin(Math.PI * run),
+          -1.5 + 0.71 * Math.cos(Math.PI * run),
+          t,
+        );
+      }
+    } else {
+      const g = brush([7, 0, 15.69]);
+      g.box(0, 0.5, 0, 0.05, 6, 9, 0x4f7861);
+      g.box(1, -0.05, 0, 5, 0.1, 8, 0xab714c);
+    }
+    drawCat(brush(p, Math.PI / 2 + (win ? 0.58 * smooth((t - 1.1) / 0.7) : 0), 1.19), cat);
+  });
+  if (front) {
+    $("yard").style.opacity = String(1 - smooth((t - 0.93) / 0.31));
+    if (t >= 1.26) {
+      m.phase = "loading";
+      m.ready?.();
+      if (!m.ready) {
+        popup(
+          "pinball",
+          '<h2 id="heading">In Nova’s imagination…</h2><p>Loading the pinball table…</p><div class="row"><button id="cancelTable">Back to house</button></div>',
+          { cancelTable: dismiss },
+        );
+      }
+    }
+  } else {
+    $("yard").style.opacity = "";
+    caption.hidden = !returning;
+    if (returning)
+      caption.textContent = win
+        ? m.fresh
+          ? "Mouse caught!  +40"
+          : "Another flawless catch."
+        : "“It’s still in there. I know it is.”";
+    if (found && t > 2.42) offerMouse();
+    if (returning && t > 2.65) {
+      dismiss();
+      if (m.fresh) {
+        audio.play("complete");
+        signal("text", { message: "Brian: “What have you got there, Nova?”", time: 4 });
+      } else if (lost) signal("text", { message: "Listen again from House wishes.", time: 3 });
+    }
+  }
+}
+
 // Interactive details that move independently of the furniture.
 function houseDetails(brush, home, f) {
+  if (f && !s.map && !home.mouseFound && roomAt(f,home.p.p)==="living") {
+    const dart=home.p.name==="Epsilon" && home.task?.a.id==="sofa" ? clamp((home.task.time-2.93)/.77) : 0;
+    tinyMouse(brush,7.83+dart*1.08,3.12-.31*dart,1.84,s.t,dart>0?1:0);
+  }
   const { q, task } = home;
   function effect(id) {
     const m = task?.a.id === id ? task : q.job?.a.id === id && !q.path.length ? q.job : null;
@@ -13840,6 +14218,7 @@ function loadAntGame() {
   return antGame;
 }
 function offerAntRace() {
+  discoverArcade("ants");
   const house = s.house;
   const ready = loadAntGame();
   const line = choice === "Nova"
@@ -13898,6 +14277,10 @@ function roomList() {
   let html =
     '<h2 id="heading">House wishes</h2><p>Choose a wish to walk there, even on another floor. Tap Eylem or Brian in a room to change their activity.</p>';
   const buttons = {};
+  if (h.mouseFound && h.p.name === "Nova") {
+    html += '<div class="row"><button id="mouseReplay">'+icon("play")+' Investigate the squeaking</button></div>';
+    buttons.mouseReplay = () => sendHomeCat({ ...h.actions.find(a=>a.id==="sofa"), id:"mouseReplay", label:"Investigate the squeaking" });
+  }
   for (const f of [h.floor, 1 - h.floor]) {
     html +=
       '<div class="roomLegend">' + (f ? "Upstairs" : "Downstairs") + '</div><div class="list indoorList">';
@@ -13937,7 +14320,12 @@ function roomList() {
   }
   popup("list", html, buttons);
 }
+function expireJokes() {
+  const jokes = $("jokes");
+  while (jokes.firstChild && s.t >= jokes.firstChild.dataset.until) jokes.firstChild.remove();
+}
 function houseHud() {
+  expireJokes();
   const h = s.house,
     p = h.p;
   const f = s.map ? h.view : h.floor;
@@ -14229,6 +14617,7 @@ function title() {
   s = null;
 }
 function signal(type, data) {
+  if (type === "sofa") return sofaEncounter();
   if(type==="rooms")return roomTransition(data);
   if (type === "officeBowl") return offerAntRace();
   if (type === "finish") {
@@ -14553,9 +14942,7 @@ function updateHud() {
     if (!el.hidden) el.style.transform = "translate(" + x + "px," + y + "px)";
   }
   if (s.t >= noticeEnd) set($("notice"), "");
-  const jokes = $("jokes");
-  while (jokes.firstChild && s.t >= jokes.firstChild.dataset.until)
-    jokes.firstChild.remove();
+  expireJokes();
   for (let a of s.acts) {
     let el = marks[a.id],
       active = !s.map && (a === current || a === queued),
@@ -14850,6 +15237,7 @@ $("yard").addEventListener("pointerdown", (e) => {
   }
 });
 function dismiss() {
+  clearSofa();
   if (dialog === "ants") s.house.leftBowl = s.t;
   dialog = "";
   show("modal", false);
@@ -15149,6 +15537,7 @@ function wishPage(tricks) {
 }
 function accolade() {
   if (!s.won) return "";
+  if (s.house.mouseCaught) return "Licensed Exterminator";
   const d = s.done;
   if (s.acts.filter((a) => a.pts).every(wishDone) && s.house.done === s.house.actions.length)
     return "Inspector of Absolutely Everything";
@@ -15213,6 +15602,7 @@ function report() {
         "</p>"
       : "") +
     (s.house.antWin ? '<p class="highlights">Breakfast defended · +25</p>' : "") +
+    (s.house.mouseCaught ? '<p class="highlights">Nova’s Mouse Trap · +40</p>' : "") +
     (s.mischief.completed.length
       ? '<p class="highlights">Mischief · ' +
         s.mischief.completed.map((w) => w.title).join(" · ") + "</p>"
@@ -15425,6 +15815,13 @@ function step(dt) {
   }
   for (let rem = dt; rem > 0 && !s.ended; rem -= 1 / 30) {
     s.tick(Math.min(rem, 1 / 30), input);
+    if (dialog) break;
+    const h=s.house;
+    if (h.active && !h.mouseFound && h.p.name==="Nova" && !h.travel && !h.task &&
+        !h.target && !x && !z && h.nearby()?.id==="sofa" && !s.ended) {
+      sofaEncounter();
+      break;
+    }
     if (s.alarm || s.human.pickup) queued = null;
     if (queued && !s.target && !s.task && !s.ended) {
       let a = queued;
@@ -15443,6 +15840,12 @@ function animate(now) {
   }
   let dt = clamp((now - prev) * 0.001, 0, 0.2);
   prev = now;
+  if (sofaMovie) {
+    if (sofaMovie.phase !== "loading" && (sofaMovie.phase !== "offer" || dirty)) sofaFrame(dt);
+    dirty=false;
+    requestAnimationFrame(animate);
+    return;
+  }
   if ((!dialog && !s?.map) || dirty) {
     if (!s) {
       titleTime += dt;

@@ -26,6 +26,20 @@ The first **Crunch kibble** grants one wish and 15 points. The first match win a
 
 The downstairs kitchenette bowl still means **Check the bowl**. The upstairs fridge still means **Ask for a snack**. Both are useful activities in their own right.
 
+### A suspicious squeak
+
+From the sofa, Brian sees Nova crouch and stare at a gap a few inches high. From the floor, Nova sees an escape route that needs closing.
+
+As Nova, walk up to the green sofa and stop, or choose **Claim the sofa**. A mouse makes a dash for cover. Ignore the squeak and carry on, or investigate. The camera moves into Nova’s eyes. The green sofa and its cranberry throw reappear at the top of a pinball table.
+
+Nova bats a rubber ball with her paws. The rug slows it down. A cardboard tube sends it across the room. Light all three paw bumpers and shoot under the sofa to flush out the mouse. Now watch the paws. Tap the one that lights up as the mouse passes.
+
+On a catch, Nova lifts her paw for a look. The mouse runs away. She checks the other paw. Back in the living room, both humans come to investigate. On a miss, Nova reaches under the sofa again. She knows it’s still in there.
+
+**Claim the sofa** is still worth one wish and 20 points for either cat. Walking up to the sofa can reveal the mouse without granting that wish. The first catch adds **40 points once per round** when you return to the house. It grants no extra wish. Get both humans to the sofa for **Pest Control** and finish the round with treats after a catch to earn **Licensed Exterminator**.
+
+The invitation, animation and table pause the house clock. A loss or an early exit costs nothing. Try again through **House wishes → Investigate the squeaking**. Once the player discovers either encounter, its replay is available from **Arcade** on the title screen. The browser remembers discoveries when local storage is available. Menu replays cannot change a household score.
+
 ### How to design another encounter
 
 1. **Write what a human sees in one sentence.** If the event is already spectacular, look for a smaller starting point.
@@ -37,7 +51,7 @@ The downstairs kitchenette bowl still means **Check the bowl**. The upstairs fri
 
 ## Where the larger game could go
 
-The ideas below are proposals for future play. The current release keeps the four-wish game and adds the office encounter.
+The ideas below are proposals for future play. The four-wish game and the two encounters above can be played today.
 
 ### Give each cat an agenda
 
@@ -76,7 +90,6 @@ Start with a few visible routines and one remembered fact per human. Later, let 
 
 | At home | In the cat’s imagination | Back in the room |
 |---|---|---|
-| Nova sees a mouse vanish under furniture | A pinball table where her paws are flippers, furniture legs are bumpers and a ball opens a route for the mouse. She has to catch it once it appears. | Nova lifts one paw to inspect her prize. The mouse escapes. She checks under the other paw. |
 | A butterfly settles on a flower | Either cat waits, judges the arc and commits to a perfectly timed pounce. Landing over the butterfly wins. | The butterfly flutters away unharmed a moment later. |
 | A glass is perilously close to the edge | A game of delicate, increasingly indefensible taps | Someone comes in with a towel. The other cat has an opening. |
 
@@ -91,5 +104,7 @@ When playtesting, ask what the player thought the human saw, what the cat believ
 ## Integration notes
 
 The player’s completed `kibble` action in [the house](index.html) sends `officeBowl`. The house owns the invitation, time, selected cat, score and once-per-round reward. [The race](arcade/ants.js) owns the course, controls, artwork, sound and endings. It returns a match result when the player leaves. The public site needs only static files.
+
+The sofa scene uses the house renderer, the player’s selected art style and Nova’s existing model. [The table](arcade/nova/table.js) owns the physics, [the artwork](arcade/nova/art.js) draws the playfield and [the controller](arcade/nova/nova.js) returns a result when the player leaves. The house controls the reward and the two residents’ trips to the sofa.
 
 For a future encounter, check both cats, both timer settings, a canceled action, a declined invitation, an interrupted download, a loss, a win, a repeat win and a fresh round. Confirm that a companion acting independently cannot open a game, that returning restores the same place, and that ordinary wishes and treat collection still work.

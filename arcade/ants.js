@@ -111,7 +111,7 @@
       #go,#back,.playing #go{font-size:16px;min-height:34px;height:40px;padding:0 15px}
     }`;
   let running = false;
-  function open({ onReturn, onMute, muted = false } = {}) {
+  function open({ onReturn, onMute, muted = false, returnLabel = "Back to house" } = {}) {
     if (running) throw Error("A kitchen race is already open");
     running = true;
     const host = document.createElement("div"),
@@ -1829,6 +1829,11 @@
     });
     $("go").disabled = true;
     $("pause").hidden = true;
+    $("back").textContent = returnLabel;
+    if (returnLabel !== "Back to house") {
+      $("exit").title = returnLabel;
+      $("exit").setAttribute("aria-label", returnLabel);
+    }
     $("exit").hidden = !onReturn;
     paintKitchen();
     resize();
