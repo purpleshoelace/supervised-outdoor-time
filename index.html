@@ -14017,7 +14017,7 @@ async function playArcade(id) {
       return;
     }
     if (id === "nova") {
-      for (const file of ["table.js", "art.js", "nova.js"]) await arcadeScript("nova/" + file + "?v=2");
+      for (const file of ["table.js?v=2", "art.js?v=2", "nova.js?v=3"]) await arcadeScript("nova/" + file);
       if (inHouse && sofaMovie?.phase === "eyes") await new Promise((resolve) => (sofaMovie.ready = resolve));
     } else if (!(await loadAntGame())) throw new Error("Ant race unavailable");
     if (currentArcade !== token || s !== round || dialog !== (inHouse ? "pinball" : "arcade")) return;

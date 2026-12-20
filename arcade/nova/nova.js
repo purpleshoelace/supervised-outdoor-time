@@ -44,7 +44,9 @@
   #meter{position:relative;isolation:isolate;padding:11em 0;background:#0c1023;border-radius:12em;box-shadow:0 2em #536280;overflow:hidden}
   #meter:before{content:"";position:absolute;inset:0;z-index:-1;transform-origin:0;transform:scaleX(var(--fill,0));background:linear-gradient(to right,#036373,#237f88)}
   #mode{font:800 17em/1.25 Round,sans-serif;color:#ffdc88;text-transform:uppercase;letter-spacing:.06em}
-  #controls{display:flex;gap:11em;justify-content:center;align-items:flex-start}
+  #controls{--spacing:11em;display:flex;justify-content:center;align-items:flex-start}
+  /* Include the two gaps in the paw buttons so nearby taps don't snap to Nudge. */
+  #leftPaw{padding-right:var(--spacing)} #rightPaw{padding-left:var(--spacing)}
   .flip{display:flex;flex-direction:column;gap:13em}
   .key,.tool{border:3em solid #271433;border-radius:18em;background:linear-gradient(#fff8dc,#ffd59b);color:#271535;box-shadow:inset 0 3em #fffce8,0 4em #af5848,0 7em #271332,0 12em 14em #11082178}
   .key{width:98em;height:61em;display:grid;place-items:center}
@@ -66,7 +68,7 @@
   #back,#restart,#music{font-size:1em;text-decoration:underline;text-underline-offset:.23em;padding:.27em}
   #links{display:flex;flex-wrap:wrap;justify-content:center;gap:.5em}#mini{display:none}
   @media(max-aspect-ratio: 11/10){
-    main{inset:var(--top) 0 var(--bottom);display:flex;flex-direction:column;gap:7em;font-size:min(.182vw,.089vh);font-size:min(.182vw,calc((100dvh - var(--top) - var(--bottom)) / 1105));justify-content:center}
+    main{--pad-height:clamp(60px,10vh,108px);--pad-height:clamp(60px,10dvh,108px);inset:var(--top) 0 var(--bottom);display:flex;flex-direction:column;gap:6em;font-size:min(.182vw,.087vh);font-size:min(.182vw,calc((100dvh - var(--top) - var(--bottom) - var(--pad-height)) / 1016));justify-content:center}
     #logo,.row .label,#glass>.label,#best,.flip strong,#start kbd,#meter{display:none}
     #mini{display:block;color:#ffde86;font:900 28em Story,sans-serif;text-shadow:0 .1em #341c2c;-webkit-text-stroke:.18em #281332;paint-order:stroke fill;margin-right:auto}
     #right,#left{display:contents}
@@ -77,18 +79,25 @@
     #tools{position:static;order:-3;width:532em;padding:0 4em;margin-bottom:3em}
     .tool{width:53em;height:53em}
     #tip{order:1;width:22.6em;font-size:23em;min-height:2.43em}
-    #action{order:2;height:91em;gap:0;display:flex;align-items:center;justify-content:center;width:526em;padding-bottom:6em}
+    #action,#controls{order:2;height:var(--pad-height);flex:none;align-items:center;padding-bottom:8px}
+    #action{gap:0;display:flex;justify-content:center;width:526em}
     #help{display:none}main:not(.ready) #action{display:none}
     #start{font-size:31em;padding:.42em 1.3em;min-width:11em}
-    #controls{order:2;width:530em;gap:12em;height:91em;align-items:center;padding-bottom:6em}main.ready #controls{display:none}
-    .key{width:199em;height:72em;border-radius:23em}#nudge .key{width:97em}#nudge strong{display:none}
+    #controls{width:min(calc(100% - 16px),780em);--spacing:9px}main.ready #controls{display:none}
+    #leftPaw,#rightPaw{flex:1;height:100%}
+    .key{width:100%;height:100%;border-radius:23em}
+    #nudge .key{width:clamp(48px,14vw,97em);height:max(44px,72em)}
+    .key svg{width:max(29px,44em);height:max(26px,39em)}
   }
   @media(min-aspect-ratio:11/10) and (max-height:550px){
     main{font-size:min(.070vw,.115vh);font-size:min(calc((100vw - env(safe-area-inset-right,0px) - env(safe-area-inset-left,0px)) / 1340),calc((100dvh - var(--top) - var(--bottom)) / 848))}
     #tools{right:26em;top:8em}.tool{width:74em;height:74em}.tool svg{width:37em;height:37em}
     #tip{font-size:29em;width:12em}#right{margin-top:64em}.key{width:121em;height:86em}#start{font-size:34em;white-space:nowrap}
     #panel{font-size:clamp(11px,3.33vh,14px);width:min(45em,93vw);padding:.96em 1.6em;gap:.68em}#links{gap:1.35em}
-    #help{font-size:21em}#start kbd{display:none}#controls{gap:12em}
+    #help{font-size:21em}#start kbd{display:none}#controls{--spacing:12em}
+  }
+  @media(min-aspect-ratio:11/10) and (any-pointer:coarse){
+    #leftPaw .key,#rightPaw .key{width:max(54px,122em);height:max(48px,82em)}
   }
   main:not(.ready) #action{height:54em}
   main:not(.ready) #help{border:2px solid #ffd19f70;border-radius:1.8em;background:#180e29a8;padding:.43em .92em;color:#ffe4a1}
@@ -735,6 +744,17 @@
       if (!e.detail && g.phase === "ready") action();
     };
     $("nudge").onclick = () => g.nudge();
+    // Let thumbs land in the gutters, on the hint or below the buttons.
+    // Capture on the table so each finger keeps its own paw until release.
+    listen(ui, "pointerdown", (e) => {
+      if (e.pointerType === "mouse" || e.button !== 0 || !$("veil").hidden) return;
+      if (!["shoot", "play", "chase"].includes(g.phase)) return;
+      if (e.target.closest("button, #table, #tools, #scoreboard, #veil")) return;
+      const bounds = (e.target.closest("#controls") ? $("nudge") : canvas).getBoundingClientRect();
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      input(e.pointerId, Number(e.clientX > bounds.left + bounds.width / 2));
+    });
     for (const [j, el] of [...paws, canvas, $("start")].entries()) {
       el.onpointerdown = (e) => {
         if (e.button !== 0) return;
@@ -756,7 +776,9 @@
           };
       if (j < 2)
         el.onclick = (e) => {
-          if (!e.detail) {
+          // Touch-generated clicks can also have detail zero. Only synthesize
+          // a short press for activation without a preceding pointer gesture.
+          if (!e.detail && !e.pointerType) {
             input("access", j);
             setTimeout(() => input("access", null), 100);
           }
