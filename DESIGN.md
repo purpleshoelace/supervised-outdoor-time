@@ -10,6 +10,12 @@ That change of perspective gives *Supervised Outdoor Time* room for both a quiet
 
 Epsilon and Nova can grant four distinct wishes across the house and yard, then collect their treats. A player can take five minutes or leave the timer off. A perfectly good afternoon might involve a sunny patch of floor, a lap, a window and a snack.
 
+### A drink by the gray chair
+
+The living room’s two padded steps lead to Epsilon’s perch by the kitchen. **Climb the gray chair** takes him up both steps, onto the blanket and back down the same way. The first climb earns 20 points and one wish.
+
+The water bowl sits beside the upper step. **Drink water** earns either cat 15 points and one wish on the first visit. Nova laps directly from the bowl. Epsilon dips one paw, lifts it over the rim, licks twice and goes back for a second dip. The ripples, falling drop and licking sounds follow the same timing as his paw.
+
 ### One tiny ant
 
 In the upstairs office, choose **Crunch kibble**. The camera follows the cat to the dish. An ant in a red headband makes off with a crumb. Epsilon takes it personally. If Nova spots it first, she calls in Epsilon.

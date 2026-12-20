@@ -3282,6 +3282,12 @@ function makeAudio() {
             );
         }
       });
+    if (id === "dip")
+      return render(0.23, (mix, strike, rustle) => {
+        rustle(0, 0.084, 760, 3700, 0.24);
+        mix(0, 0.115, (t) => env(t, 0.115, 0.008, 0.105) * sin(TAU * t * (422 + 1750 * t)));
+        strike(0.081, 942, 0.26, 0.022);
+      });
     if (id === "lick")
       return render(0.16, (mix, strike, rustle) => {
         rustle(0, 0.117, 1020, 4800, 0.47, 0.57);
@@ -3363,6 +3369,7 @@ function makeAudio() {
     Nova: 0.107,
     growl: 0.153,
     lick: 0.059,
+    dip: 0.052,
     pounce: 0.109,
     purr: 0.12,
     grass: 0.081,
@@ -4525,6 +4532,41 @@ function drawBlueBird(g, b) {
 
 // Articulated local-space cats. +Z is whiskers, Y is up. Stride is one
 // complete walk cycle (2π radians for roughly 43 cm on the ground).
+// One clock for the cat's joints, tongue, water ripples and lick sounds.
+// Epsilon does two dip-and-lick cycles. Nova lowers her muzzle to lap.
+function drinkBeat(name, age) {
+  const smooth = (v) => {
+    const u = Math.max(0, Math.min(1, v));
+    return u * u * (3 - 2 * u);
+  };
+  const pulse = (t, width) => smooth(1 - Math.abs(t) / width);
+  if (name === "Nova") {
+    const t = age - 0.82;
+    const beat = Math.max(0, Math.min(6, Math.round(t / 0.36)));
+    const since = t - beat * 0.36;
+    return {
+      lap: smooth((age - 0.21) / 0.54) - smooth((age - 3.14) / 0.44),
+      tongue: pulse(since, 0.156), lick: since > -0.05 ? beat : beat - 1,
+      ripple: t < 0 ? -1 : (t - Math.min(6, Math.floor(t / 0.36)) * 0.36) / 0.34,
+      dip: 0, wash: 0,
+    };
+  }
+  const cycle = age < 2.53 ? 0 : 1;
+  const t = age - cycle * 2.29;
+  const lift = smooth((t - 0.99) / 0.52);
+  return {
+    lap: 0,
+    dip: smooth((t - 0.35) / 0.46) - lift,
+    wash: lift - smooth((t - 2.16) / 0.35),
+    reach: smooth((t - 0.35) / 0.32) - smooth((t - 1.1) / 0.38),
+    clear: pulse(t - 0.58, 0.23) + pulse(t - 1.22, 0.25),
+    tongue: pulse(t - 1.63, 0.17) + pulse(t - 2, 0.17),
+    lick: cycle * 2 + (t < 1.58 ? -1 : t < 1.95 ? 0 : 1),
+    ripple: (t - 0.765) / 0.52,
+    drip: (t - 1.225) / 0.19,
+  };
+}
+
 function drawCat(g, c, lifting) {
   const { sin, cos, min, max, PI } = Math;
   const E = c.name === "Epsilon",
@@ -4606,15 +4648,17 @@ function drawCat(g, c, lifting) {
   // Freeze, overdo the alibi, then sneak a look to see if it worked.
   const acting = pose("innocent") * ease((bluffTiming.duration - age) / 0.22);
   const mime = acting * ease((age - 0.19) / 0.2) * (1 - ease((age - 1.3) / 0.2));
-  const wash = c.alibi === "wash" ? mime : 0;
+  const drink = c.action === "drink" ? drinkBeat(c.name, age) : null;
+  const dip = drink?.dip || 0;
+  const wash = drink ? drink.wash : c.alibi === "wash" ? mime : 0;
   const sniff = c.alibi === "sniff" ? mime : 0;
   const sky = c.alibi === "sky" ? mime : 0;
   const glance = acting * ease((age - 1.33) / 0.12);
   const guilty = acting - mime + (c.alibi === "statue" ? mime : 0);
-  const washSide = E ? 1 : -1;
+  const washSide = E && !drink ? 1 : -1;
   const peekSide = c.alibi === "wash" ? 1 : c.alibi === "sniff" ? -1 : washSide;
-  let pawLick = 0;
-  if (wash) {
+  let pawLick = E && drink ? drink.tongue : 0;
+  if (wash && !drink) {
     for (const beat of bluffTiming.licks)
       pawLick += wash * ease(1 - Math.abs(age - beat) / 0.165);
   }
@@ -4635,7 +4679,7 @@ function drawCat(g, c, lifting) {
     groomed = pose("groomed") * turn;
   const stroke = (age * 2) % 1;
   const tongue =
-    pawLick + lick * (ease((stroke - 0.08) / 0.22) - ease((stroke - 0.64) / 0.26));
+    (drink ? drink.tongue : pawLick) + lick * (ease((stroke - 0.08) / 0.22) - ease((stroke - 0.64) / 0.26));
   const strokeY = tongue * sin(tau * (stroke - 0.44));
   const social = stalk + reach + land + dodge + growl + lick + groomed;
   // Flop onto one shoulder, rock on the back and tuck the feet in to rise.
@@ -4644,7 +4688,7 @@ function drawCat(g, c, lifting) {
   const { belly, tilt } = catRoll(c);
   if (rolling) g = rollingCatBrush(g, tilt);
   const rest = pose("sleep") + pose("lap");
-  const sit = pose("sit") + acting - sniff,
+  const sit = pose("sit") + acting - sniff + (drink?.wash || 0),
     curl = sit + rest;
   const squish = pose("squeeze"),
     alarm = pose("startle");
@@ -4656,7 +4700,7 @@ function drawCat(g, c, lifting) {
   const catnip = c.action === "catnip" ? ease(age / 0.28) : 0;
   const brush = catnip * sin(4.4 * age);
   const sweep = age * 8.8;
-  const eat = pose("eat") + sniff * (0.64 + 0.075 * sin(19 * age)),
+  const eat = pose("eat") + 0.67 * (drink?.lap || 0) + sniff * (0.64 + 0.075 * sin(19 * age)),
     rub = pose("rub"),
     dig = pose("dig") + (c.action === "squat" ? 1 - settle : 0),
     push = pose("push");
@@ -4921,7 +4965,19 @@ function drawCat(g, c, lifting) {
         let elbowX = (x + upperX) * 0.5;
         let elbow = shoulderY * 0.48 + footY * 0.52;
         let elbowZ = 0.64 * shoulderZ + 0.36 * footZ - 0.029;
-        if (wash && s === washSide) {
+        // Blend between fixed endpoints so the wrist clears the lip on both passes.
+        if (drink && E && s === washSide) {
+          const down = 1 - dip - wash;
+          x = x * down + s * (0.04 * dip + 0.023 * wash);
+          footY = footY * down + 0.077 * dip + 0.207 * wash + 0.097 * drink.clear + 0.01 * pawLick;
+          footZ = footZ * down + 0.297 * dip + 0.155 * wash + 0.026 * (drink.reach - dip);
+          elbowX = elbowX * down + s * (0.069 * dip + 0.075 * wash);
+          elbow = elbow * down + 0.121 * dip + 0.15 * wash + 0.037 * drink.clear;
+          elbowZ = elbowZ * down + 0.184 * dip + 0.035 * wash;
+          const v = drink.drip;
+          if (v >= 0 && v < 1)
+            g.ell(s * 0.04, 0.081 + 0.098 * (1 - v * v), 0.29, 0.009, 0.015, 0.009, 0x67d9f6);
+        } else if (wash && s === washSide) {
           // Fold the wrist under the chin and leave the other forepaw planted.
           x += wash * (s * 0.019 - x);
           footY += wash * (0.213 - footY) + 0.014 * pawLick;
@@ -5115,9 +5171,9 @@ function drawCat(g, c, lifting) {
       focus -
       bat -
       0.64 * balance) *
-    (1 - step) * (1 - acting);
+    (1 - step) * (1 - acting) * (drink ? 0 : 1);
   const cycle = t * 1.18 + (E ? 0.12 : 2.24);
-  const nibble = eat * sin(age * 13);
+  const nibble = drink ? 0 : eat * sin(age * 13);
   const yaw =
     (listen?.turn || 0) * listening +
     0.18 * washSide * wash +
@@ -5150,7 +5206,7 @@ function drawCat(g, c, lifting) {
     0.07 * curious * sin(t * 1.83) * (1 - chin) -
     0.81 * sky - 0.23 * guilty + 0.34 * wash + 0.16 * pawLick +
     0.073 * step * sin(phase * 2) +
-    0.77 * eat +
+    0.77 * eat + 0.48 * dip + (drink ? 0.083 * drink.lap * tongue : 0) +
     0.089 * nibble +
     0.68 * dig +
     0.56 * bury +
@@ -5188,7 +5244,7 @@ function drawCat(g, c, lifting) {
   const hy =
     shoulderY +
     0.097 + 0.02 * guilty - 0.012 * wash -
-    0.102 * eat -
+    0.102 * eat - 0.023 * dip -
     0.115 * rub -
     0.063 * dig -
     0.031 * push -
@@ -10093,8 +10149,16 @@ function furnishUp(r) {
       b(x, h / 2, 0.467, 0.34, h, 0.46, coffee);
       b(x, h, 0.467, 0.342, 0.019, 0.462, 0x76513d);
     }
-    d(2.257, 0.01, 0.823, 2.257, 0.092, 0.823, 0.085, dark, 0.123);
-    d(2.257, 0.093, 0.823, 2.257, 0.099, 0.823, 0.102, 0x86b8c5);
+    // Ceramic bowl against the higher tread, open on the living room side.
+    const { x: bx, z: bz } = waterBowl;
+    r.solid(bx, bz, 0.246, 0.246);
+    e(bx, 0.005, bz, 0.126, 0.005, 0.117, 0x986747);
+    d(bx, 0.006, bz, bx, 0.021, bz, 0.084, dark, 0.093);
+    d(bx, 0.021, bz, bx, 0.094, bz, 0.093, 0x266462, 0.125);
+    d(bx, 0.073, bz, bx, 0.083, bz, 0.118, 0x9ddacb, 0.122);
+    d(bx, 0.094, bz, bx, 0.104, bz, 0.127, 0xe7e3c7, 0.125);
+    d(bx, 0.104, bz, bx, 0.106, bz, 0.106, 0x47adcd);
+    e(bx - 0.066, 0.107, bz, 0.007, 0.002, 0.042, 0xd6ffff, 0, -0.38);
 
     // Chrome appliance rack on the section of wall between kitchen and hall.
     const rack = (livingWall.kitchen[1] + livingWall.hall[0]) / 2;
@@ -10686,6 +10750,8 @@ function livingBay(brush, map, lowView, fullBay = false) {
 }
 
 
+const waterBowl = { x: 2.257, z: 0.823 };
+const chairTreads = [homePoint("living", 2.584, 0.467, 0.1945), homePoint("living", 2.242, 0.467, 0.3755)];
 // Add a cat activity here. The room-relative floor point [x,z] must be
 // reachable. A [x,y,z] landing adds a jump up and down (or a crawl at y=0).
 const houseWishes = [
@@ -10845,6 +10911,14 @@ const houseWishes = [
     "Dinner was only five minutes ago.",
   ],
   [
+    "grayChair", "living", "Climb the gray chair", [3.065, 0.467], -Math.PI / 2,
+    "sit", "purr", 20, "Two steps and a hop. Best seat in the house.", [1.809, 0.8, 0.32],
+  ],
+  [
+    "water", "living", "Drink water", [waterBowl.x, waterBowl.z + 0.375], Math.PI,
+    "drink", "lick", 15, "A cool drink by the steps.",
+  ],
+  [
     "sofa",
     "living",
     "Claim the sofa",
@@ -10883,7 +10957,8 @@ const houseJobs = {
 };
 function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, cancel }) {
   const grids = [homeGrid(0), homeGrid(1)];
-  const actions = houseWishes.map(([id, room, label, point, yaw, anim, sound, pts, message, land]) => ({
+  const available = houseWishes.filter(([id]) => id !== "grayChair" || s.player.name === "Epsilon");
+  const actions = available.map(([id, room, label, point, yaw, anim, sound, pts, message, land]) => ({
     id,
     room,
     label,
@@ -10894,9 +10969,14 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     sound,
     pts,
     message,
-    leg: !land ? 0 : id === "windowBox" ? 1.34 : 0.81,
+    leg: !land ? 0 : id === "windowBox" ? 1.34 : id === "grayChair" ? 2.46 : 0.81,
     to: land ? homePoint(room, land[0], land[2], land[1]) : null,
   }));
+  const water = actions.find(a => a.id === "water");
+  if (s.player.name === "Epsilon") {
+    water.p[0] -= 0.048;
+    water.message = "Epsilon prefers his water by the pawful.";
+  }
   const exit = { id: "outside", floor: 0, room: "study", p: [6.23, 0, 0.67], label: "Backyard" };
   const stairs = [
     { id: "up", floor: 0, room: "garage", p: [0.95, 0, 11.97], label: "Go upstairs" },
@@ -10906,7 +10986,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
   const p = P(s.player.name, [6.23, 0, 1.54], 0.47),
     q = P(s.cats[1].name, [8.1, 0, 2.3], -1.75);
   const home = { floor: 0, active: false, all, actions, exit, stairs, p, q, people: [], grids, done: 0 };
-  const roomsOn = (f) => actions.filter((a) => a.floor === f && a.id !== "litter");
+  const roomsOn = (f) => actions.filter((a) => a.floor === f && a.id !== "litter" && a.id !== "grayChair" && a.id !== "water");
   let nextCat = 0,
     stepMeters = 0;
   function enter() {
@@ -11117,7 +11197,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
       home.task = {
         a,
         time: 0,
-        duration: a.id === "litter" ? 5.94 : 2 * a.leg + (a.anim === "sleep" ? 3.4 : a.anim === "bat" ? 1.77 : 2.52),
+        duration: a.id === "water" ? (p.name === "Epsilon" ? 5.16 : 3.87)
+          : a.id === "litter" ? 5.94 : 2 * a.leg + (a.anim === "sleep" ? 3.4 : a.anim === "bat" ? 1.77 : 2.52),
       };
       p.p = a.p.slice();
     }
@@ -11168,6 +11249,49 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
       else home.usedBox = true;
     }
   }
+  // The padded treads are separate landings. Epsilon pauses on each
+  // before the bigger spring onto the blanket, then retraces his route.
+  function chairVisit(m, c, dt) {
+    const a = m.a;
+    const out = m.time > m.duration - a.leg;
+    const time = out ? m.duration - m.time : m.time;
+    const waypoints = [a.p, ...chairTreads, a.to];
+    const times = [0.28, 0.91, 1.54, 2.36];
+    const i = time < times[1] ? 0 : time < times[2] ? 1 : 2;
+    const from = waypoints[i], to = waypoints[i + 1];
+    const u = clamp((time - times[i]) / (times[i + 1] - times[i] - 0.15));
+    c.spot = blend(from, to, u);
+    c.spot[1] += (i === 2 ? 0.17 : 0.086) * 4 * u * (1 - u);
+    const moving = u > 0 && u < 1;
+    const settled = time >= a.leg;
+    const yaw = settled ? 0.99 : Math.atan2(to[0] - from[0], to[2] - from[2]) + (out ? Math.PI : 0);
+    aim(c, yaw, dt * 1.45);
+    if (moving) {
+      c.flight = out ? 1 - u : u;
+      c.rise = (to[1] - from[1]) * (out ? -1 : 1);
+      pose(c, "leap");
+    } else {
+      if (c.action === "leap") play("pawWood");
+      pose(c, settled ? a.anim : "idle");
+    }
+    if (settled && !m.heard) {
+      m.heard = true;
+      play(a.sound);
+    }
+  }
+  function drinkVisit(m, c, dt) {
+    aim(c, m.a.yaw, dt * 1.36);
+    pose(c, m.a.anim);
+    const beat = drinkBeat(c.name, c.age);
+    if (beat.lick > (m.lick ?? -1)) {
+      m.lick = beat.lick;
+      if (c === p) play(m.a.sound);
+    }
+    if (beat.ripple >= 0 && beat.ripple < 0.1 && c === p && c.name === "Epsilon" && !m.splash)
+      play("dip");
+    m.splash = beat.ripple >= 0;
+  }
+
   function poseChore(m, c, dt) {
     const a = m.a,
       t = m.time,
@@ -11218,6 +11342,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     const a = m.a;
     m.time += dt;
     if (a.id === "litter") litterVisit(m, c, dt);
+    else if (a.id === "grayChair") chairVisit(m, c, dt);
+    else if (a.id === "water") drinkVisit(m, c, dt);
     else poseChore(m, c, dt);
     if (m.time < m.duration) return false;
     pose(c, "idle");
@@ -14035,6 +14161,17 @@ function litterDetails(brush, home) {
 // Interactive details that move independently of the furniture.
 function houseDetails(brush, home, f) {
   if (f) litterDetails(brush, home);
+  if (f && home.p.action === "drink") {
+    const { ripple } = drinkBeat(home.p.name, home.p.age);
+    if (ripple >= 0 && ripple < 1) {
+      const g = brush(homePoint("living", waterBowl.x, waterBowl.z, 0.109), 0);
+      const r = 0.022 + 0.079 * ripple;
+      for (let j = 0; j < 18; j++) {
+        const a = j * Math.PI / 9;
+        g.ell(r * Math.cos(a), 0, r * Math.sin(a), 0.004 * (1 - ripple), 0.0016, r * 0.19, 0xc5ffff, 0, -a);
+      }
+    }
+  }
   if (f && !s.map && !home.mouseFound && roomAt(f,home.p.p)==="living") {
     const dart=home.p.name==="Epsilon" && home.task?.a.id==="sofa" ? clamp((home.task.time-2.93)/.77) : 0;
     tinyMouse(brush, chaise.foot - 0.49 + dart * 0.77, chaise.seatZ + 0.33 - 0.25 * dart, 1.84, s.t, dart > 0 ? 1 : 0);
@@ -14164,6 +14301,16 @@ function houseCamera(dt) {
     ),
     z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
   };
+  if (m?.a.id === "grayChair" || m?.a.id === "water") {
+    const chair = m.a.id === "grayChair";
+    const target = homePoint("living", chair ? 2.351 : 2.268, chair ? 0.38 : 1.085);
+    a.angle = mix(a.angle, chair ? 0.52 : 1.61, near);
+    a.pitch = mix(a.pitch, chair ? 0.41 : 0.493, near);
+    a.span = mix(a.span, chair ? Math.max(2.28, 2.51 / ratio) : Math.max(1.12, 1.27 / ratio), near);
+    a.x = mix(a.x, target[0], near);
+    a.y = mix(a.y, chair ? 0.593 : 0.248, near);
+    a.z = mix(a.z, target[2], near);
+  }
   // Include the elbow of the sectional as the cat settles on the chaise.
   if (m?.a.id === "sofa") {
     a.x = mix(a.x, 8.29, near);
@@ -14649,7 +14796,7 @@ function houseHud() {
     const active = !s.map && (spot === a || h.target?.a === spot);
     // Mark the stair flight and the washer itself. Their floor access
     // points are close together in the narrow space between them.
-    const pin =
+    let pin =
       spot.id === "up"
         ? [0.95, 0, s.map ? 10.99 : 11.22]
         : spot.id === "hideaway" && s.map
@@ -14657,6 +14804,8 @@ function houseHud() {
           : spot.id === "laundry" && s.map
             ? [1.13, 0, 12.94]
             : spot.p;
+    if (spot.id === "grayChair") pin = spot.to;
+    if (spot.id === "water") pin = homePoint("living", waterBowl.x, waterBowl.z);
     let [x, y] = r.project(pin, s.map ? 0.14 : active ? 1.08 : 0.58);
     if (s.map) {
       // Keep the nearby office and garage actions individually tappable.
@@ -14674,6 +14823,11 @@ function houseHud() {
       }
       if (spot.id === "hammock") x -= pad * 0.51;
       if (spot.id === "litter") x += pad * 0.51;
+      // On the plan the chair and bowl are less than half a metre apart.
+      if (p.name === "Epsilon" && (spot.id === "grayChair" || spot.id === "water")) {
+        const halfGap = (waterBowl.x - 1.809) * innerHeight / cam.span / 2;
+        x += (spot.id === "water" ? 1 : -1) * Math.max(0, 23 - halfGap);
+      }
     }
     el.hidden =
       spot.floor !== f ||

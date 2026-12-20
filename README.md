@@ -6,6 +6,8 @@ Spend an afternoon as Epsilon or Nova. Explore the two floors of the house and t
 
 Tap a paw or open the wish list to walk to an activity. On a keyboard, use **WASD** or the arrow keys to move, **Space** to interact, **Q** for wishes, and **Tab** for the map. Indoors, **U** takes the stairs.
 
+In the living room by the kitchen, open **House wishes** or tap a paw. As Epsilon, choose **Climb the gray chair** to take the two padded steps up to the seat. Both cats can **Drink water** beside the steps. Nova laps from the bowl. Epsilon dips a paw and licks it dry.
+
 In the upstairs office, choose **Use the litter box** from **House wishes**. Nova can poop in the box or on the mat beside it. For Epsilon, tap **Pee now** or press **Space** as the paw crosses the green stripe. Miss the stripe and he pees over the rim.
 
 <details>
