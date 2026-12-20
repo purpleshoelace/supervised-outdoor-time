@@ -797,6 +797,39 @@ kbd {
   padding: 12px 5px;
   background: #eddfc2;
 }
+/* Let the player see the real bowl while deciding whether to follow the ant. */
+body:has(#antPrompt) :is(#hud,#tools,#roomPins,#effects) {
+  visibility: hidden;
+}
+#modal:has(#antPrompt) {
+  align-items: end;
+  background: linear-gradient(transparent 45%, #3e231a57);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#dialog:has(#antPrompt) {
+  width: min(500px,100%);
+  padding: 20px 24px 23px;
+}
+#antPrompt #heading { margin: 0 30px; }
+#antPrompt p { margin: 9px auto 14px; }
+#antPrompt .answers { display: flex; gap: 10px; }
+#antPrompt button { padding: 10px; min-height: 45px; }
+#antPrompt #later { flex: 2; background: #eddfc2; }
+#antPrompt #defend { flex: 4; margin: 0; }
+#defend small { display: flex; align-items: center; gap: 3px; color: #ffed99; }
+@media (max-width: 560px), (max-height: 530px) {
+  #dialog:has(#antPrompt) { padding: 14px 12px 17px; border-radius: 20px; }
+  #dialog:has(#antPrompt) #close { top: 7px; right: 8px; width: 30px; height: 30px; }
+  #antPrompt #heading { font-size: 26px; }
+  #antPrompt p { font-size: 14px; margin: 6px auto 10px; }
+  #antPrompt #defend, #antPrompt #later { font-size: 15px; padding: 6px; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  #modal:has(#antPrompt) { justify-items: end; align-items: center; }
+  #dialog:has(#antPrompt) { width: 44vw; }
+  #antPrompt .answers { flex-direction: column-reverse; }
+}
 .tips {
   display: flex;
   align-items: center;
@@ -11006,7 +11039,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     } else {
       c.paw = -1;
       const local = t - a.leg;
-      pose(c, a.anim === "bat" && local > 0.78 ? "sit" : a.anim);
+      const noticeAnt = c === p && a.id === "kibble" && local > 1.36;
+      pose(c, noticeAnt || (a.anim === "bat" && local > 0.78) ? "idle" : a.anim);
       if (!m.heard && local > 0.24) {
         m.heard = true;
         if (c === p) play(a.sound === "voice" ? c.name : a.sound);
@@ -11026,6 +11060,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
         signal("burst", { p: c.p.slice(), text: "+" + a.pts, big: s.count === s.goal });
       }
       say(s.count === s.goal ? "Four wishes! Collect treats or keep exploring." : a.message, "win", 2.65);
+      if (a.id === "kibble") signal("officeBowl");
     }
     return true;
   }
@@ -13503,6 +13538,14 @@ const houseShots = {
   bay: [Math.PI - 0.27, 0.38, 3.35],
   tub: [0.56, 0.65, 2.8],
 };
+function bowlTime(h) {
+  if (dialog === "ants") return 2.52;
+  if (h.task?.a.id === "kibble") return h.task.time;
+  if (h.leftBowl == null || !h.floor) return 0;
+  const since = s.t - h.leftBowl;
+  if (since < 1.25 && !h.task && !h.target && !h.travel && !h.p.speed) return 2.52 + since;
+  return 0;
+}
 function houseCamera(dt) {
   advanceZoom(dt);
   const h = s.house,
@@ -13555,7 +13598,21 @@ function houseCamera(dt) {
     ),
     z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
   };
-  if (manualSpan != null) {
+  // Finish the push toward the dish as the cat notices its tiny rival.
+  const bowl = bowlTime(h);
+  if (bowl) {
+    const side = innerHeight <= 460 && ratio > 1;
+    const span = Math.max(1.31, (side ? 3.04 : 1.74) / ratio);
+    const dx = side ? span * ratio * 0.23 : 0;
+    const u = clamp(bowl / 1.52) - clamp((bowl - 3.02) / 0.75);
+    a.angle = mix(a.angle, 0.26, u);
+    a.pitch = mix(a.pitch, 0.52, u);
+    a.span = mix(a.span, span, u);
+    a.x = mix(a.x, p[0] + 0.11 + dx * Math.cos(0.26), u);
+    a.z = mix(a.z, p[2] - dx * Math.sin(0.26), u);
+    a.y = mix(a.y, side ? 0.28 : 0.25 - span * 0.14, u);
+  }
+  if (manualSpan != null && !bowl) {
     // Wall-edge framing can push the cat offscreen at close manual zoom.
     a.span = manualSpan;
     a.x = focus[0];
@@ -13571,6 +13628,37 @@ function houseCamera(dt) {
   else for (const k in a) cam[k] = mix(cam[k], a[k], 1 - Math.exp(-dt * 9.3));
   return cam;
 }
+// One scout on the rim of the real office bowl. The army is in Epsilon's head.
+function officeAnt(brush, t) {
+  if (t < 0.52 || t > 3.66) return;
+  const retreat = clamp((t - 2.52) / 0.93);
+  const u = clamp((t - 0.52) / 1.28) - retreat;
+  const a = 0.42 + 1.52 * u * (2 - u);
+  const g = brush(
+    [5.015 + 0.139 * Math.cos(a), 0.153, 2.55 + 0.139 * Math.sin(a)],
+    -0.69 + Math.PI * clamp(retreat * 4),
+    clamp((t - 0.52) * 5) - clamp((t - 3.45) * 5),
+  );
+  const ink = 0x302135, body = 0x492e4f;
+  const bob = 0.002 * Math.sin(48 * u);
+  for (const side of [-1, 1]) {
+    for (let j = -1; j <= 1; j++) {
+      const z = j * 0.016 + 0.006 * Math.sin(30 * u + j * Math.PI) * side;
+      g.rod(0, 0.022, 0, side * 0.021, 0.021, z, 0.0036, ink);
+      g.rod(side * 0.021, 0.021, z, side * 0.029, 0, z * 1.6, 0.0034, ink);
+    }
+    g.rod(side * 0.012, 0.051, 0.028, side * 0.024, 0.083 + bob, 0.034, 0.0022, ink);
+    g.ell(side * 0.024, 0.083 + bob, 0.034, 0.005, 0.005, 0.005, ink);
+    g.ell(side * 0.011, 0.041, 0.053, 0.009, 0.011, 0.006, 0xfff8e5);
+    g.ell(side * 0.011, 0.041, 0.058, 0.005, 0.007, 0.004, ink);
+  }
+  g.ell(0, 0.026 + bob, -0.029, 0.021, 0.021, 0.026, body);
+  g.ell(0, 0.024, 0, 0.016, 0.016, 0.018, ink);
+  g.ell(0, 0.042, 0.03, 0.028, 0.028, 0.026, body);
+  g.ell(0, 0.055, 0.03, 0.028, 0.007, 0.026, 0xe53428);
+  g.rod(0, 0.054, 0.01, 0.006, 0.058 + bob, -0.025, 0.005, 0xe53428, 0.001);
+  if (t > 1.7) g.ell(0, 0.029, 0.061, 0.012, 0.009, 0.011, 0xf6a84b);
+}
 function houseFrame(dt) {
   const h = s.house,
     f = s.map ? h.view : h.floor;
@@ -13585,12 +13673,18 @@ function houseFrame(dt) {
       if (lookingOutside && roomAt(f, person.p) !== "living") continue;
       drawHuman(brush(person.p, person.yaw), person);
     }
+    const bowl = s.map ? 0 : bowlTime(h);
     for (const c of [h.q, h.p]) {
       const pos = c.spot || c.p;
       if (insideCloset && !onClosetFloor(pos)) continue;
       if (lookingOutside && roomAt(f, pos) !== "living") continue;
-      drawCat(brush(pos, c.yaw, 1.19), c);
+      // Use the same ear and head turn as a sound in the yard.
+      const look = c === h.p && bowl > 1.36
+        ? { ...c, listen: { start: c.t - (bowl - 1.36), hold: 1.55, turn: -0.82, rise: -0.51 } }
+        : c;
+      drawCat(brush(pos, c.yaw, 1.19), look);
     }
+    if (bowl) officeAnt(brush, bowl);
     const ring = (pt, size, col) => {
       const g = brush(pt, s.t * 0.24);
       for (let i = 0; i < 12; i++) {
@@ -13598,7 +13692,7 @@ function houseFrame(dt) {
         g.ell(size * Math.cos(a), 0.042, size * Math.sin(a), 0.019, 0.009, 0.047, col, 0, -a);
       }
     };
-    if ((!h.task && !h.travel) || s.map) ring(h.p.p, s.map ? 0.47 : 0.36, 0xffe296);
+    if ((!h.task && !h.travel && !bowl) || s.map) ring(h.p.p, s.map ? 0.47 : 0.36, 0xffe296);
     if (h.target) ring(h.target.p, 0.16, 0xfff7cf);
   });
   houseHud();
@@ -13726,6 +13820,77 @@ function housePointer(e) {
     h.walk(pt, floor);
     if (!fromMap) groundTaps.remember(e, h.target);
   }
+}
+// The house owns the wish and the points. Only load the imagined race
+// when the player has actually finished eating at the upstairs office bowl.
+let antGame;
+function loadAntGame() {
+  if (!antGame) {
+    antGame = new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "./arcade/ants.js";
+      script.onload = () => resolve(window.KitchenRace?.ready);
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    }).then((ready) => {
+      if (!ready) antGame = null; // A later visit can retry a failed download.
+      return ready;
+    });
+  }
+  return antGame;
+}
+function offerAntRace() {
+  const house = s.house;
+  const ready = loadAntGame();
+  const line = choice === "Nova"
+    ? "Nova spots an ant in the kibble. She calls in Epsilon."
+    : "It takes one crumb. Epsilon takes it personally.";
+  const reward = house.antWin ? "" : "<small>" + icon("star") + "+25</small>";
+  popup("ants",
+    '<div id="antPrompt"><h2 id="heading">One tiny ant</h2><p id="antStory">' + line +
+    '</p><div class="answers"><button id="later">Maybe later</button>' +
+    '<button class="main" id="defend">' + (house.antWin ? "Race again" : "Defend breakfast!") +
+    reward + '</button></div></div>',
+    { later: dismiss, defend: async () => {
+      const button = $("defend");
+      button.disabled = true;
+      button.textContent = "Getting ready…";
+      const available = await ready;
+      // Maybe later, Escape and the close button still work during loading.
+      if (!button.isConnected) return;
+      if (!available) {
+        $("antStory").textContent = "The race couldn’t load. Your wish still counts. Try the bowl again later.";
+        button.hidden = true;
+        $("later").textContent = "Keep exploring";
+        $("later").focus();
+        return;
+      }
+      window.KitchenRace.open({
+        muted,
+        onMute(value) {
+          muted = value;
+          save("mute", +muted);
+          soundIcon();
+        },
+        onReturn(result) {
+          dismiss();
+          const bonus = result.status === "won" && !house.antWin;
+          if (bonus) {
+            house.antWin = true;
+            s.score += 25;
+            audio.play("complete");
+          }
+          const message = result.status === "won"
+            ? (bonus ? "Breakfast defended! +25" : "Breakfast defended again!") + " The ant retreats."
+            : result.status === "lost"
+              ? "One crumb missing. Epsilon would like a refill."
+              : "The ant can wait.";
+          signal("text", { message, kind: bonus ? "win" : "", time: 3.5 });
+        }
+      });
+    } }
+  );
+  $("defend").focus({ preventScroll: true });
 }
 function roomList() {
   const h = s.house;
@@ -14065,6 +14230,7 @@ function title() {
 }
 function signal(type, data) {
   if(type==="rooms")return roomTransition(data);
+  if (type === "officeBowl") return offerAntRace();
   if (type === "finish") {
     report();
     return;
@@ -14684,6 +14850,7 @@ $("yard").addEventListener("pointerdown", (e) => {
   }
 });
 function dismiss() {
+  if (dialog === "ants") s.house.leftBowl = s.t;
   dialog = "";
   show("modal", false);
   $("dialog").innerHTML = "";
@@ -15045,6 +15212,7 @@ function report() {
           .join(" · ") +
         "</p>"
       : "") +
+    (s.house.antWin ? '<p class="highlights">Breakfast defended · +25</p>' : "") +
     (s.mischief.completed.length
       ? '<p class="highlights">Mischief · ' +
         s.mischief.completed.map((w) => w.title).join(" · ") + "</p>"
