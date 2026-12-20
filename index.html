@@ -624,6 +624,10 @@ kbd {
   width: 25px;
   height: 25px;
 }
+.mark.dinner i {
+  background: #ffe2b0;
+  color: #cb3a29;
+}
 .mark.home i {
   background: #214b38;
   color: white;
@@ -1452,6 +1456,12 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   line-height: 1.16;
   gap: 4px;
 }
+.indoorList .dinner {
+  grid-column: 1 / -1;
+  background: #ffe2b0;
+  padding-inline: 14px;
+}
+.indoorList .dinner b { display: flex; gap: 5px; align-items: center; color: #ac381f }
 .indoorList small {
   display: block;
   font-size: 0.79em;
@@ -1549,6 +1559,8 @@ body:not(.mapping) .planLabel {
 }
 body.nightGame > :not(#yard, #breakfastClub) { display:none !important }
 body.nightGame { background:#14172d }
+body.fussing > :not(#yard, #fussGame) { display:none !important }
+body.fussing #yard { width:var(--kitchen-width); height:var(--kitchen-height) }
 .sofaMovie {background:#172824}
 .sofaMovie #modal {align-items:end;background:linear-gradient(transparent 60%,#2818094a);backdrop-filter:none;-webkit-backdrop-filter:none}
 .sofaMovie #dialog {padding:20px 22px;width:min(440px,100%);margin-bottom:5px}
@@ -3930,6 +3942,17 @@ function drawHuman(g, h) {
   const pet = act === "pet" ? gesture : 0,
     call = act === "call" ? gesture : 0;
   const brian = h.name === "Brian";
+  // Close-up of Eylem at the worktop. The director blends her attention,
+  // expression and reach separately so she can keep cooking between lines.
+  const kitchen = !brian && cooking && h.kitchen;
+  const offer = kitchen?.offer || 0,
+    aside = kitchen?.brian || 0,
+    attention = max(kitchen?.look || 0, offer, aside),
+    stern = kitchen?.stern || 0,
+    laugh = kitchen?.laugh || 0,
+    smile = max(kitchen?.smile || 0, laugh, offer),
+    taste = kitchen?.task === "taste" ? ease(sat(1.45 * sin(2.06 * t))) * (1 - attention) : 0,
+    chuckle = laugh * sin(t * 15);
   const drink = domestic ? 0 : brian ? ease(h.sip || 0) : act === "drink" ? ease(sat(age * 1.65)) : 0;
   // Return to rest before the next step between piles.
   const feed =
@@ -3953,13 +3976,13 @@ function drawHuman(g, h) {
     ink = 0x221d2b,
     glass = 0x42394d;
   const rub = h.pet, crouch = rub?.lean || 0;
-  const breath = 0.005 * sin(2.1 * t),
+  const breath = 0.005 * sin(2.1 * t) + 0.012 * chuckle,
     lift = sin(PI * s);
   const ox = 0.022 * walk * pass,
     oy =
       mix(0.94, inside ? 0.55 : 0.536, s) +
       walk * (0.019 * pass * pass - 0.014) -
-      reach * 0.184 - crouch * 0.194,
+      reach * 0.184 - crouch * 0.194 - offer * 0.073,
     oz = -0.12 * s;
   const hipYaw = 0.096 * walk * sw;
   g.ell(ox, oy, oz, 0.189, 0.107, 0.155, pants, 0, hipYaw);
@@ -3997,7 +4020,9 @@ function drawHuman(g, h) {
   // before standing, so the moment of standing reads from across the yard.
   const pitch = domestic
     ? (typing ? 0.19 : tv ? -0.105 : book ? 0.022 : folding ? 0.055 : 0.115)
-      + 0.014 * sin(2.26 * t)
+      + 0.014 * sin(2.26 * t) - 0.072 * attention + 0.035 * chuckle
+      + 0.087 * stern + 0.40 * offer + 0.064 * aside
+      + (kitchen?.task === "fridge" ? 0.058 : 0)
     : -0.316 * s +
     0.45 * lift +
     lean * (0.32 * s + 0.1) * (1 - feed) +
@@ -4008,7 +4033,8 @@ function drawHuman(g, h) {
     0.12 * feed +
     0.21 * place +
     0.048 * walk;
-  const yaw = 0.24 * turn * (1 - feed) - 0.109 * sw * walk - 0.105 * place;
+  const yaw = 0.24 * turn * (1 - feed) - 0.109 * sw * walk - 0.105 * place
+    + 0.23 * aside - 0.10 * offer;
   function basis(X, Y, Z, rx, ry) {
     const a = cos(rx),
       b = sin(rx),
@@ -4023,7 +4049,7 @@ function drawHuman(g, h) {
   g.ell(...body(0, 0.112, 0), 0.178, 0.15, 0.141, cotton, pitch, yaw);
   g.ell(...body(0, 0.281, 0.008), 0.181, 0.224, 0.143, cotton, pitch, yaw);
   g.ell(...body(0, 0.061, 0.002), 0.184, 0.044, 0.144, seam, pitch, yaw);
-  g.ell(...body(0, 0.416, 0.002), 0.187, 0.071, 0.095, skin, pitch, yaw);
+  g.ell(...body(0, 0.416, 0.002), 0.187, 0.071, 0.095, kitchen ? cotton : skin, pitch, yaw);
   g.ell(...body(0, 0.435, 0.073), 0.102, 0.056, 0.046, skin, pitch, yaw);
   g.ell(...body(0, 0.377, 0.026), 0.162, 0.064, 0.102, cotton, pitch, yaw);
   if (brian) {
@@ -4050,6 +4076,46 @@ function drawHuman(g, h) {
       0.029,
     );
   }
+  if (kitchen) {
+    // A linen apron wraps the waist and moves with the rib cage.
+    const teal = 0x208381, tape = 0x13575b;
+    const rows = [
+      [0.36, 0.57, 0.158], [0.28, 0.65, 0.164], [0.177, 1.10, 0.154],
+      [0.105, 1.56, 0.155], [0.014, 1.56, 0.166], [-0.16, 1.23, 0.185],
+    ];
+    const panel = (row, col) => {
+      const [y, width, depth] = rows[row], angle = width * col / 4;
+      // The hem hangs from the waist even when she leans in with the treat.
+      if (row === 4) return [ox + 0.218 * sin(angle), oy + y, 0.19 * cos(angle) + 0.027 + 0.042 * offer];
+      if (row === 5) return [ox + 0.233 * sin(angle), oy + y + 0.005 * sin(t * 3),
+        0.139 + 0.084 * cos(angle) + 0.044 * walk + 0.045 * offer];
+      return body(0.201 * sin(angle), y, depth * cos(angle));
+    };
+    for (let j = 0; j < rows.length - 1; j++)
+      for (let i = -4; i < 4; i++) {
+        const a = panel(j, i), b = panel(j + 1, i), c = panel(j + 1, i + 1), d = panel(j, i + 1);
+        g.tri(a, b, c, teal);
+        g.tri(a, c, d, teal);
+        if (j === 0 || j === 3) line(a, d, j ? 0.013 : 0.005, tape);
+        if (j === 4) line(b, c, 0.006, tape);
+      }
+    for (const sign of [-1, 1]) {
+      const bib = panel(0, sign * 3);
+      line(bib, body(0.091 * sign, 0.464, 0.076), 0.013, teal);
+      line(body(0.091 * sign, 0.464, 0.076), body(0.083 * sign, 0.485, -0.042), 0.013, teal);
+      bead(bib, 0.009, gold);
+      g.ell(...body(0.017 * sign, 0.284, 0.165), 0.021, 0.021, 0.006, 0xff7967, pitch, yaw);
+    }
+    for (let i = -5; i < 5; i++) {
+      const tie = u => body(0.195 * sin(u), 0.105, -0.153 * cos(u));
+      line(tie(i * 0.314), tie((i + 1) * 0.314), 0.013, tape);
+    }
+    for (const side of [-1, 1]) {
+      line(body(0.083 * side, 0.485, -0.042), body(0.087 * side, 0.36, -0.134), 0.012, teal);
+      line(body(0.087 * side, 0.36, -0.134), body(0.126 * side, 0.105, -0.126), 0.012, teal);
+    }
+    g.tri(body(-0.036, 0.276, 0.166), body(0, 0.241, 0.166), body(0.036, 0.276, 0.166), 0xff7967);
+  }
   let headPitch =
     (typing ? 0.27 + 0.09 * cos(t * 2.4) : tv ? 0.052 :
       cooking || brewing ? 0.62 : folding ? 0.5 : 0.128) + 0.14 * doubtful +
@@ -4070,6 +4136,14 @@ function drawHuman(g, h) {
     0.23 * feed +
     0.024 * sin(1.23 * t) -
     0.032 * sw * walk;
+  if (kitchen) {
+    const gaze = kitchen.task === "walk" || kitchen.task === "fridge" ? 0.13 :
+      kitchen.task === "chop" || kitchen.task === "plate" ? 0.85 : 0.69 - 0.42 * taste;
+    headPitch = mix(gaze + 0.032 * cos(2.8 * t), mix(kitchen.pitch ?? 0.34, 0.04, aside), attention)
+      - 0.13 * laugh + 0.061 * chuckle + 0.04 * stern + 0.025 * smile * sin(5 * t);
+    headYaw = mix(headYaw, mix(kitchen.yaw || 0, 1.015, aside), attention)
+      + 0.14 * stern * sin(9 * t) + 0.032 * smile * sin(2.6 * t);
+  }
   const neck = body(0, 0.52, 0.014);
   if (rub) {
     const [x, y, z] = rub.chin;
@@ -4097,7 +4171,81 @@ function drawHuman(g, h) {
     }
     g.box(0, 0.88, 0.35, 0.024, 0.224, 0.026, 0x164856, -0.38);
   }
+  function kitchenHands() {
+    const { task } = kitchen, steel = 0xd1d9d9;
+    const work = 1 - attention;
+    if (task === "walk" && !offer) {
+      if (attention < 0.01) return null;
+      return [body(-0.205, -0.184, 0.057), body(0.21, -0.184, 0.057)];
+    }
+    if (task === "plate" || offer) {
+      // One little strip of chicken comes up from the plate in an open
+      // palm. Lift it over the rim, then reach forward to Epsilon's nose.
+      const left = blend([-0.181, 0.979, 0.409], body(-0.202, 0.076, 0.084), offer);
+      const palm = blend([0.139, 1.009, 0.477 + 0.034 * sin(t * 3)], [0.027, 1.012, 0.722], offer);
+      palm[1] += 0.131 * sin(PI * offer) + 0.006 * sin(3 * t);
+      const size = ease(sat(offer * 5)) * (kitchen.bite ?? 1);
+      if (size > 0.01) {
+        const [x, y, z] = palm;
+        const piece = (a, b, c, w, h, d, color) =>
+          g.ell(x + a * size, y + 0.027 + b * size, z + 0.023 + c * size, w * size, h * size, d * size, color, 0, 0.28);
+        piece(0, 0.019, 0, 0.06, 0.025, 0.032, 0xcc682d);
+        piece(-0.006, 0.025, 0.005, 0.055, 0.023, 0.03, 0xffc36c);
+        piece(-0.026, 0.019, 0.023, 0.026, 0.016, 0.012, 0xffebbf);
+        for (let i = -1; i <= 1; i++)
+          piece(0.019 * i, 0.046 - 0.002 * i * i, -0.005 * i, 0.003, 0.0025, 0.013, 0xbb5728);
+      }
+      return [left, palm];
+    }
+    if (task === "fridge")
+      return [body(-0.244, 0.011, 0.12), blend([0.18, 1.28, 0.62], body(0.215, -0.167, 0.05), attention)];
+    if (task === "can") {
+      // Pop the pull ring on a tin of peas.
+      const pull = ease(sat(0.75 - 0.92 * cos(t * 2.6))) * work;
+      const x = 0.055, y = 1.112 + 0.012 * cos(2.6 * t), z = 0.396;
+      const tin = (dy, h, r, c) => line([x, y + dy, z], [x, y + dy + h, z], r, c);
+      tin(0, 0.16, 0.069, steel);
+      tin(0.009, 0.142, 0.071, 0x288273);
+      tin(0.028, 0.105, 0.072, 0xffce62);
+      for (let j = -1; j <= 1; j++) {
+        bead([x + j * 0.028, y + 0.087 - j * j * 0.009, z + 0.068 - j * j * 0.006], 0.018, 0x64a746);
+      }
+      const tab = [x - 0.038, y + 0.169 + 0.049 * pull, z - 0.017];
+      line([x, y + 0.16, z], tab, 0.011, 0x656e7e);
+      return [[tab[0] - 0.016, tab[1] + 0.02, tab[2]], [x + 0.073, y + 0.079, z]];
+    }
+    if (task === "chop") {
+      // Leave the knife on the board whenever she looks away.
+      const up = work * (0.5 - 0.5 * cos(10 * t));
+      const x = 0.016, y = 0.932 + 0.109 * up, z = 0.491 - 0.032 * up;
+      g.box(x, y + 0.042, z, 0.008, 0.083, 0.178, steel);
+      g.box(x, y + 0.006, z, 0.009, 0.012, 0.178, 0xfffbec);
+      line([x, y + 0.065, z - 0.087], [x, y + 0.065, z - 0.223], 0.019, ink);
+      return [[-0.115, 1.012, 0.485], [x, y + 0.065, z - 0.142]];
+    }
+    if (task === "season") {
+      const x = 0.05 * sin(3 * t), z = 0.473, y = 1.159 + 0.016 * cos(6 * t);
+      line([x, y, z], [x, y + 0.131, z], 0.048, 0x8f462d, 0.031);
+      line([x, y + 0.121, z], [x, y + 0.14, z], 0.047, gold);
+      bead([x, y + 0.172, z], 0.052, 0x9b5734);
+      bead([x, y + 0.227, z], 0.012, steel);
+      for (let i = 0; i < 5 && work > 0.5; i++) {
+        const u = (t * 4 + i * 0.2) % 1;
+        bead([x + 0.018 * sin(3 * i), y - 0.13 * u * u, z + 0.017 * cos(7 * i)], 0.004, ink);
+      }
+      return [[x - 0.058, y + 0.039, z], [x + 0.056, y + 0.169, z + 0.047 * work * sin(9 * t)]];
+    }
+    const angle = 3.9 * t + 0.18 * sin(1.7 * t);
+    const x = 0.061 * sin(angle) * work, z = 0.058 * cos(angle) * work;
+    const spoon = blend([0.123 + x, 1.286 + 0.013 * cos(angle), 0.397 + z], [0.224, 1.396, 0.383], taste);
+    const bowl = blend([x, 1.042, 0.51 + z], head(0, -0.078, 0.147), taste);
+    line(bowl, spoon, 0.012, 0x9c522c, 0.017);
+    g.ell(...bowl, 0.034, 0.013, 0.024, 0x9c522c);
+    g.ell(bowl[0], bowl[1] + 0.008, bowl[2], 0.028, 0.007, 0.019, 0xffb139);
+    return [[-0.228, 1.026, 0.424], blend(bowl, spoon, 0.76)];
+  }
   function houseHands() {
+    if (kitchen) return kitchenHands();
     const porcelain = 0xfff4df, teal = 0x207679, steel = 0xb9c7cd;
     if (cooking) {
       // The left hand steadies the handle. Stir in a circle below the rim.
@@ -4216,6 +4364,13 @@ function drawHuman(g, h) {
     return [[-0.156,0.683,0.165],grip];
   }
   const palms = domestic ? houseHands() : null;
+  if (kitchen && palms) {
+    // Free hand to hip in disapproval, to her heart when charmed, and
+    // cupped to her cheek when she calls to Brian in the other room.
+    const hand = blend(palms[0], body(-0.20, 0.081, 0.089), stern);
+    const heart = blend(hand, body(-0.065, 0.322, 0.195), smile * (1 - offer));
+    palms[0] = blend(heart, head(-0.116, -0.066, 0.13), aside);
+  }
   // Keep hands anchored to the face for coffee and to the lap for pets.
   for (let sign = -1; sign <= 1; sign += 2) {
     const shoulder = body(0.183 * sign, 0.402, 0.01);
@@ -4321,12 +4476,12 @@ function drawHuman(g, h) {
       typing ? -0.05 : -0.86,
       -0.495,
     );
-    const sleeve = brian ? cotton : skin;
+    const sleeve = brian || kitchen ? cotton : skin;
     bead(shoulder, brian ? 0.084 : 0.064, sleeve);
     line(shoulder, elbow, brian ? 0.084 : 0.064, sleeve, brian ? 0.062 : 0.047);
     bead(elbow, brian ? 0.062 : 0.047, sleeve);
     line(elbow, wrist, brian ? 0.063 : 0.051, sleeve, brian ? 0.043 : 0.032);
-    if (brian) line(blend(elbow, wrist, 0.88), wrist, 0.047, seam);
+    if (brian || kitchen) line(blend(elbow, wrist, 0.88), wrist, 0.047, seam);
     const folded = palm ? 1 : max(s, sign > 0 ? feed : 0, call, pet, stroke, h.pickup?.grip || 0);
     const hand = blend(
       [wrist[0] - sign * 0.014, wrist[1] - 0.039, wrist[2] + 0.013],
@@ -4510,29 +4665,65 @@ function drawHuman(g, h) {
     0.014,
     0xd7543b,
   );
-  sunglasses();
+  if (kitchen) {
+    // Clear lenses in the same dark frames. Her eyes crinkle into crescents
+    // as she laughs. A brief blink also works during the idle cooking loop.
+    const blink = ease(sat(1 - Math.abs((t + 1.4) % 3.63 - 0.12) / 0.12));
+    const shut = max(blink, laugh, 0.38 * stern, 0.21 * smile);
+    line(head(-0.011, 0.016, 0.135), head(0.011, 0.016, 0.135), 0.0065, ink);
+    for (const sign of [-1, 1]) {
+      const rim = (i) => {
+        const a = i * PI / 8, x = 0.061 + 0.052 * cos(a);
+        return head(x * sign, 0.009 + 0.041 * sin(a), 0.135 - 2.72 * x * x);
+      };
+      for (let i = 0; i < 16; i++) line(rim(i), rim(i + 1), i < 8 ? 0.006 : 0.004, ink);
+      line(rim(1), head(sign * 0.137, 0.017, -0.014), 0.007, ink);
+      bead(rim(1), 0.007, gold);
+      const x = sign * 0.052;
+      if (shut < 0.9) {
+        const height = 0.023 * (1 - shut);
+        oval(x, 0.007, 0.11, 0.016, height, 0.011, ink);
+        oval(x - 0.004, 0.007 + height * 0.35, 0.12, 0.0055, height * 0.23, 0.003, 0xfffbea);
+      } else {
+        const mid = head(x, 0.007 + 0.009 * laugh, 0.116);
+        line(head(x * 0.62, 0.004, 0.118), mid, 0.0045, ink);
+        line(mid, head(x * 1.43, 0.003, 0.102), 0.0045, ink);
+      }
+      const rise = 0.012 * smile + 0.009 * aside;
+      const arch = head(sign * 0.052, 0.074 + rise, 0.093);
+      line(head(sign * 0.022, 0.068 + rise - 0.023 * stern, 0.109), arch, 0.006, hair, 0.007);
+      line(arch, head(sign * 0.082, 0.065 + 0.011 * stern, 0.079), 0.007, hair, 0.003);
+    }
+    // Curve both lips along the cheeks. Speech and laughter open the jaw
+    // independently of the raised (or downturned) corners of her mouth.
+    const talk = (kitchen.talk || 0) * (0.51 + 0.33 * sin(24 * t) + 0.16 * sin(41 * t));
+    const open = max(0.028 * talk, 0.028 * laugh + 0.005 * chuckle);
+    const mouth = (u, lower) => {
+      const x = (0.034 + 0.016 * smile - 0.009 * stern) * u;
+      const y = -0.077 + 0.006 * stern + (0.004 + 0.021 * smile - 0.017 * stern) * u * u
+        + (0.38 - lower) * open * (1 - u * u);
+      return head(x, y, 0.041 + 0.085 * sqrt(1 - (x / 0.101) ** 2 - ((y + 0.062) / 0.087) ** 2));
+    };
+    for (let i = -4; i < 4; i++) {
+      const a = mouth(i / 4, 0), b = mouth((i + 1) / 4, 0);
+      line(a, b, 0.004, lip);
+      if (open > 0.003) {
+        const c = mouth(i / 4, 1), d = mouth((i + 1) / 4, 1);
+        g.tri(a, c, d, 0x632938);
+        g.tri(a, d, b, 0x632938);
+        line(c, d, 0.0035, i >= -2 && i < 2 ? 0xe76a68 : lip);
+      }
+    }
+  } else sunglasses();
   for (let sign = -1; sign <= 1; sign += 2) {
     oval(sign * 0.122, -0.016, -0.007, 0.025, 0.034, 0.018, skin);
     bead(head(sign * 0.132, -0.044, 0.002), 0.01, gold);
-    oval(sign * 0.074, -0.046, 0.088, 0.018, 0.009, 0.006, flush);
+    oval(sign * 0.074, -0.046, 0.088 + 0.006 * smile, 0.018 + 0.005 * smile,
+      0.009 + 0.003 * smile, 0.006, flush);
     oval(0.06 * sign, 0.125, 0.05, 0.066, 0.046, 0.048, sign > 0 ? wave : hair);
     oval(0.111 * sign, 0.089, 0.013, 0.043, 0.065, 0.062, hair);
     oval(0.125 * sign, 0.035, -0.043, 0.025, 0.072, 0.042, wave);
     oval(0.118 * sign, -0.028, -0.067, 0.026, 0.039, 0.04, hair);
-    line(
-      head(0.02 * sign, 0.071, 0.102),
-      head(0.052 * sign, 0.076, 0.092),
-      0.005,
-      hair,
-      0.0055,
-    );
-    line(
-      head(0.052 * sign, 0.076, 0.092),
-      head(0.082 * sign, 0.067, 0.078),
-      0.0055,
-      hair,
-      0.003,
-    );
     line(
       head(0.103 * sign, 0.096, 0.042),
       head(0.109 * sign, 0.041, 0.055),
@@ -4546,6 +4737,21 @@ function drawHuman(g, h) {
       0.007,
       wave,
       0.004,
+    );
+    if (kitchen) continue;
+    line(
+      head(0.02 * sign, 0.071, 0.102),
+      head(0.052 * sign, 0.076, 0.092),
+      0.005,
+      hair,
+      0.0055,
+    );
+    line(
+      head(0.052 * sign, 0.076, 0.092),
+      head(0.082 * sign, 0.067, 0.078),
+      0.0055,
+      hair,
+      0.003,
     );
     line(
       head(0, -0.078, 0.124),
@@ -6031,7 +6237,10 @@ vec3 ls(vec3 b){
 }
 void project(){
  light=ls(pos)*.5+.5;vec3 a=pos-center;
- gl_Position=vec4(dot(a,right)*span.x,dot(a,up)*span.y,-dot(a,view)/28.,1);
+ // The chair uses a perspective lens, with span measured one metre from the eye.
+ float depth=-dot(a,view);
+ gl_Position=vec4(dot(a,right)*span.x,dot(a,up)*span.y,depth/28.,1);
+ if(span.z>0.)gl_Position.zw=vec2(depth*1.004-.1,depth);
 }`;
   let vertex =
     head +
@@ -6164,6 +6373,13 @@ void main(){
      float beam=1.-smoothstep(.14,.53,abs(fract((pos.x-.34*pos.z)*.69)-.5));
      col+=vec3(.14,.105,.045)*beam*(1.-smoothstep(.3,4.,pos.z));
    }
+ }
+ // Sunlight from the kitchen window and warm light from the hob.
+ if(inside>1.1 && inside<1.5){
+   float key=max(0.,dot(normal,normalize(vec3(-.7,.65,.4))));
+   float bounce=max(0.,dot(normal,normalize(vec3(.6,.55,.8))));
+   col=c*(vec3(.73,.691,.677)+vec3(.29,.307,.31)*key+vec3(.27,.209,.14)*bounce+.064*normal.y);
+   col+=vec3(.043,.026,.013)*max(0.,normal.y);
  }
  // Moonlight and the pool of light beside the bed in Breakfast Club.
  if(inside>1.5){
@@ -6543,9 +6759,9 @@ void main(){
       p.v("view", [sa * cy, sy, ca * cy]);
       p.v("right", [ca, 0, -sa]);
       p.v("up", [-sa * sy, cy, -ca * sy]);
-      p.v("span", [(2 * scale) / W, (2 * scale) / H, 0]);
+      p.v("span", [(2 * scale) / W, (2 * scale) / H, cam.perspective ? 1 : 0]);
       p.f("time", state.t);
-      p.f("inside", state.midnight ? 2 : indoor ? 1 : 0);
+      p.f("inside", state.midnight ? 2 : cam.perspective ? 1.25 : indoor ? 1 : 0);
       const air = state.breeze;
       p.v("breeze", air ? [air.strength, air.bend, air.drift] : [0.38, 0, state.t * 0.1]);
       p.f("portrait", state.title ? 1 : 0);
@@ -11483,6 +11699,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   const home = {
     get active() { return p.floor >= 0; },
     get floor() { return p.floor; },
+    get cooking() { return home.people.some(a => a.job.id === "dinner" && a.phase === "busy"); },
+    get dinnerReady() {
+      return p.name === "Epsilon" && home.cooking &&
+        s.hearts + (s.done.grayChair ? 0 : 1) >= goalById.fuss.need;
+    },
     exit, stairs, people: [], grids,
   };
   const residents = [];
@@ -11580,7 +11801,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     a.speed = 0;
     const j = a.job;
     if (a.phase === "busy") {
-      if ((a.wait -= dt) <= 0) changeJob(a);
+      // If Epsilon set out while dinner was cooking, let him finish his climb.
+      const climbing = home.target?.id === "grayChair" || home.task?.a.id === "grayChair";
+      if ((a.wait -= dt) <= 0 && !(j.id === "dinner" && climbing)) changeJob(a);
     } else if (a.phase === "rise") {
       const u = clamp((a.elapsed += dt * 1.54));
       a.sit = a.startSit * (1 - u);
@@ -11602,6 +11825,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
         a.yaw = j.yaw;
         a.phase = "busy";
         pose(a, j.anim);
+        if (j.id === "dinner" && home.dinnerReady && !s.goals.fuss && !home.task && !home.target)
+          say("Eylem’s cooking! Try the gray chair.", "", 4);
       }
     }
   }
@@ -11961,6 +12186,13 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     else if (a.id === "grayChair") chairVisit(m, c, dt);
     else if (a.id === "water") drinkVisit(m, c, dt);
     else poseChore(m, c, dt);
+    const chair = c === p && c.name === "Epsilon" && a.id === "grayChair";
+    if (chair && !m.checkedDinner && m.time >= a.leg && m.time <= m.duration - a.leg && home.cooking) {
+      m.checkedDinner = true;
+      grant(a, c.p);
+      signal("fuss");
+      return false;
+    }
     // Finish the wish on the duvet. Leave the rest of the nap and the hop down
     // in the house timeline so they resume only after the dream ends.
     const dreaming = c === p && c.name === "Epsilon" && a.id === "duvet" && !m.dreamed && m.time >= a.leg + 2.05;
@@ -11975,8 +12207,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     }
     if (c === p && !m.dreamed) {
       s.energy = Math.min(100, s.energy + (a.anim === "sleep" ? 65 : 15));
-      grant(a, c.p);
-      if (!m.result) say(a.message, "win", 2.65);
+      if (!m.checkedDinner) {
+        grant(a, c.p);
+        if (chair && !s.goals.fuss) say("Try the gray chair while Eylem is cooking.", "", 3.5);
+        else if (!m.result) say(a.message, "win", 2.65);
+      }
       if (a.id === "sofa" && !home.mouseFound) {
         if (c.name === "Nova") signal("sofa");
         else say("Was that a mouse? Nova should take a look.", "", 3);
@@ -13945,6 +14180,8 @@ const goals = [
     hint: "As Nova, claim the sofa and investigate the squeak. Catch the mouse in pinball." },
   { id: "pest", title: "Get both humans to investigate", character: "Brian",
     hint: "After the catch, stay upstairs until Brian and Eylem both look under the sofa." },
+  { id: "fuss", title: "Make a Fuss", character: "Eylem", need: 15,
+    hint: "As Epsilon, climb the gray chair upstairs while Eylem cooks. Win her over four times for a bite of chicken." },
 ];
 const goalCount = (done) => goals.filter(g => done[g.id]).length;
 const goalById = Object.fromEntries(goals.map(g => [g.id, g]));
@@ -14700,9 +14937,9 @@ async function playArcade(id) {
   const round = s;
   const token = {};
   currentArcade = token;
-  const night = id === "breakfast";
-  if (night) {
-    // Keep the sleeping cat visible while the miniature bedroom loads.
+  const kitchen = id === "fuss", inHouse = id === "breakfast" || kitchen;
+  if (inHouse) {
+    // Keep the seated or sleeping cat visible until its scene loads.
     release();
     dialog = "arcade";
     audio.pause(true);
@@ -14713,12 +14950,16 @@ async function playArcade(id) {
     dialog = "pinball";
   }
   try {
-    if (night) {
-      await arcadeScript("breakfast.js?v=4");
+    if (inHouse) {
+      await arcadeScript(kitchen ? "fuss.js?v=1" : "breakfast.js?v=4");
       if (currentArcade !== token || s !== round || dialog !== "arcade") return;
       show("modal", false);
       audio.start();
-      breakfast = window.BreakfastClub.open({
+      if (kitchen) noticeEnd = 0;
+      const game = kitchen ? window.Dinner : window.BreakfastClub;
+      houseGame = game.open({
+        drawHuman, house: round,
+        onWin() { round.achieve(id); },
         render: (...args) => r.frame(...args), project: (...args) => r.project(...args),
         drawNap: houseFrame,
         drawCat, icon, audio, muted, inHouse: true,
@@ -14728,9 +14969,10 @@ async function playArcade(id) {
           soundIcon();
         },
         onReturn(won) {
-          breakfast = null;
-          if (won) round.achieve("breakfast");
+          houseGame = null;
+          if (won) round.achieve(id);
           dismiss();
+          if (kitchen) houseFrame(0);
           dirty = true;
         },
       });
@@ -14778,7 +15020,7 @@ async function playArcade(id) {
     );
   }
 }
-let currentArcade = null, breakfast = null;
+let currentArcade = null, houseGame = null;
 function clearSofa() {
   currentArcade = null;
   if (!sofaMovie && !document.body.classList.contains("sofaMovie")) return;
@@ -15599,20 +15841,24 @@ function roomList() {
   for (const f of [h.floor, 1 - h.floor]) {
     html +=
       '<div class="roomLegend">' + (f ? "Upstairs" : "Downstairs") + '</div><div class="list indoorList">';
-    for (const a of h.actions.filter((a) => a.floor === f)) {
+    const wishes = h.actions.filter(a => a.floor === f);
+    const chair = h.dinnerReady ? wishes.find(a => a.id === "grayChair") : null;
+    if (chair) wishes.unshift(...wishes.splice(wishes.indexOf(chair), 1));
+    for (const a of wishes) {
       const key = "w-" + a.id,
         done = !!s.done[a.id];
       html +=
         '<button id="' +
         key +
         '" class="' +
-        (done ? "checked" : "") +
+        (a === chair ? "dinner" : done ? "checked" : "") +
         '"><span><small>' +
         homeRooms[a.room][5] +
+        (a.id === "grayChair" ? (h.cooking ? " · Eylem is cooking!" : " · Try at dinnertime") : "") +
         "</small>" +
         a.label +
         "</span><b>" +
-        (done ? icon("check") : "+" + a.hearts + " ♥") +
+        (a === chair ? icon("heart") + "Make a Fuss" : done ? icon("check") : "+" + a.hearts + " ♥") +
         "</b></button>";
       buttons[key] = () => sendHomeCat(a);
     }
@@ -15751,9 +15997,11 @@ function houseHud() {
       y < 17 ||
       y > innerHeight - 10;
     if (el.hidden) continue;
-    const key = !spot.hearts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
-    el.className =
-      "mark" + (active ? " active" : "") + (!spot.hearts ? " door" : s.done[spot.id] ? " done" : "");
+    const dinner = spot.id === "grayChair" && h.dinnerReady;
+    const key = dinner ? "heart" : !spot.hearts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
+    el.className = "mark" + (active ? " active" : "") +
+      (dinner ? " dinner" : !spot.hearts ? " door" : s.done[spot.id] ? " done" : "");
+    if (spot.id === "grayChair") set(el.lastChild, dinner ? "Make a Fuss" : spot.label);
     if (el.dataset.kind !== key) {
       el.firstChild.innerHTML = icon(key);
       el.dataset.kind = key;
@@ -15971,9 +16219,9 @@ function signal(type, data) {
     window.showAchievement({ ...goalById[data], complete: goalCount(s.goals) === goals.length });
     return;
   }
-  if (type === "breakfast") {
-    if (!canAttempt("breakfast")) return;
-    return playArcade("breakfast");
+  if (type === "breakfast" || type === "fuss") {
+    if (!canAttempt(type)) return;
+    return playArcade(type);
   }
   if (type === "sofa") return sofaEncounter();
   if (type === "rooms") {
@@ -16869,7 +17117,7 @@ for (let ev of ["pointerup", "pointercancel", "lostpointercapture"])
 window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   let k = e.key.toLowerCase();
-  if (breakfast) return;
+  if (houseGame) return;
   if (dialog) {
     if (dialog === "litter" && k === " " && $("peeNow") && document.activeElement !== $("close")) {
       e.preventDefault();
@@ -17003,7 +17251,7 @@ window.addEventListener("keyup", (e) => {
 });
 function leaveWindow() {
   saveAdventure();
-  breakfast?.pause();
+  houseGame?.pause();
   release();
   if (s && !dialog) pause();
 }
@@ -17066,10 +17314,10 @@ function step(dt) {
   }
 }
 function animate(now) {
-  if (breakfast) {
+  if (houseGame) {
     const dt = clamp((now - prev) * 0.001, 0, 0.1);
     prev = now;
-    breakfast.frame(dt);
+    houseGame.frame(dt);
     return void requestAnimationFrame(animate);
   }
   if (!dirty && !s && now - prev < 1000 / 31) {

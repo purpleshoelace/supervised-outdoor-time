@@ -8,7 +8,7 @@ That change of perspective gives *Supervised Outdoor Time* room for both a quiet
 
 ## What you can play today
 
-Both cats start upstairs and share one open-ended adventure. **Goals** lists eight accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse and get both humans to investigate. The last checkmark brings the family together for a celebration. Play continues.
+Both cats start upstairs and share one open-ended adventure. **Goals** lists nine accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse, get both humans to investigate and charm Eylem into sharing her dinner. The last checkmark brings the family together for a celebration. Play continues.
 
 New wishes earn one heart each unless the activity specifies a larger reward. The first grooming session the player initiates earns two. Both cats share each first visit. Switching cats changes the camera, available actions and stamina while leaving the checklist and heart balance intact. Hearts unlock experiences and are never spent.
 
@@ -17,6 +17,14 @@ New wishes earn one heart each unless the activity specifies a larger reward. Th
 The living room’s two padded steps lead to Epsilon’s perch by the kitchen. **Climb the gray chair** takes him up both steps, onto the blanket and back down the same way. The first climb earns one heart.
 
 The water bowl sits beside the upper step. **Drink water** earns either cat one shared heart on the first visit. Nova laps directly from the bowl. Epsilon dips one paw, lifts it over the rim, licks twice and goes back for a second dip. The ripples, falling drop and licking sounds follow the same timing as his paw.
+
+### I Have Never Been Fed
+
+Epsilon can see the kitchen from the gray chair. When Eylem is cooking and the cats have 15 hearts, a heart appears over the chair. If Epsilon sets off during dinner, Eylem stays at the stove for the climb. The first climb can earn the fifteenth heart.
+
+From the chair, watch Eylem open the fridge, chop vegetables and taste dinner. Each attempt draws four of ten situations and shuffles the three actions in each. Epsilon acts first. Then Eylem may laugh, call out to Brian, object or simply carry on cooking. She loves a dramatic protest and hates the sound of claws on paper. Win her over in all four situations and she comes to the chair with chicken.
+
+The four small hearts belong to this attempt. The shared heart balance never drops, and Epsilon can try again without climbing down. **Make a Fuss** saves on the fourth success. Eylem signs the checklist when the player returns to the house.
 
 ### Nova’s belly rubs
 
@@ -148,6 +156,8 @@ The player’s completed `kibble` action in [the house](index.html) sends `offic
 The sofa scene uses the house renderer, the player’s selected art style and Nova’s existing model. [The table](arcade/nova/table.js) owns the physics, [the artwork](arcade/nova/art.js) draws the playfield and [the controller](arcade/nova/nova.js) returns a result when the player leaves. The house controls the reward and the two residents’ trips to the sofa.
 
 [Breakfast Club](arcade/breakfast.js) uses the house renderer and cat models with separate scene state, input handlers and audio cues. The player’s duvet task sends its signal while Epsilon sleeps. Its per-nap flag keeps the wish and dream from triggering twice when the house resumes. The house marks the goal when the player returns with a win.
+
+[I Have Never Been Fed](arcade/fuss.js) uses a perspective camera on the house renderer and overlays Epsilon’s paws. The cooking and reaction poses belong to Eylem’s existing model. The chair visit stays paused during play. Its dinner flag prevents a second invitation after the player returns.
 
 Add future goals to the `goals` array with a stable ID, a title, a character, a hint and an optional heart requirement. Check `canAttempt(id)` at entry. Call `s.achieve(id)` only on success. The browser saves the completed IDs and the hearts earned per activity in `sot.adventure.v1`. Growing the list preserves old checkmarks, and completing a new batch can trigger the celebration again.
 

@@ -4,11 +4,11 @@
 
 Epsilon and Nova start together in the upstairs living room. Tap the cat portrait to switch between them anywhere in the house or yard. Each cat has a location and stamina of their own. The other cat can wander off or take a nap while you explore.
 
-Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, grooming earns two and Nova’s belly rubs earn three. Hearts unlock breakfast at five and the mouse hunt at ten. You keep every heart.
+Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, grooming earns two and Nova’s belly rubs earn three. Hearts unlock breakfast at five, the mouse hunt at ten and a chance to beg for dinner at fifteen. You keep every heart.
 
 Brian, Eylem, Nova or Epsilon checks off each goal. Complete the list for a family celebration, then keep exploring. The main adventure has no deadline or score.
 
-**Continue** resumes the adventure in the same browser on the same device. Progress, both cats’ positions and the current cat save automatically in local storage. If you close the page during a minigame, you return to the house. Choose **Back to house** after a win to register it.
+**Continue** resumes the adventure in the same browser on the same device. Progress, both cats’ positions and the current cat save automatically in local storage. If you close the page during a minigame, you return to the house. Choose **Back to house** after a win to see your checkmark.
 
 To start over, open **Pause → Main menu → Reset game**. Choose **Cancel** to keep playing or confirm **Reset game** to clear the saved adventure in this browser. Sound, art style and the separate pinball record stay as they are.
 
@@ -22,6 +22,10 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 
 <details>
 <summary>Where can I find the minigames?</summary>
+
+With **15 hearts**, play as **Epsilon** and look for a red heart on the gray chair while Eylem cooks upstairs. Tap it or choose **House wishes → Climb the gray chair** to play **I Have Never Been Fed**. You can tap Eylem at her upstairs desk to send her to the kitchen. Give her time to get to the stove.
+
+Pick one action at a time with a tap or the **1**, **2** and **3** keys. Each attempt has four situations. Fill all four of Eylem’s hearts for a taste of chicken and the **Make a Fuss** goal. These hearts are just for this visit. You can retry right away, pause with **P** or **Esc**, or head back to the house.
 
 With five hearts, play as **Epsilon** and choose **House wishes → Nest in the duvet** in the main bedroom. The clock advances while Epsilon sleeps. At 3 AM, choose **Demand breakfast**. Wake Brian on the right before 4 AM by mixing meows, purrs, pounces and noisy objects. Eylem stays asleep. When she stirs, tap Brian’s side or the red throw to avoid getting knocked off the bed.
 
@@ -46,6 +50,6 @@ Revisit the same spot in the house to play again. You can also open the best-of-
 
 ## Running a local copy
 
-Keep the root `index.html` and the `arcade/` folder together. Open `index.html` in a browser with WebGL 2, or serve this directory with `python3 -m http.server`. The game runs as a static site. The nighttime bedroom loads during Epsilon’s duvet nap. The office race loads when the player finds the ant. Pinball loads when the player accepts Nova’s invitation.
+Keep the root `index.html` and the `arcade/` folder together. Open `index.html` in a browser with WebGL 2, or serve this directory with `python3 -m http.server`. The game runs as a static site. The kitchen scene loads on an eligible climb of the gray chair. The nighttime bedroom loads during Epsilon’s duvet nap. The office race loads when the player finds the ant. Pinball loads when the player accepts Nova’s invitation.
 
 [Game design and progression](DESIGN.md) covers the cats’ point of view, all three playable encounters, and ideas for household mischief and future missions.
