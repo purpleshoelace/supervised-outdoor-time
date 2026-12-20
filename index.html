@@ -1700,7 +1700,7 @@ body.fussing #yard { width:var(--kitchen-width); height:var(--kitchen-height) }
  <div id="watch"><i data-i="eye"></i><span></span><div><div></div></div></div>
  <div id="zoom" role="group" aria-label="Camera zoom">
   <button id="closer" aria-label="Zoom in" title="Zoom in (+)">+</button>
-  <button id="autoZoom" aria-pressed="true" title="Automatic camera (0)" aria-label="Automatic camera zoom">Auto</button>
+  <button id="autoZoom" aria-pressed="true" title="Reset rotation and zoom (R or 0)" aria-label="Automatic camera">Auto</button>
   <button id="wider" aria-label="Zoom out" title="Zoom out (−)">−</button>
  </div>
  <div id="messages" role="status"><div id="notice"></div><div id="jokes"></div></div>
@@ -5229,7 +5229,8 @@ function drawCat(g, c, lifting) {
   if (rolling) g = rollingCatBrush(g, tilt, cuddle ? 0 : 0.062);
   const uncurl = cuddle ? 1 - ease(age / 0.39) : 0;
   const rest = pose("sleep") + pose("lap") + (cuddle?.from === "sleep" ? uncurl : 0);
-  const sit = pose("sit") + acting - sniff + (drink?.wash || 0) + (cuddle?.from === "sit" ? uncurl : 0),
+  const watching = c.watchingNova && c.action === "idle" ? listening : 0;
+  const sit = pose("sit") + watching + acting - sniff + (drink?.wash || 0) + (cuddle?.from === "sit" ? uncurl : 0),
     curl = sit + rest;
   const squish = pose("squeeze"),
     alarm = pose("startle");
@@ -6227,7 +6228,7 @@ layout(location=0) in vec3 pt;
 layout(location=1) in vec3 norm;
 layout(location=2) in vec3 color;
 uniform vec3 center,view,right,up,span,offset;
-uniform float time,wireDip,wireX,inside;
+uniform float time,wireDip,wireX,inside,nearPlane;
 uniform vec3 breeze,wind;
 uniform vec3 wireStart,wireEnd;
 out vec3 pos,n,c,light,localPoint;
@@ -6240,6 +6241,7 @@ void project(){
  // The chair uses a perspective lens, with span measured one metre from the eye.
  float depth=-dot(a,view);
  gl_Position=vec4(dot(a,right)*span.x,dot(a,up)*span.y,depth/28.,1);
+ if(nearPlane>0.)gl_Position.z=(depth+nearPlane)*2./(28.+nearPlane)-1.;
  if(span.z>0.)gl_Position.zw=vec2(depth*1.004-.1,depth);
 }`;
   let vertex =
@@ -6291,7 +6293,7 @@ void main(){mat3 m=mat3(axisX,axisY,axisZ);vec3 q=pt;
   const fragment = (skin) => `
 in vec3 pos,n,c,light,localPoint;
 out vec4 pixel;
-uniform float time,portrait,ambient,inside;
+uniform float time,portrait,ambient,inside,cutaway;
 uniform vec3 cat,other,person,sunspot,center,view,breeze;
 uniform sampler2D sm;
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -6299,6 +6301,15 @@ float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(ha
 float shadePatch(vec3 p,vec3 a,vec2 r){vec2 d=(p.xz-a.xz)/r;return (1.-smoothstep(.04,1.,dot(d,d)))*(1.-smoothstep(.03,.38,abs(a.y-p.y)));}
 ${skin.surface || ""}
 void main(){
+ // Clear only the line of sight to the cat. Keep the floor and distant scenery.
+ if(cutaway>0.){
+   vec3 delta=pos-center;
+   float front=dot(delta,view);
+   if(front>.55 && pos.y>center.y-.22){
+     float fade=smoothstep(.42,.92,length(delta-view*front));
+     if(fade<1. && hash(floor(gl_FragCoord.xy))>=fade)discard;
+   }
+ }
  vec3 normal=normalize(n);if(!gl_FrontFacing)normal=-normal;
  vec3 L=normalize(vec3(-.49,1.,.31));
  float d=max(0.,dot(normal,L)),vis=0.;
@@ -6724,10 +6735,21 @@ void main(){
       let dv = ((h - cam.y) * cy - dy) / sy,
         wx = cam.x + du * ca + dv * sa,
         wz = cam.z - du * sa + dv * ca;
+      // Ignore ground cut away by the window shot, just like the depth shader.
+      if (cam.nearPlane && dv * cy + (h - cam.y) * sy > cam.nearPlane) continue;
       if (ground(wx, wz) >= h - 0.012) return [wx, ground(wx, wz), wz];
     }
   }
-  function frame(camera, state, paint) {
+  function frame(camera, state, paint, yardBehind) {
+    // The two scenes share a depth buffer. Translate the eye between origins
+    // so the real deck, rail and cats line up with the upstairs opening.
+    if (yardBehind) {
+      const [x, y, z] = officeWindow.toYard([camera.x, camera.y, camera.z]);
+      layer({ ...camera, x, y, z }, state, yardBehind, false, true);
+    }
+    layer(camera, state, paint, state.house?.active, !yardBehind);
+  }
+  function layer(camera, state, paint, indoor, clear) {
     cam = camera;
     W = canvas.clientWidth;
     H = canvas.clientHeight;
@@ -6744,15 +6766,16 @@ void main(){
     cy = cos(cam.pitch);
     ca = cos(cam.angle || 0);
     sa = sin(cam.angle || 0);
-    const indoor=state.house?.active;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,indoor?floorTexture(state.map?state.house.view:state.house.floor):shadow);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    sky.go();
-    sky.f("inside",indoor?1:0);
-    gl.bindVertexArray(null);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (clear) {
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      sky.go();
+      sky.f("inside", indoor ? 1 : 0);
+      gl.bindVertexArray(null);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     const common = (p) => {
       p.go();
       p.v("center", [cam.x, cam.y, cam.z]);
@@ -6760,10 +6783,13 @@ void main(){
       p.v("right", [ca, 0, -sa]);
       p.v("up", [-sa * sy, cy, -ca * sy]);
       p.v("span", [(2 * scale) / W, (2 * scale) / H, cam.perspective ? 1 : 0]);
+      p.f("nearPlane", cam.nearPlane || 0);
+      p.f("cutaway", cam.cutaway ? 1 : 0);
       p.f("time", state.t);
       p.f("inside", state.midnight ? 2 : cam.perspective ? 1.25 : indoor ? 1 : 0);
       const air = state.breeze;
-      p.v("breeze", air ? [air.strength, air.bend, air.drift] : [0.38, 0, state.t * 0.1]);
+      p.v("breeze", air && !(state.house?.active && !indoor)
+        ? [air.strength, air.bend, air.drift] : [0.38, 0, state.t * 0.1]);
       p.f("portrait", state.title ? 1 : 0);
       p.f("ambient", state.warm);
       p.k("sm", 0);
@@ -6781,7 +6807,7 @@ void main(){
     common(scene);
     gl.bindVertexArray(field);
     // Ease out the contact shadow and let the stems close as the cat settles.
-    const contact = catContact(state.cats[0]);
+    const contact = state.cats[0].indoors ? [-100, -100, -100] : catContact(state.cats[0]);
     scene.v("cat", state.hiding ? [contact[0], contact[1] - state.cloverDepth, contact[2]] : contact);
     scene.v("other", state.cats[1].indoors ? [-100, -100, -100] : catContact(state.cats[1]));
     scene.v("person", state.human.p);
@@ -7741,7 +7767,8 @@ function createBirds(
   function watch(dt) {
     if (lookout.flight) return fly(lookout, dt);
     const [a, b] = s.cats;
-    const target = b.indoors || dist(a.p, lookout.p) < dist(b.p, lookout.p) ? a : b;
+    if (a.indoors && b.indoors) return;
+    const target = b.indoors || (!a.indoors && dist(a.p, lookout.p) < dist(b.p, lookout.p)) ? a : b;
     const angle = clamp(wrap(dir(lookout.p, target.p) - lookout.yaw), -1.35, 1.35);
     lookout.look = mix(lookout.look, angle, Math.min(1, dt * 14));
     if (lookout.action === "call" && lookout.age >= lookout.callLength)
@@ -7969,12 +7996,23 @@ function createBirds(
     s.feedAge += dt;
     s.feedFocus = Math.max(0, s.feedFocus - dt);
     if (s.t >= s.nextFeed) start(false);
-    moveWire(dt);
-    watch(dt);
+    watchYard(dt);
     update(collector, dt);
     update(blue, dt);
   }
-  return { start, serve, tick, caw };
+  function watchYard(dt) {
+    moveWire(dt);
+    watch(dt);
+  }
+  function windowView(dt) {
+    for (const bird of s.birds) {
+      bird.t = s.t;
+      if (bird === lookout || bird.flight) bird.age += dt;
+      if (bird !== lookout && bird.flight) fly(bird, dt);
+    }
+    watchYard(dt);
+  }
+  return { start, serve, tick, caw, windowView };
 }
 
 
@@ -8647,6 +8685,16 @@ const daisies = [2.96, 1.62, -2.29];
 const bluffTiming = { duration: 2.3, stare: 1, licks: [0.48, 0.81, 1.14] };
 // The house uses metres, with the garden at z=0 and the street at positive z.
 // Each room stores its floor, left and back edges, width, depth, and display name.
+// The room and the cutaway yard use different origins. Both face the garden at -Z.
+const officeWindow = {
+  x: 0.68, sill: 0.95, depth: 0.83, halfWidth: 0.45, height: 0.79,
+  yardWall: [-3.19, 2.52, 6],
+  get pad() { return [this.x, this.sill, -this.depth * 0.47]; },
+  toYard([x, y, z]) {
+    const [left, floor, back] = this.yardWall;
+    return [left + x - this.x, floor + y, back + z];
+  },
+};
 const homeRooms = {
   galley: [0, 0, 0, 4.5, 6.54, "Kitchenette"],
   study: [0, 4.5, 0, 5.3, 4.5, "Office"],
@@ -10099,27 +10147,23 @@ function furnishUp(r) {
       b(2.65 + s * 0.301, 0.616, 1.524, 0.061, 0.037, 0.303, porcelain);
     }
 
-    // Open window box with a pink pad, clear sightline and light timber steps.
-    // Start (.68,2.01), end (.68,.95,.48), facing the window.
-    solid(g, 0.68, 0.923, 0.883, 1.566);
-    b(0.68, 0.838, 0.475, 0.879, 0.095, 0.594, paper);
-    b(0.68, 0.914, 0.48, 0.784, 0.072, 0.548, 0xf1c3bd);
+    // The top tread meets a short landing through the open sash.
+    const { x: stepsX, sill } = officeWindow;
+    solid(g, stepsX, 0.923, 0.883, 1.566);
+    b(stepsX, sill - 0.053, 0.36, 0.86, 0.106, 0.75, paper);
     for (const s of sides) {
-      const x = 0.68 + s * 0.42;
-      b(x, 1.147, 0.48, 0.04, 0.624, 0.593, white);
-      b(x, 1.124, 0.782, 0.055, 0.628, 0.059, porcelain);
+      const x = stepsX + s * 0.39;
       b(x, 0.449, 0.258, 0.064, 0.888, 0.063, white);
       d(x, 0.455, 0.255, x, 0.791, 0.714, 0.022, steel);
-      e(0.68 + s * 0.333, 0.945, 0.695, 0.053, 0.013, 0.044, 0xcd877d);
     }
     // Each tread is an independent top surface, in ascending order.
     for (let i = 0; i < 5; i++) {
       const top = 0.16 * (i + 1),
         z = 1.6 - 0.19 * i;
-      for (const s of sides) b(0.68 + 0.304 * s, (top - 0.05) * 0.5, z, 0.033, top - 0.05, 0.188, honey);
-      b(0.68, top - 0.037, z, 0.666, 0.036, 0.202, oak);
-      b(0.68, top - 0.012, z, 0.659, 0.024, 0.196, 0x6c7589);
-      b(0.68, top - 0.018, z + 0.102, 0.653, 0.019, 0.013, 0x95a1b2);
+      for (const s of sides) b(stepsX + 0.304 * s, (top - 0.05) * 0.5, z, 0.033, top - 0.05, 0.188, honey);
+      b(stepsX, top - 0.037, z, 0.666, 0.036, 0.202, oak);
+      b(stepsX, top - 0.012, z, 0.659, 0.024, 0.196, 0x6c7589);
+      b(stepsX, top - 0.018, z + 0.102, 0.653, 0.019, 0.013, 0x95a1b2);
     }
 
     // The tower stands at the far end of the wide window beyond the desk. Start (4.60,1.48), landing (4.60,1.33,.65).
@@ -10935,6 +10979,76 @@ function furnishUp(r) {
 }
 
 
+// This sash is open. The cat can walk through it from the landing to the pad.
+// Use the same frame and mesh from the office and from the deck.
+function windowBox(g, raised = false) {
+  const { halfWidth: w, height: h, depth: d } = officeWindow;
+  const white = 0xf7f8f3, shadow = 0xb7c8d6, mesh = 0x96aabd;
+  const b = g.box;
+  for (const sign of [-1, 1]) {
+    b(sign * (w + 0.052), 0.56, -0.076, 0.11, 1.68, 0.084, 0x132950);
+    b(0, 0.56 + sign * 0.79, -0.076, w * 2 + 0.16, 0.1, 0.084, 0x132950);
+  }
+  b(0, -0.092, -d / 2, 2 * w + 0.06, 0.08, d + 0.12, white);
+  b(0, -0.032, -d / 2, 2 * w - 0.036, 0.064, d - 0.03, 0xf1b5bb);
+  // Cut away the upper sash when looking down through the screen from the office.
+  if (!raised) {
+    b(0, h + 0.244, 0, 2 * w, 0.49, 0.047, 0x9ac9de);
+    b(0, h + 0.38, -0.026, 2 * w, 0.19, 0.012, 0xc8e1eb);
+  }
+  for (const side of [-1, 1]) {
+    b(side * w, (h + 0.46) / 2, 0, 0.081, h + 0.63, 0.18, white);
+    b(side * w, h / 2, -d, 0.048, h, 0.048, white);
+    b(side * w, h / 2, -d / 2, 0.017, 0.012, d, shadow);
+    for (const y of [-0.016, h]) b(side * w, y, -d / 2, 0.052, 0.055, d, white);
+  }
+  for (const y of [-0.016, h]) b(0, y, -d, w * 2 + 0.04, 0.058, 0.05, white);
+  for (const y of raised ? [h + 0.5] : [h, h + 0.5]) b(0, y, 0, w * 2, 0.072, 0.17, white);
+  // Fine, open screen strands preserve the view of Nova behind the mesh.
+  for (let i = 1; i < 14; i++) {
+    const u = i / 14;
+    b(w * (2 * u - 1), h / 2, -d, 0.003, h, 0.003, mesh);
+    for (const side of [-1, 1]) b(side * w, h / 2, -d * u, 0.003, h, 0.003, mesh);
+  }
+  for (let i = 1; i < 12; i++) {
+    b(0, h * i / 12, -d, w * 2, 0.003, 0.003, mesh);
+    for (const side of [-1, 1]) b(side * w, h * i / 12, -d / 2, 0.003, 0.003, d, mesh);
+  }
+}
+
+function backyardFacade(brush, visitor, time) {
+  const { yardWall, sill, halfWidth: w, height: h } = officeWindow;
+  const wall = brush([0, 0, yardWall[2]]);
+  const blue = 0x23488c, trim = 0x142c55, white = 0xf5f4ee;
+  const [x, floor] = yardWall, bottom = floor + sill, top = bottom + h;
+  for (const [l, r, low, high] of [
+    [-4.075, x - w, 0, 5.1], [x + w, 4.075, 0, 5.1],
+    [x - w, x + w, 0, bottom], [x - w, x + w, top, 5.1],
+  ]) wall.box((l+r)/2, (low+high)/2, 0.16, r-l, high-low, 0.28, blue);
+  wall.box(0, 5.1, 0, 8.22, 0.1, 0.28, trim);
+  wall.box(0, 2.51, -0.04, 8.1, 0.12, 0.19, 0x1b3971);
+  for (const [x, y, width, height] of [
+    [-1.53, 3.99, 1.86, 1.45], [0.09, 3.99, 0.93, 1.45],
+    [1.76, 3.99, 1.07, 1.45], [3.04, 3.99, 1.07, 1.45],
+    [-3.12, 1.08, 0.99, 2.18], [-1.04, 1.45, 1.77, 1.22], [1.32, 1.08, 2.07, 2.16],
+  ]) {
+    wall.box(x, y, -0.05, width + 0.2, height + 0.2, 0.17, trim);
+    wall.box(x, y, -0.14, width, height, 0.04, white);
+    wall.box(x, y, -0.17, width - 0.105, height - 0.12, 0.04, 0x567489);
+    wall.box(x, y + height * 0.28, -0.193, width - 0.11, height * 0.33, 0.012, 0x85a6be);
+    if (height < 2) wall.box(x, y, -0.2, width, 0.046, 0.03, white);
+    if (width > 1.6) wall.box(x, y, -0.2, 0.046, height, 0.03, white);
+  }
+  const roomBrush = (p, ...args) => brush(officeWindow.toYard(p), ...args);
+  const room = roomBrush([0, 0, 0]);
+  const [, , , width, depth] = homeRooms.office;
+  room.box(width/2, -0.05, depth/2, width, 0.1, depth, 0xcc9b72);
+  room.box(width/2, 1.27, depth, width, 2.54, 0.08, 0xf4ebda);
+  homeFurnishings(1, roomBrush, null, (x, z, w, d, id) => id === "office", time);
+  windowBox(brush(officeWindow.toYard([officeWindow.x, sill, 0])));
+  if (visitor) drawCat(brush(officeWindow.toYard(visitor.spot), visitor.yaw, 1.19), visitor);
+}
+
 // Window views are miniature scenery, entirely modeled in the game.
 function homeWindow(g, x, y, w, h, slider = false) {
   const frame = 0xfffaed;
@@ -11034,7 +11148,7 @@ function homeShell(
   brush,
   f,
   map,
-  { eye, lowView = false, fullBay = false, profile = false, atPost = false, climbing = false } = {},
+  { eye, raised, lowView = false, fullBay = false, profile = false, atPost = false, climbing = false } = {},
 ) {
   const g = brush([0, 0, 0]),
     depth = 16.7,
@@ -11100,7 +11214,19 @@ function homeShell(
     at(0.082, 0.158, 0.044, cream);
     at(h + 0.008, 0.057, 0.034, h < 1 ? 0xc89c73 : cream);
   }
-  wall(0, 0, 9.8, 0, map ? 0.46 : 2.54, 0xf4ebda);
+  if (f && !map) {
+    const { x, sill, halfWidth: w } = officeWindow;
+    wall(0, 0, x - w, 0, 2.54, 0xf4ebda);
+    wall(x + w, 0, 9.8 - x - w, 0, 2.54, 0xf4ebda);
+    wall(x - w, 0, w * 2, 0, sill - 0.08, 0xf4ebda);
+    g.box(x, 2.405, 0, w * 2, 0.28, 0.105, 0xf4ebda);
+    // Outside face of the office wall, visible as the camera rounds the sash.
+    for (const [left, right] of [[0, x - w], [x + w, 5.4]])
+      g.box((left + right)/2, 1.27, -0.06, right - left, 2.54, 0.026, 0x23488c);
+    g.box(x, sill/2 - 0.03, -0.06, w*2, sill - 0.06, 0.026, 0x23488c);
+    g.box(x, 2.4, -0.06, w*2, 0.29, 0.026, 0x23488c);
+    windowBox(brush([x, sill, 0]), raised);
+  } else wall(0, 0, 9.8, 0, map ? 0.46 : 2.54, 0xf4ebda);
   wall(0, 0, 0, depth, map || lowView ? 0.45 : 1.83, 0xe7decd);
   if (!f && !map) {
     wall(9.8, 0, 0, 4.5, 2.34, 0xe7decd);
@@ -11130,8 +11256,6 @@ function homeShell(
   });
   if (!map) {
     if (f) {
-      // A separate low window over the steps and a wide garden view at the desk.
-      homeWindow(g, 0.73, 1.57, 1.14, 1.26);
       homeWindow(g, 3.36, 1.63, 3.61, 1.44);
       homeWindow(g, 6.89, 1.51, 1.55, 1.37);
       homeWindow(g, 8.58, 1.51, 1.55, 1.37);
@@ -11566,13 +11690,13 @@ const houseWishes = [
     "windowBox",
     "office",
     "Climb the window steps",
-    [0.68, 2.01],
+    [officeWindow.x, 2.01],
     Math.PI,
     "sit",
     "chirp",
     1,
     "Five little steps to a garden view.",
-    [0.68, 0.95, 0.48],
+    officeWindow.pad,
   ],
   [
     "hammock",
@@ -11673,7 +11797,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     sound,
     hearts,
     message,
-    leg: !land ? 0 : id === "windowBox" || id === "tub" ? 1.34 : id === "grayChair" ? 2.46 : 0.81,
+    leg: !land ? 0 : id === "windowBox" ? 1.82 : id === "tub" ? 1.34 : id === "grayChair" ? 2.46 : 0.81,
     to: land ? homePoint(room, land[0], land[2], land[1]) : null,
   }));
   const water = available.find(a => a.id === "water");
@@ -11699,6 +11823,13 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   const home = {
     get active() { return p.floor >= 0; },
     get floor() { return p.floor; },
+    get windowCat() {
+      for (const cat of [p, q]) {
+        const visit = cat === p ? home.task : cat.job;
+        if (visit?.a.id === "windowBox" && cat.spot?.[2] < 0) return cat;
+      }
+      return null;
+    },
     get cooking() { return home.people.some(a => a.job.id === "dinner" && a.phase === "busy"); },
     get dinnerReady() {
       return p.name === "Epsilon" && home.cooking &&
@@ -11912,6 +12043,21 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   function walk(pt, f = home.floor) {
     go({ floor: f, p: pt });
   }
+  // Give the other cat time to cross the yard and settle before Nova leaves.
+  function windowVisit(a, cat) {
+    const watching = cat.name === "Nova" && s.cats.some(c => c.name === "Epsilon" && !c.indoors);
+    return { a, time: 0, duration: 2 * a.leg + (watching ? 14 : 2.52) };
+  }
+  function resumeWindow(cat) {
+    const a = available.find(a => a.id === "windowBox");
+    if (cat.floor !== a.floor || dist(cat.p, a.p) > 0.2) return;
+    const visit = windowVisit(a, cat);
+    visit.time = a.leg + 0.4;
+    visit.heard = true;
+    if (cat === p) home.task = visit;
+    else cat.job = visit;
+    poseChore(visit, cat, 0);
+  }
   function arrive(a) {
     home.target = null;
     pose(p, "idle");
@@ -11931,7 +12077,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     } else {
       // An explicit belly visit shouldn't launch the mouse scene on landing.
       home.quietSofa = a === belly;
-      home.task = {
+      home.task = a.id === "windowBox" ? windowVisit(a, p) : {
         a,
         waiting: a === belly,
         time: 0,
@@ -11941,7 +12087,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       p.p = a.p.slice();
     }
   }
-  const windowSteps = [2.01, 1.6, 1.41, 1.22, 1.03, 0.84, 0.48];
+  const windowSteps = [2.01, 1.6, 1.41, 1.22, 1.03, 0.84, 0.46, 0.08, officeWindow.pad[2]];
   // The walkable point stays on the floor. Only the rendered cat hops over the rim.
   function litterVisit(m, c, dt) {
     const t = m.time, nova = c.name === "Nova";
@@ -12136,11 +12282,12 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       c.spot = blend(a.p, a.to, phase);
       if (steps) {
         // Follow the five carpeted treads in either direction, then the box rim.
-        const rung = phase * 6,
-          i = Math.min(5, Math.floor(rung)),
+        const last = windowSteps.length - 1,
+          rung = phase * last,
+          i = Math.min(last - 1, Math.floor(rung)),
           f = rung - i;
         c.spot[2] = mix(windowSteps[i], windowSteps[i + 1], f);
-        c.spot[1] = mix(i * 0.16, Math.min(0.95, (i + 1) * 0.16), f * (2 - f));
+        c.spot[1] = Math.min(officeWindow.sill, (i + f * (2 - f)) * 0.16);
       } else if (!walkIn) c.spot[1] += 0.48 * 4 * phase * (1 - phase);
     }
     let yaw = a.yaw;
@@ -12252,7 +12399,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       const path = grids[q.floor].route(q.p, a.p);
       if (path) {
         q.path = path;
-        q.job = { a, time: 0, duration: a.to ? 5.2 : 2.55 };
+        q.job = a.id === "windowBox" ? windowVisit(a, q) : { a, time: 0, duration: a.to ? 5.2 : 2.55 };
       }
     }
   }
@@ -12360,7 +12507,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     home.restTime = voice ? 0.78 : 2.4;
   }
   return Object.assign(home, {
-    selectCat, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
+    selectCat, resumeWindow, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
   });
 }
 
@@ -13275,6 +13422,15 @@ function createGame(name, audio, signal) {
   function waitingOutside() {
     return q.perch || q.loot || q.peanut || q.p[0] < -4;
   }
+  function watchNova(cat, dt) {
+    const target = officeWindow.toYard(s.house.windowCat.spot);
+    face(cat, target, dt * 0.48);
+    cat.watchingNova = true;
+    if (!cat.listen?.window) cat.listen = { start: s.t, window: true };
+    cat.listen.hold = s.t - cat.listen.start + dt;
+    cat.listen.turn = 0.07 * Math.sin(s.t * 1.7);
+    cat.listen.rise = Math.min(0.94, Math.atan2(target[1] - cat.p[1], dist(cat.p, target)));
+  }
   function sibling(dt) {
     if (waitingOutside()) return;
     // Off camera, let the yard cat wander without triggering encounters,
@@ -13284,6 +13440,23 @@ function createGame(name, audio, signal) {
       q.age += dt;
       q.t = s.t;
       q.speed = 0;
+      if (q.name === "Epsilon" && s.house.windowCat?.name === "Nova") {
+        if (aiTask !== "window") {
+          aiTask = "window";
+          paths(q, vec(-2.4, 2.18));
+        }
+        if (q.path.length) stroll(q, dt, 1.32);
+        else {
+          pose(q, "sit");
+          watchNova(q, dt);
+        }
+        return;
+      }
+      if (aiTask === "window") {
+        aiTask = "";
+        q.path = [];
+        wait = 1;
+      }
       if (q.path.length) stroll(q, dt, 0.85);
       else if ((wait -= dt) <= 0) {
         aiTask = ["sun", "grass", "rail", "steps"][aiIndex++ % 4];
@@ -13441,10 +13614,15 @@ function createGame(name, audio, signal) {
   }
   function tick(dt, input) {
     s.t += dt;
+    p.watchingNova = q.watchingNova = false;
     q.cool = Math.max(0, (q.cool ?? 0) - dt);
     q.energy = Math.min(100, (q.energy ?? 100) + 8 * dt);
     if (s.house.active) {
       if (!q.indoors) sibling(dt);
+      // Animate the view without starting new feeding or chase events indoors.
+      if (s.house.floor === 1 && roomAt(1, s.house.p.p) === "office") {
+        flock.windowView(dt);
+      }
       dogAt += dt;
       s.nextFeed += dt;
       return s.house.tick(dt,input);
@@ -13565,6 +13743,10 @@ function createGame(name, audio, signal) {
       s.energy = Math.min(100, s.energy + dt * (p.speed ? 5 : 12));
       if (s.energy >= 31) exhausted = false;
     }
+    if (E && p.action === "idle" && p.age > 0.65 && !input.x && !input.z &&
+        !s.task && !s.target && !s.alarm && !s.hiding && !pursued() && !s.toy.watch &&
+        !s.feedFocus && !away() && !p.loot && !p.peanut && s.house.windowCat?.name === "Nova")
+      watchNova(p, dt);
     s.near = near();
     s.exhausted = exhausted;
   }
@@ -13623,7 +13805,8 @@ function createGame(name, audio, signal) {
         if (active && home.travel) {
           d.floor = home.travel.time < 1.25 ? home.travel.from : 1 - home.travel.from;
           d.p = home.stairs[d.floor].p.slice();
-        } else if (work?.a.anim === "sleep" && a.action === "sleep") d.nap = work.a.id;
+        } else if (home.windowCat === a && a.action === "sit") d.windowBox = true;
+        else if (work?.a.anim === "sleep" && a.action === "sleep") d.nap = work.a.id;
         return d;
       }
       const perch = active ? s.perch : c.perch;
@@ -13672,7 +13855,7 @@ function createGame(name, audio, signal) {
       const d = data[c.name], a = c.inside;
       a.floor = d.floor;
       Object.assign(a, { job: null, path: [], spot: null, speed: 0, wait: 4 });
-      Object.assign(c, { path: [], garden: null, swipe: null, listen: null, speed: 0,
+      Object.assign(c, { path: [], garden: null, swipe: null, listen: null, watchingNova: false, speed: 0,
         energy: Number.isFinite(d.energy) ? clamp(d.energy, 0, 100) : 100,
         cool: Number.isFinite(d.cool) ? clamp(d.cool, 0, 12) : 0,
         perch: null, fromNext: false, peanut: false, loot: null,
@@ -13703,6 +13886,8 @@ function createGame(name, audio, signal) {
     }
     jumps.selectCat();
     s.house.selectCat();
+    for (const c of s.cats)
+      if (data[c.name].windowBox) s.house.resumeWindow(c.inside);
     // A cat who was napping can finish dozing undisturbed after a switch.
     const nap = s.house.actions.find(a => a.id === data[q.name].nap && a.anim === "sleep");
     if (nap && q.inside.floor === nap.floor && dist(q.inside.p, nap.p) < 0.2)
@@ -14125,6 +14310,54 @@ function feedingView(s, ratio, manualSpan = null) {
 }
 
 
+// A second contact turns a pending tap into a camera gesture. Neither finger
+// may send the cat walking when the pair separates, even if a touch cancels.
+function cameraPointers(tap, turn, clear) {
+  const contacts = new Map();
+  let pending;
+  function pair() {
+    const [a, b] = contacts.values();
+    return {
+      x: (a.clientX + b.clientX) / 2,
+      y: (a.clientY + b.clientY) / 2,
+      gap: Math.max(12, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+    };
+  }
+  function down(e) {
+    if (e.pointerType !== "touch" && e.button !== 2) {
+      if (!e.button) tap(e);
+      return;
+    }
+    if (contacts.size >= 2) return;
+    contacts.set(e.pointerId, e);
+    pending = contacts.size === 1 && e.pointerType === "touch" ? e : null;
+    if (!pending) clear();
+    if (e.isTrusted && !e.currentTarget.hasPointerCapture(e.pointerId))
+      e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function move(e) {
+    const last = contacts.get(e.pointerId);
+    if (!last) return;
+    const before = contacts.size === 2 && pair();
+    contacts.set(e.pointerId, e);
+    if (before) {
+      const after = pair();
+      turn(after.x - before.x, after.y - before.y, before.gap / after.gap);
+    } else if (e.pointerType !== "touch") {
+      turn(e.clientX - last.clientX, e.clientY - last.clientY, 1);
+    } else if (pending && Math.hypot(e.clientX - pending.clientX, e.clientY - pending.clientY) > 15)
+      pending = null;
+  }
+  function end(e) {
+    if (!contacts.delete(e.pointerId)) return;
+    const walk = pending && e.type === "pointerup";
+    pending = null;
+    if (walk) tap(e);
+  }
+  return { down, move, end, reset() { contacts.clear(); pending = null; } };
+}
+
+
 const $ = (id) => document.getElementById(id),
   qsel = (sel) => document.querySelector(sel);
 const set = (el, t) => {
@@ -14510,11 +14743,33 @@ const bluffViews = {
   sky: { pitch: 0.88, angle: 0.5 },
   statue: { pitch: 0.61, angle: -0.32 },
 };
-let manualSpan = null;
+let manualSpan = null, orbit = null;
+function turnCamera(dx, dy, pinch) {
+  if (!canZoom() || houseGame) return;
+  if (!orbit) orbit = { angle: cam.angle, pitch: cam.pitch };
+  orbit.angle = wrap(orbit.angle - dx * 6 / innerWidth);
+  orbit.pitch = clamp(orbit.pitch + dy * 2.4 / innerHeight, 0.12, 1.42);
+  setZoom(pinch === 1 ? manualSpan : (manualSpan ?? cam.span) * pinch);
+}
+function followView(a, focus, dt) {
+  const manual = orbit && !s.map;
+  if (manual) {
+    const [x, y, z] = focus;
+    Object.assign(a, orbit, { x, y: y + 0.24, z });
+  }
+  if (!cam || cam.level !== a.level) cam = a;
+  else {
+    const t = 1 - Math.exp(-dt * (manual ? 20 : 9.6));
+    for (const k of ["x", "y", "z", "pitch", "span"]) cam[k] = mix(cam[k], a[k], t);
+    cam.angle = wrap(cam.angle + wrap(a.angle - cam.angle) * t);
+  }
+  cam.cutaway = !!manual;
+  cam.nearPlane = 0;
+}
 function setZoom(span, steps = 0) {
   const ratio = innerWidth / innerHeight;
   manualSpan = span == null ? null : zoomSpan(span, steps, ratio);
-  $("autoZoom").setAttribute("aria-pressed", manualSpan == null);
+  $("autoZoom").setAttribute("aria-pressed", !orbit && manualSpan == null);
   $("closer").disabled = manualSpan != null && zoomSpan(manualSpan, -1, ratio) === manualSpan;
   $("wider").disabled = manualSpan != null && zoomSpan(manualSpan, 1, ratio) === manualSpan;
 }
@@ -14532,6 +14787,7 @@ function stopZoom(source) {
 function zoom(steps, source) {
   if (!canZoom()) return;
   stopZoom();
+  if (!steps) orbit = null;
   setZoom(steps ? manualSpan ?? cam.span : null, steps);
   if (source != null) zoomHold = { source, steps, age: 0 };
 }
@@ -14818,10 +15074,28 @@ function camera(dt) {
       span: Math.max(3.18, 1.78 / ratio),
     };
   }
+  const watching = s.player.watchingNova && !s.map;
+  if (watching) {
+    const pad = officeWindow.toYard(officeWindow.pad);
+    const [x, y, z] = blend(p, pad, 0.5);
+    const bearing = Math.atan2(p[0] - pad[0], pad[2] - p[2]);
+    const angle = clamp(Math.PI - bearing - (ratio < 0.8 ? 0.39 : 0.75), 1.94, 2.95);
+    const across = Math.abs((p[0] - pad[0]) * Math.cos(angle) - (p[2] - pad[2]) * Math.sin(angle));
+    const pitch = 0.13;
+    const span = Math.max(
+      4.55, (across + 2) / ratio,
+      (pad[1] - p[1] + dist(p, pad) * pitch + 1.6) * 1.22,
+    );
+    a = { x, y: y + 0.29, z, angle, pitch, span };
+  }
   // Keep following the subject in manual mode, without changing the lens.
   if (!s.map && manualSpan != null) a.span = manualSpan;
-  if (!cam) cam = a;
-  else for (let k in a) cam[k] = mix(cam[k], a[k], 1 - Math.exp(-dt * 9.9));
+  followView(a, s.modelPos(s.player), dt);
+  // Place the viewing plane behind Epsilon, in front of the fence and wires.
+  if (watching && !orbit) {
+    const front = (p[0] - cam.x) * Math.sin(cam.angle) + (p[2] - cam.z) * Math.cos(cam.angle);
+    cam.nearPlane = Math.max(1, front * Math.cos(cam.pitch) + (p[1] - cam.y) * Math.sin(cam.pitch) + 1.8);
+  }
   return cam;
 }
 // Cutaway of the sliding door. Keep the walking surface and the sill visible
@@ -14865,6 +15139,7 @@ function houseScene(brush, home, f, overview, eye, time) {
   const atPost = !overview && !f && home.task?.a.id === "scratchpost" && cam.angle > 0.94;
   homeShell(brush, f, overview, {
     eye,
+    raised: home.task?.a.id === "windowBox" && Math.cos(cam.angle) > 0,
     lowView: home.task?.a.id === "table",
     fullBay: !overview && home.task?.a.id === "bay" && cam.angle > 2.2,
     profile: !overview && !f && home.task?.a.id === "hideaway" && cam.angle > 1.04,
@@ -15330,7 +15605,7 @@ const houseShots = {
   duvet: [-0.86, 0.66, 3.45],
   scratchpost: [1.957, 0.409, 2.59],
   hideaway: [1.66, 0.294, 2.14],
-  windowBox: [0.48, 0.5, 3.05],
+  windowBox: [-0.157, 0.654, 2.45],
   hammock: [0.59, 0.46, 3.25],
   bay: [Math.PI - 0.27, 0.38, 3.35],
   tub: [0.88, 0.78, 2.45],
@@ -15399,6 +15674,12 @@ function houseCamera(dt) {
     ),
     z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
   };
+  if (m?.a.id === "windowBox") {
+    const seated = sofaEase((Math.min(m.time, m.duration - m.time) - 1.06) / 0.82);
+    a.angle = mix(0.24, azimuth, seated);
+    a.pitch = mix(0.51, elevation, seated);
+    a.span = mix(a.span, Math.max(1.68, 1.42 / ratio), seated);
+  }
   if (m?.a.id === "tub") {
     // Hold the shot steady through both arcs and ease in for the sit.
     const sit = sofaEase((Math.min(m.time, m.duration - m.time) - 0.9) / 0.82);
@@ -15474,8 +15755,7 @@ function houseCamera(dt) {
     a.y = p[1] + 0.56;
     a.pitch = 0.86;
   }
-  if (!cam || cam.level !== h.floor) cam = { ...a, level: h.floor };
-  else for (const k in a) cam[k] = mix(cam[k], a[k], 1 - Math.exp(-dt * 9.3));
+  followView({ ...a, level: h.floor }, focus, dt);
   return cam;
 }
 // One scout on the rim of the real office bowl. The army is in Epsilon's head.
@@ -15580,7 +15860,8 @@ function houseFrame(dt, dreamSeconds = 0) {
     };
     if ((!h.task && !h.travel && !bowl) || s.map) ring(h.p.p, s.map ? 0.47 : 0.36, 0xffe296);
     if (h.target) ring(h.target.p, 0.16, 0xfff7cf);
-  });
+  }, !s.map && roomAt(f, h.p.p) === "office" && Math.cos(view.angle) > 0
+    ? yardResidents : null);
   if (!dreamSeconds) houseHud();
 }
 // Caption positions on the floor plan, kept clear of the action pins.
@@ -15704,8 +15985,10 @@ function housePointer(e) {
   if (!s.map && !floor && !h.task && !onClosetFloor(h.p.p)) {
     const [x0, y0] = r.project([0.858, 0.08, 11.5]);
     const [x1, y1] = r.project([0.858, 1.092, 10.218]);
-    const u = (e.clientY - y0) / (y1 - y0);
-    if (u >= 0 && u <= 1 && Math.abs(e.clientX - mix(x0, x1, u)) < (0.715 * innerHeight) / cam.span) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const u = ((e.clientX - x0) * dx + (e.clientY - y0) * dy) / (dx * dx + dy * dy);
+    const distance = Math.hypot(e.clientX - mix(x0, x1, u), e.clientY - mix(y0, y1, u));
+    if (u >= 0 && u <= 1 && distance < 0.715 * innerHeight / cam.span) {
       sendHomeCat(h.stairs[0]);
       return;
     }
@@ -16013,39 +16296,43 @@ function houseHud() {
   drawEffects();
 }
 
+function yardResidents(brush) {
+  drawHuman(brush(s.human.p, s.human.yaw), s.human);
+  drawHuman(brush(s.brian.p, s.brian.yaw), s.brian);
+  for (const b of s.birds) {
+    const draw = b.name === "Bluebird" ? drawBlueBird : drawCrow;
+    const g = brush(b.p, b.yaw);
+    if (b.name === "Bluebird" && !b.flight && b.p[1] === 1.62)
+      g.ell(0, 0.003, -0.023, 0.06, 0.002, 0.105, 0x577c3c);
+    draw(g, b);
+  }
+  for (let c of s.cats) {
+    if (c.indoors || (c === s.player && s.cloverDepth === 1)) continue;
+    let stolen = c === s.player && s.task?.steal,
+      lap = c.action === "lap",
+      pos = s.modelPos(c);
+    drawCat(
+      brush(
+        pos,
+        stolen ? 0.42 : lap
+          ? 2.05
+          : c.yaw +
+              (c.silly && c.action === "walk"
+                ? 0.165 * Math.sin(c.t * 18)
+                : 0),
+        stolen || lap || c.action === "squeeze" ? 1 : 1.23,
+      ),
+      c,
+      c === s.player && s.heist.lifting,
+    );
+  }
+}
 function gameFrame(dt) {
   if(s.house.active)return houseFrame(dt);
   r.frame(camera(dt), s, (brush) => {
-    if (s.map || s.player.p[2] > -1) doorstep(brush);
-    drawHuman(brush(s.human.p, s.human.yaw), s.human);
-    drawHuman(brush(s.brian.p, s.brian.yaw), s.brian);
-    for (const b of s.birds) {
-      const draw = b.name === "Bluebird" ? drawBlueBird : drawCrow;
-      const g = brush(b.p, b.yaw);
-      if (b.name === "Bluebird" && !b.flight && b.p[1] === 1.62)
-        g.ell(0, 0.003, -0.023, 0.06, 0.002, 0.105, 0x577c3c);
-      draw(g, b);
-    }
-    for (let c of s.cats) {
-      if (c.indoors || (c === s.player && s.cloverDepth === 1)) continue;
-      let stolen = c === s.player && s.task?.steal,
-        lap = c.action === "lap",
-        pos = s.modelPos(c);
-      drawCat(
-        brush(
-          pos,
-          stolen ? 0.42 : lap
-            ? 2.05
-            : c.yaw +
-                (c.silly && c.action === "walk"
-                  ? 0.165 * Math.sin(c.t * 18)
-                  : 0),
-          stolen || lap || c.action === "squeeze" ? 1 : 1.23,
-        ),
-        c,
-        c === s.player && s.heist.lifting,
-      );
-    }
+    if ((cam.nearPlane || cam.cutaway) && Math.cos(cam.angle) < 0) backyardFacade(brush, s.house.windowCat, s.t);
+    else if (s.map || s.player.p[2] > -1) doorstep(brush);
+    yardResidents(brush);
     gardenProps(brush, s);
     flowers(brush, s.t, false, s.breeze.bend);
     butterfly(
@@ -16743,7 +17030,14 @@ window.addEventListener("pointerdown", (e) => {
   if (e.target !== $("yard")) groundTaps.clear();
 }, true);
 window.addEventListener("pointercancel", groundTaps.clear);
-$("yard").addEventListener("pointerdown", (e) => {
+const pointers = cameraPointers(pointAtGame, turnCamera, groundTaps.clear);
+$("yard").addEventListener("pointerdown", e => {
+  if (s && cam && !dialog && !houseGame) pointers.down(e);
+});
+$("yard").addEventListener("pointermove", pointers.move);
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+  $("yard").addEventListener(event, pointers.end);
+function pointAtGame(e) {
   if (!s || dialog || e.button !== 0 || !cam) return;
   if (e.pointerType === "touch" && !e.isPrimary && dash == null) return;
   if(s.house.active)return housePointer(e);
@@ -16778,7 +17072,9 @@ $("yard").addEventListener("pointerdown", (e) => {
     // A ground tap to either side of the timber chooses that landing.
     const f = s.perch === "fence";
     const [cx, cy] = r.project(s.player.p);
-    const side = f ? e.clientX - cx : e.clientY - cy;
+    const u = e.clientX - cx, v = (e.clientY - cy) / Math.sin(cam.pitch);
+    const side = f ? u * Math.cos(cam.angle) + v * Math.sin(cam.angle)
+                   : v * Math.cos(cam.angle) - u * Math.sin(cam.angle);
     if (Math.abs(side) > 22)
       jump(f ? (side < 0 ? "next" : "yard") : side < 0 ? "deck" : "patio");
     return;
@@ -16828,7 +17124,7 @@ $("yard").addEventListener("pointerdown", (e) => {
     s.walk(p);
     if (!fromMap) groundTaps.remember(e, s.target);
   }
-});
+}
 function dismiss() {
   if (dialog === "reset") {
     $("title").inert = $("tools").inert = false;
@@ -16879,7 +17175,7 @@ function tutorial() {
           ? "Tap the ground to walk. Double-tap the same spot to run. Tap a paw to walk over and act."
           : "Click a paw to walk over and act. Or move with WASD or arrows, hold Shift to run and press Space to act.",
       ) +
-      tip("eye", "Tap + or − for one step, or hold to zoom smoothly. Auto restores the camera, including the view of both crows." +
+      tip("eye", "Drag with two fingers or the right mouse button to look around. Pinch or hold + or − to zoom. Auto or R restores the camera." +
         (touch ? "" : " You can also scroll, press + or −, or press 0 for Auto.")) +
       tip(
         "heart",
@@ -17098,6 +17394,7 @@ $("modal").onclick = (e) => {
   if (e.target === $("modal")) dismiss();
 };
 function release() {
+  pointers.reset();
   stopZoom();
   keys.clear();
   dash = null;
@@ -17147,10 +17444,10 @@ window.addEventListener("keydown", (e) => {
     if (k === "enter" && document.activeElement === document.body) start();
     return;
   }
-  if (["+", "=", "-", "_", "0"].includes(k)) {
+  if (["+", "=", "-", "_", "0", "r"].includes(k)) {
     e.preventDefault();
     if (e.repeat) return;
-    if (k === "0") zoom(0);
+    if (k === "0" || k === "r") zoom(0);
     else zoom(k === "-" || k === "_" ? 1 : -1, e.code || k);
     return;
   }
@@ -17285,7 +17582,7 @@ function step(dt) {
     queued = null;
     if (s.map) map();
     // Keep the movement keys aligned to the screen as the camera turns at the gap.
-    if (cam?.angle && !s.high()) {
+    if (cam?.angle && (!s.high() || cam.cutaway)) {
       let a = cam.angle,
         u = input.x,
         v = input.z;
