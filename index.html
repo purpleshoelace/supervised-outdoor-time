@@ -7981,6 +7981,8 @@ const homeRooms = {
   kitchen: [1, 1.84, 8.7, 3.64, 4.05, "Kitchen"],
   living: [1, 0, 12.9, 9.8, 3.8, "Living room"],
 };
+// Local living room coordinates for the sectional, its approach and the mouse.
+const chaise = { foot: 7.74, edge: 2.51, end: 3.47, seatZ: 2.92 };
 const homePoint = (id, x, z, y = 0) => [homeRooms[id][1] + x, y, homeRooms[id][2] + z];
 // The closet has a second leg under the landing. The same X/Z above
 // floor level belongs to the stair flight, accessible from the garage.
@@ -8050,13 +8052,14 @@ function partitions(f, line) {
 }
 // Show the same horizontal slice throughout a walk, including built-in storage.
 const interiorWallHeight = 0.42;
-function homeFurnishings(f, brush, add, visible, time, cutaway = false, closetFront = false) {
+function homeFurnishings(f, brush, add, visible, time, cutaway = false, closetFront = false, mouseCloseup = false) {
   let g, ox, oz, quarter;
   const empty = () => {};
   const dummy = { box: empty, rod: empty, ell: empty, tri: empty };
   const r = {
     cutaway,
     closetFront,
+    mouseCloseup,
     time,
     t: time,
     // Furniture groups can turn a quarter turn in either direction.
@@ -9871,49 +9874,84 @@ function furnishUp(r) {
 
   r.room("living", (g) => {
     const { box: b, ell: e, rod: d } = g;
-    // The green sofa sits opposite the TV. Brian can share it with the cat.
-    // Brian at (9.04, 2.15), cat landing at (9.01, .49, 2.79).
-    solid(g, 9.15, 2.15, 0.99, 2.5);
-    feet(g, 9.15, 2.15, 0.812, 2.294, 0.16, coffee, 0.048);
-    b(9.15, 0.244, 2.15, 0.973, 0.31, 2.477, 0x47684b);
-    b(9.509, 0.586, 2.15, 0.247, 0.682, 2.401, 0x5a7a55);
+    // The window end of the sectional extends toward the TV. Keep the
+    // inside corner open so Brian can get to the middle seat from the hall.
+    const { foot, edge, end } = chaise;
+    solid(g, 9.15, 2.19, 0.99, 2.58);
+    solid(g, (foot + 8.66) / 2, (edge + end) / 2, 8.66 - foot, end - edge);
+    feet(g, 9.15, 2.19, 0.812, 2.34, 0.16, coffee, 0.048);
+    b(9.15, 0.263, 2.19, 0.973, 0.263, 2.56, 0x436448);
+    b(9.509, 0.586, 2.19, 0.247, 0.682, 2.51, 0x5a7a55);
     for (const z of [1.46, 2.15, 2.84]) {
-      b(9.062, 0.406, z, 0.799, 0.144, 0.669, 0x7c9a65);
-      e(9.044, 0.459, z, 0.386, 0.032, 0.337, 0x91ac79);
-      d(8.661, 0.439, z - 0.321, 8.661, 0.439, z + 0.321, 0.034, 0x88a870);
+      if (z < edge) {
+        b(9.062, 0.406, z, 0.799, 0.144, 0.669, 0x799362);
+        e(9.044, 0.459, z, 0.386, 0.032, 0.337, 0x90a977);
+        d(8.661, 0.439, z - 0.321, 8.661, 0.439, z + 0.321, 0.034, 0x88a870);
+        for (let i = 0; i < 9; i++)
+          e(8.667, 0.37, z - 0.29 + i * 0.072, 0.019, 0.079, 0.024, 0x668853, -0.07);
+      }
       b(9.435, 0.694, z, 0.217, 0.491, 0.67, 0x799860, 0, 0, -0.12);
       e(9.392, 0.718, z, 0.112, 0.287, 0.34, 0x89a56f, 0, 0, -0.14);
       e(9.443, 0.952, z, 0.104, 0.061, 0.323, 0x89a56f);
-      for (let i = 0; i < 9; i++)
-        e(8.667, 0.37, z - 0.29 + i * 0.072, 0.019, 0.079, 0.024, 0x668853, -0.07);
     }
-    for (const sign of sides) {
-      const z = 2.15 + 1.132 * sign;
+    for (const z of [1.018, 3.354]) {
       b(9.158, 0.477, z, 0.946, 0.53, 0.221, 0x668654);
       d(8.694, 0.725, z, 9.529, 0.725, z, 0.116, 0x94b478);
       e(8.694, 0.725, z, 0.024, 0.106, 0.105, 0x85a56e);
     }
-    // A bunched cranberry throw and a little plaid blanket.
-    b(9.02, 0.51, 1.458, 0.81, 0.039, 0.611, 0xc99e67);
-    b(8.628, 0.351, 1.458, 0.037, 0.342, 0.609, 0xc99e67);
-    for (let i = 0; i < 7; i++) {
-      const c = i % 2 ? 0x6b4c4f : 0x6a7b82,
-        z = 1.18 + 0.091 * i;
-      b(9.025, 0.532, z, 0.819, 0.005, 0.023, c);
-      b(8.609, 0.355, z, 0.006, 0.349, 0.023, c);
-      b(8.67 + 0.122 * i, 0.536, 1.458, 0.01, 0.005, 0.605, c);
+    // A single long cushion over a raised base. The gap between the wooden
+    // feet is the entrance to Nova's pinball table.
+    for (const z of [edge + 0.089, end - 0.089])
+      d(foot + 0.09, 0, z, foot + 0.09, 0.18, z, 0.042, coffee, 0.057);
+    b((foot + 8.67) / 2, 0.256, 2.99, 8.67 - foot, 0.208, end - edge, 0x436448);
+    b((foot + 9.41) / 2, 0.406, 2.99, 9.41 - foot, 0.164, end - edge, 0x799362);
+    d(foot + 0.012, 0.441, edge + 0.032, foot + 0.012, 0.441, end - 0.032, 0.042, 0x94ac78);
+    d(foot + 0.014, 0.441, edge, 8.66, 0.441, edge, 0.032, 0x94ac78);
+    // Plaid runs continuously over the edge, with a short fringed hem.
+    const hem = foot - 0.047;
+    const length = 9.26 - hem, mid = hem + length / 2;
+    b(mid, 0.502, 2.98, length, 0.026, 0.855, 0xc6a575);
+    b(hem, 0.365, 2.98, 0.024, 0.298, 0.855, 0xb59362);
+    for (let j = 0; j < 6; j++) {
+      const z = 2.6 + j * 0.15;
+      for (const [offset, width, color] of [[0, 0.046, j % 2 ? 0x805554 : 0x526684], [0.046, 0.009, 0xf9dfa1]]) {
+        b(mid, 0.516, z + offset, length, 0.004, width, color);
+        b(hem - 0.013, 0.366, z + offset, 0.004, 0.302, width, color);
+      }
     }
+    for (let i = 0; i < 11; i++) {
+      const x = hem + 0.059 + i * 0.146;
+      b(x, 0.519, 2.98, 0.025, 0.004, 0.853, i % 2 ? 0x855453 : 0x52617c);
+      b(x + 0.031, 0.519, 2.98, 0.007, 0.003, 0.853, 0xffdd9a);
+    }
+    for (const y of [0.245, 0.388]) b(hem - 0.016, y, 2.98, 0.005, 0.022, 0.854, 0x654555);
+    for (let j = 0; j < 27; j++) {
+      const z = 2.57 + 0.031 * j;
+      d(hem, 0.22, z, hem - 0.009, 0.18 + 0.012 * Math.sin(j), z, 0.007, 0xefcf95);
+    }
+    // The cranberry throw bunches up in the window corner, leaving a
+    // patch of plaid for the cat. Its loose end spills over the far side.
     for (let i = 0; i < 6; i++) {
-      const z = 1.194 + i * 0.091,
-        c = i % 2 ? 0x8d3342 : 0xaa4351;
-      e(9.425, 0.951, z, 0.201, 0.079, 0.091, c);
-      e(9.219, 0.772, z, 0.139, 0.304, 0.087, c, 0, 0, -0.44);
-      e(8.955, 0.569, z, 0.342, 0.04 + (i % 3) * 0.021, 0.079, c);
-      e(8.633, 0.424, z, 0.073, 0.158 + (i % 3) * 0.048, 0.075, c, 0, 0, -0.18);
+      const x = 8.77 + 0.11 * i, z = 3.38 - 0.069 * i;
+      const color = [0x972e42, 0xb23e4b, 0x852c3d][i % 3];
+      e(x, 0.61 + 0.035 * i, 3.13, 0.148, 0.11 + 0.016 * i, 0.313, color, 0.2, 0.13);
+      e(8.29, 0.557 + 0.025 * Math.sin(2 * i), z + 0.101, 0.569, 0.074, 0.078, color, 0.013, 0.14 + 0.031 * i);
+      if (i < 3) e(foot - 0.03, 0.3, 3.463 - i * 0.045, 0.076, 0.305, 0.078, color, 0, 0, -0.16);
     }
-    e(9.249, 0.643, 3.055, 0.131, 0.202, 0.186, 0xffebbe, 0.16, -0.22, -0.27);
-    for (let i = -1; i <= 1; i++)
-      e(9.128, 0.667, 3.062 + 0.071 * i, 0.012, 0.039, 0.022, i ? coral : teal, -0.31);
+    // Charcoal blanket by the lamp and a small floral cushion at the elbow.
+    for (let j = 0; j < 5; j++) {
+      const z = 1.216 + 0.085 * j;
+      e(8.94, 0.524, z, 0.369, 0.043 + (j % 3) * 0.016, 0.088, j % 2 ? 0x565669 : 0x686779, 0, -0.14);
+      e(8.637, 0.415, z - 0.054, 0.058, 0.112 + j * 0.019, 0.075, 0x58586b, 0, 0, -0.27);
+    }
+    e(9.164, 0.689, 2.499, 0.136, 0.237, 0.218, 0xffebcf, 0.36, -0.22, -0.27);
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const y = 0.693 + 0.1 * j, z = 2.5 + 0.106 * i + 0.025 * j;
+        const x = 9.033 + 0.029 * j + 0.024 * (i * i + j * j);
+        e(x, y, z, 0.017, 0.036, 0.036, (i + j) % 2 ? coral : 0xc55937);
+        e(x, y - 0.037, z - 0.03, 0.016, 0.014, 0.028, teal, -0.52);
+      }
     // The little cabinet beside the arm has mismatched wooden drawers.
     solid(g, 9.315, 0.495, 0.588, 0.722);
     feet(g, 9.315, 0.495, 0.476, 0.613, 0.226, walnut);
@@ -9926,30 +9964,29 @@ function furnishUp(r) {
     lamp(g, 9.33, 0.73, 0.627, 0.416);
     books(g, 9.298, 0.73, 0.307, [denim, honey]);
 
-    // The dark wooden trunk doubles as a coffee table. Leave a walkable
-    // channel between the trunk and the cushions for the approach at x=8.22.
-    solid(g, 7.375, 2.15, 0.659, 1.224);
-    b(7.375, 0.201, 2.15, 0.632, 0.396, 1.207, 0x694332);
-    b(7.375, 0.443, 2.15, 0.659, 0.082, 1.224, 0x80553e);
+    // Center the trunk on the shorter seats. Leave room beside the chaise.
+    solid(g, 7.375, 1.78, 0.659, 1.224);
+    b(7.375, 0.201, 1.78, 0.632, 0.396, 1.207, 0x694332);
+    b(7.375, 0.443, 1.78, 0.659, 0.082, 1.224, 0x80553e);
     for (const i of sides) {
-      b(7.375, 0.201, 2.15 + i * 0.576, 0.644, 0.39, 0.056, coffee);
-      b(7.375, 0.208, 2.15 + i * 0.614, 0.162, 0.021, 0.03, brass);
-      b(7.375, 0.206, 2.15 + i * 0.626, 0.121, 0.018, 0.018, coffee);
-      b(7.299, 0.5, 2.153 + i * 0.347, 0.067, 0.029, 0.229, ink, 0, 0.376 * i);
+      b(7.375, 0.201, 1.78 + i * 0.576, 0.644, 0.39, 0.056, coffee);
+      b(7.375, 0.208, 1.78 + i * 0.614, 0.162, 0.021, 0.03, brass);
+      b(7.375, 0.206, 1.78 + i * 0.626, 0.121, 0.018, 0.018, coffee);
+      b(7.299, 0.5, 1.783 + i * 0.347, 0.067, 0.029, 0.229, ink, 0, 0.376 * i);
       for (let j = 0; j < 5; j++)
         e(
           7.327 - j * 0.014,
           0.518,
-          2.153 + i * (0.417 - j * 0.036),
+          1.783 + i * (0.417 - j * 0.036),
           0.012,
           0.006,
           0.009,
           j ? paper : coral,
         );
     }
-    b(7.04, 0.34, 2.15, 0.026, 0.195, 0.061, brass);
-    e(7.03, 0.273, 2.15, 0.024, 0.055, 0.056, honey);
-    e(7.006, 0.278, 2.15, 0.009, 0.018, 0.018, coffee);
+    b(7.04, 0.34, 1.78, 0.026, 0.195, 0.061, brass);
+    e(7.03, 0.273, 1.78, 0.024, 0.055, 0.056, honey);
+    e(7.006, 0.278, 1.78, 0.009, 0.018, 0.018, coffee);
 
     // A limewashed mantel over the brickwork, behind the TV and console.
     solid(g, 0.439, 2.188, 0.754, 2.011);
@@ -10194,10 +10231,13 @@ function furnishUp(r) {
     for (let i = 0; i < 6; i++)
       b(5.043, 0.042 + 0.035 * i, 2.965, 0.447, 0.019, 0.298, i === 5 ? 0xc4dfc5 : 0x9cbbac);
     for (const side of sides) e(5.043 + 0.199 * side, 0.213, 2.965, 0.017, 0.046, 0.067, 0xc4dfc5);
-    solid(g, 6.861, 3.065, 0.319, 0.311);
-    b(6.861, 0.021, 3.065, 0.32, 0.042, 0.321, oak);
-    sisal(6.861, 3.065, 0.041, 0.851, 0.102);
-    b(6.861, 0.863, 3.065, 0.263, 0.037, 0.269, walnut);
+    // Cut away the foreground post for Nova’s close-up only.
+    if (!r.mouseCloseup) {
+      solid(g, 6.642, 3.464, 0.319, 0.311);
+      b(6.642, 0.021, 3.464, 0.32, 0.042, 0.321, oak);
+      sisal(6.642, 3.464, 0.041, 0.851, 0.102);
+      b(6.642, 0.863, 3.464, 0.263, 0.037, 0.269, walnut);
+    }
   });
 }
 
@@ -10808,13 +10848,13 @@ const houseWishes = [
     "sofa",
     "living",
     "Claim the sofa",
-    [8.22, 2.79],
+    [chaise.foot - 0.54, chaise.seatZ],
     Math.PI / 2,
     "sleep",
     "purr",
     20,
     "A whole cushion to yourself.",
-    [9.01, 0.49, 2.79],
+    [chaise.foot + 0.423, 0.522, chaise.seatZ],
   ],
   [
     "bay",
@@ -10830,8 +10870,8 @@ const houseWishes = [
   ],
 ];
 const houseJobs = {
-  inspectBrian: ["living", 8.15, 1.78, 0.52, "look", "Look under the sofa"],
-  inspectEylem: ["living", 7.92, 1.05, 0.31, "look", "Check for a mouse"],
+  inspectBrian: ["living", 8.13, 1.913, -0.165, "look", "Look under the sofa"],
+  inspectEylem: ["living", 6.75, 2.21, 0.9, "look", "Check for a mouse"],
   // room, local x and z, yaw, action, name in the activity list, clear floor access
   coffee: ["galley", 3.22, 5.42, 0, "brew", "Make coffee"],
   read: ["study", 3.945, 2.075, Math.PI / 2, "read", "Read in the office", [3.31, 2.075]],
@@ -13632,7 +13672,7 @@ function houseScene(brush, home, f, overview, eye, time) {
       dz = cam.span * 0.76 + 2.15;
     return x < cam.x + dx && x + w > cam.x - dx && z < cam.z + dz && z + d > cam.z - dz;
   };
-  homeFurnishings(f, brush, null, visible, time, !overview, atPost);
+  homeFurnishings(f, brush, null, visible, time, !overview, atPost, !!sofaMovie);
 }
 // The sofa belongs to the main game. Only load the pinball table on request.
 let sofaMovie = null;
@@ -13831,21 +13871,24 @@ function sofaFrame(dt) {
 
   const caption = $("mouseCaption");
   const close = front ? smooth(t / 1.1) : 0;
+  // Frame the same gap under the plaid for discovery, replay and the return.
+  const { foot, seatZ } = chaise;
+  const p = homePoint("living", foot - 0.61, seatZ);
   const framing = front
     ? {
-        x: 8.27 + close * 0.11,
+        x: p[0] + 0.195 + close * 0.11,
         y: 0.385,
-        z: 15.69,
+        z: p[2],
         angle: Math.PI / 2,
         pitch: 0.11,
         span: mix(Math.max(0.94, 0.71 / ratio), Math.max(0.12, 0.21 / ratio), close),
       }
     : {
-        x: 8.17,
+        x: p[0] + 0.1,
         y: mix(0.22, 0.06, smooth((t - 1.76) / 0.66) * Number(found || offer)),
-        z: 15.59,
-        angle: -0.12,
-        pitch: win ? 0.62 : 0.49,
+        z: p[2] - 0.04,
+        angle: -0.45,
+        pitch: win ? 0.87 : 0.805,
         span: Math.max(1.64, 1.95 / ratio),
       };
   if (found && m.start === undefined) m.start = cam;
@@ -13855,7 +13898,6 @@ function sofaFrame(dt) {
     m.sounded = true;
     audio.play("squeak");
   }
-  const p = homePoint("living", 8.075, 2.79);
   const cat = {
     ...h.p,
     t,
@@ -13878,8 +13920,8 @@ function sofaFrame(dt) {
         const hide = smooth((t - 1.98) / 0.43);
         tinyMouse(
           brush,
-          7.3 + 1.198 * run + hide * 0.39,
-          3.13 - 0.27 * run,
+          foot - 0.824 + 0.644 * run + hide * 0.318,
+          seatZ + 0.356 - 0.27 * run,
           1.84,
           t,
           run < 1 || hide > 0 ? 1 : 0,
@@ -13889,14 +13931,14 @@ function sofaFrame(dt) {
         const run = smooth((t - 0.76) / 1.65);
         tinyMouse(
           brush,
-          8.48 - 2.13 * run,
-          2.78 + 0.41 * Math.sin(Math.PI * run),
-          -1.5 + 0.71 * Math.cos(Math.PI * run),
+          foot - 0.13 - 0.888 * smooth(run / 0.56),
+          seatZ + 0.08 + 0.178 * Math.sin(5.6 * run) - 1.96 * smooth((run - 0.46) / 0.54),
+          -1.27 - 1.87 * smooth((run - 0.24) / 0.35),
           t,
         );
       }
     } else {
-      const g = brush([7, 0, 15.69]);
+      const g = brush([p[0] - 1.075, 0, p[2]]);
       g.box(0, 0.5, 0, 0.05, 6, 9, 0x4f7861);
       g.box(1, -0.05, 0, 5, 0.1, 8, 0xab714c);
     }
@@ -13995,7 +14037,7 @@ function houseDetails(brush, home, f) {
   if (f) litterDetails(brush, home);
   if (f && !s.map && !home.mouseFound && roomAt(f,home.p.p)==="living") {
     const dart=home.p.name==="Epsilon" && home.task?.a.id==="sofa" ? clamp((home.task.time-2.93)/.77) : 0;
-    tinyMouse(brush,7.83+dart*1.08,3.12-.31*dart,1.84,s.t,dart>0?1:0);
+    tinyMouse(brush, chaise.foot - 0.49 + dart * 0.77, chaise.seatZ + 0.33 - 0.25 * dart, 1.84, s.t, dart > 0 ? 1 : 0);
   }
   const { q, task } = home;
   function effect(id) {
@@ -14045,7 +14087,7 @@ function houseDetails(brush, home, f) {
 // View along the open side of each piece of furniture.
 const houseShots = {
   table: [-1.55, 0.152, 1.94],
-  sofa: [-1.12, 0.76, 2.64],
+  sofa: [-2.13, 0.86, 3.46],
   fridge: [-0.48, 0.64, 2.65],
   pen: [-0.85, 0.68, 2.66],
   sniff: [0.7, 0.71, 2.63],
@@ -14122,6 +14164,13 @@ function houseCamera(dt) {
     ),
     z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
   };
+  // Include the elbow of the sectional as the cat settles on the chaise.
+  if (m?.a.id === "sofa") {
+    a.x = mix(a.x, 8.29, near);
+    a.z = mix(a.z, homePoint("living", 0, 2.28)[2], near);
+    a.y = mix(a.y, 0.56, near);
+    a.span = mix(a.span, Math.max(3.46, 3.65 / ratio), near);
+  }
   // Finish the push toward the dish as the cat notices its tiny rival.
   const bowl = bowlTime(h);
   if (bowl) {

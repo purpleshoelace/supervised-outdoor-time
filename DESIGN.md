@@ -30,7 +30,7 @@ The downstairs kitchenette bowl still means **Check the bowl**. The upstairs fri
 
 From the sofa, Brian sees Nova crouch and stare at a gap a few inches high. From the floor, Nova sees an escape route that needs closing.
 
-As Nova, walk up to the green sofa and stop, or choose **Claim the sofa**. A mouse makes a dash for cover. Ignore the squeak and carry on, or investigate. The camera moves into Nova’s eyes. The green sofa and its cranberry throw reappear at the top of a pinball table.
+As Nova, stop at the foot of the sectional’s window-side chaise, or choose **Claim the sofa** to curl up on the plaid blanket. A mouse darts between the feet of the chaise. Ignore the squeak and carry on, or investigate. The camera moves into Nova’s eyes. The green sofa and its cranberry throw reappear at the top of a pinball table.
 
 Nova bats a rubber ball with her paws. The rug slows it down. A cardboard tube sends it across the room. Light all three paw bumpers and shoot under the sofa to flush out the mouse. Now watch the paws. Tap the one that lights up as the mouse passes.
 
