@@ -1,6 +1,6 @@
 // Epsilon's 3 AM Breakfast Club. Loaded only on discovery or Arcade replay.
 window.BreakfastClub = {
-  open({ render, project, drawCat, icon, audio, muted, inHouse, bonus, onMute, onReturn }) {
+  open({ render, project, drawNap, drawCat, icon, audio, muted, inHouse, bonus, onMute, onReturn }) {
     const host = document.createElement("div");
     host.id = "breakfastClub";
     const root = host.attachShadow({ mode: "open" }),
@@ -23,14 +23,6 @@ window.BreakfastClub = {
     ];
     // Left to right from the foot of the bed. IDs index sides, not personalities.
     const bedside = ["Eylem", "Brian"];
-    const meter = (id, name) =>
-      '<div class="sleeper"><div>' +
-      name +
-      ' <small id="num' +
-      id +
-      '">0%</small></div><span class="track"><i id="bar' +
-      id +
-      '"></i></span></div>';
     root.innerHTML = `<style>:host {
   position: fixed;
   inset: 0;
@@ -396,14 +388,48 @@ h1 {
   position: absolute;
   inset: 0;
   background: #0b0922;
-  display: grid;
-  place-items: center;
-  color: var(--gold);
-  font-size: clamp(32px, 7vh, 74px);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 4px;
+  opacity: 0;
   pointer-events: none;
 }
+#lapse {
+  position: absolute;
+  top: max(14%, var(--top));
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 2em;
+  color: var(--gold);
+  display: flex;
+  gap: .35em;
+  align-items: center;
+  white-space: nowrap;
+  padding: .16em .55em;
+  font-size: clamp(25px, min(6vh, 11vw), 61px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+  background: #1b1939df;
+  border: 1px solid #ffdfa563;
+  box-shadow: 0 6px 28px #20113445;
+  pointer-events: none;
+}
+#lapse svg {width:.85em;height:.85em}
+#leftSide {color:#e3dbff}
+#leftSide small {color:#cbc1ed}
+#leftSide svg {width:100%;height:11px;display:block;margin-top:4px;color:#b8aeed}
+#leftSide.warning {background:#5a293e;border-color:#ffb590}
+#leftSide.warning :is(small,svg) {color:#ffbc9d}
+#hint.warning {background:#5c263e;color:#fff5d7;border-color:#ffa492}
+#bar1 {width:0}
+@media(max-width:460px) {
+ #leftSide, #rightSide {padding-inline:7px;font-size:13px}
+ .sleeper small {font-size:11px}
+ .sleeper div {gap:2px}
+ #clock {min-width:79px;padding-inline:5px}
+}
+@media(max-height:525px) and (orientation:landscape) {
+ #leftSide svg {height:8px;margin-top:1px}
+ #lapse {top:9%}
+}
+
 @media (max-width: 790px) {
   #meters {
     width: min(95%, 490px);
@@ -603,21 +629,29 @@ h1 {
 <div id="scene" role="dialog" aria-label="Epsilon’s 3 AM Breakfast Club" aria-modal="true">
 <canvas aria-hidden="true"></canvas>
 <div id="banner" hidden><span id="kicker">Epsilon’s 3 AM</span><h1>Breakfast Club</h1><p id="sub">“I have never been fed in my entire life.”</p></div>
-<div id="offer" hidden><p>Wake Brian or Eylem before 4 AM.${bonus ? " Earn 40 points for breakfast." : ""}</p>
+<div id="offer" hidden><p>Wake Brian by 4&nbsp;AM. Dodge Eylem’s roll.${bonus ? " Earn 40 points for breakfast." : ""}</p>
  <div class="row"><button id="later">${inHouse ? "Go back to sleep" : back}</button><button id="demand" class="primary">${icon("paw")} Demand breakfast</button></div></div>
-<div id="meters" hidden>${meter(0, bedside[0])}<div id="clock"><span id="hour">3:00 AM</span><small id="strikes">0 / 3 shoves</small></div>${meter(1, bedside[1])}</div>
+<div id="meters" hidden>
+  <div class="sleeper" id="leftSide"><div>${bedside[0]} <small id="rest">Asleep</small></div>
+    <svg viewBox="0 0 144 12" preserveAspectRatio="none" aria-hidden="true"><path id="breath" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+  </div>
+  <div id="clock"><span id="hour">3:00 AM</span><small>Wake Brian</small></div>
+  <div class="sleeper" id="rightSide"><div>${bedside[1]} <small id="num1">0%</small></div>
+    <span class="track"><i id="bar1"></i></span>
+  </div>
+</div>
 <div id="dock" hidden><div id="meter" hidden><div id="zone"></div><div id="power"></div></div><div id="hint" role="status"></div>
 <div id="actions">${buttons.map(([id, label, key, glyph]) => '<button id="' + id + '">' + glyph + "<b>" + label + "</b><small>" + key + "</small></button>").join("")}</div></div>
 <div id="result" hidden><p></p><div class="row"><button id="return" class="primary">${back}</button></div></div>
 <div id="tools" hidden><button id="mute"></button><button id="pause" aria-label="Pause and how to play">${icon("pause")}</button><button id="leave" aria-label="${back}">${icon("x")}</button></div>
 <div id="sheet" hidden><div id="card"><small>3 AM Breakfast Club</small><h2>Midnight tactics</h2>
-<p>Fill one wake meter in 90 seconds. Wake both for double breakfast. Three shoves and you’re out.</p>
-<p><b>Walk</b> by tapping the duvet or using WASD / arrows. Step on a sleeper to stir them. Tap a face to pick a side.</p>
-<p><b>Meow</b> by holding Space or the button. Release in the mint zone. Mix up moves or they’ll tune you out.</p>
-<p><b>Swat</b> with K or swipe a glowing object. <b>Pounce</b> with F when a paw ring turns mint. Bad timing can get you shoved.</p>
-<p><b>Hold R to purr.</b> Release before the meter fills. If caught, tap Wriggle or mash Space.</p>
+<p><b>Wake Brian</b> on the right before 4 AM. You have 90 seconds. Keep changing tactics or he’ll sleep through it.</p>
+<p><b>Watch Eylem.</b> She sleeps through everything, but a sudden turn can knock you off the bed. When she stirs, tap Brian’s pillow or run to the red throw.</p>
+<p><b>Walk</b> by tapping the duvet or using WASD / arrows. Hold <b>Meow</b> or Space and release on mint.</p>
+<p><b>Swat</b> with K or swipe an object. <b>Pounce</b> with F when Brian’s paw turns mint.</p>
+<p>Hold <b>Purr</b> or R by Brian’s face. Let go before he tunes you out.</p>
 <div class="row"><button id="quit">${back}</button><button class="primary" id="resume">Resume</button></div></div></div>
-<div id="veil">9:00 PM</div></div>`;
+<div id="veil"></div><div id="lapse"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M24 25A14 14 0 0 1 11 2a13 13 0 1 0 13 23Z"/><path fill="#fff7d7" d="M22 3l1.3 5.7L29 10l-5.7 1.3L22 17l-1.3-5.7L15 10l5.7-1.3z"/></svg><span id="nightTime">9:00 PM</span></div></div>`;
     const canvas = root.querySelector("canvas"),
       ctx = canvas.getContext("2d");
     const events = new AbortController(),
@@ -645,6 +679,7 @@ h1 {
       step: 0,
       beat: rand(0, 1),
     }));
+    const [eylem, brian] = people;
     const objects = Array.from({ length: 4 }, (_, id) => ({
       id,
       side: id < 2 ? -1 : 1,
@@ -665,21 +700,22 @@ h1 {
     let pose = "idle",
       poseStart = 0,
       poseEnd = 0,
-      selected = 0,
+      selected = brian.id,
       goal = null,
-      motion = null,
-      cuddle = null,
-      wiggles = 0,
-      cozy = 0;
+      motion = null;
     let held = "",
       pointer = null,
       charge = 0,
       purrLimit = 0,
       purring = false,
-      shoves = 0,
       cool = 0,
-      comboEnd = 0,
       noise = 0;
+    const wakeTime = 3.03;
+    const rollWarning = 1.55;
+    let rollAt = rand(7, 11),
+      rollAge = Infinity,
+      fall = null,
+      flight = 0;
     let outcome = "",
       won = false,
       tip = "",
@@ -703,8 +739,8 @@ h1 {
       voiceStops = [];
       stopPurr = null;
     }
-    function say(p, text, duration = 1.85) {
-      speech = { p, text, end: t + duration };
+    function mumble(text, duration = 1.85) {
+      speech = { p: brian, text, end: t + duration };
     }
     function hint(msg, dt = 2.25) {
       tip = msg;
@@ -734,59 +770,66 @@ h1 {
       show("result", next === "end");
     }
     function finish(id) {
-      if (phase !== "play") return;
-      outcome = id;
-      won = ["single", "double", "nova"].includes(id);
+      change("end");
       clearInput();
       motion = goal = null;
-      cat.speed = 0;
-      if (id !== "sleep") cuddle = null;
+      cat.speed = shake = 0;
       speech = null;
       pops.length = 0;
+      outcome = id;
       const result = {
-        single: [
-          "Breakfast is served!",
-          people.find((p) => p.wake >= 100)?.name + " gave in. The sun is still down.",
-        ],
-        double: ["Double breakfast!", "Neither human knows the other one fed you."],
-        nova: [
-          "Collateral breakfast",
-          "All that racket woke Nova. She gets a bowl for doing absolutely nothing.",
-        ],
-        sleep: ["Mission compromised", "One little cuddle. Just five more minutes…"],
-        out: ["Evicted!", "Three shoves. One closed door. No breakfast."],
-        late: ["The humans win", "It’s 4 AM. Somehow, they’re still asleep."],
+        single: ["Breakfast is served!", "Brian got up for Epsilon. Eylem slept through it all."],
+        nova: ["Breakfast for two", "Brian got up. Nova heard the kibble and came running."],
+        fall: ["Over the edge!", "Eylem rolled over in her sleep. Epsilon landed on the rug."],
+        late: ["Still asleep", "4 AM. Brian never got up. The snoring continues."],
       }[id];
       if (won) {
-        cat.x = id === "single" ? 0 : -0.305;
+        cat.x = id === "nova" ? -0.305 : 0;
         cat.z = -0.135;
         cat.y = 0.035;
         cat.yaw = 0;
         cue("treats");
         cue(id === "nova" ? "Nova" : "complete");
       } else {
-        if (id === "sleep") {
-          cat.yaw = 1.32;
-          cat.z = -0.32;
-        } else {
+        if (id === "late") {
           cat.x = 0;
-          cat.z = id === "out" ? 0 : 0.43;
+          cat.z = 0.56;
           cat.yaw = 0;
-        }
-        act(id === "out" ? "sit" : "sleep", 1000);
-        cue("timeout");
+          act("sleep", 1000);
+          cue("snore");
+        } else act("sit", 1000);
       }
-      change("end");
       $("kicker").textContent = clock() + "  ·  " + (won && bonus ? "+40 points" : "Breakfast Club");
       root.querySelector("h1").textContent = result[0];
       $("sub").textContent = result[1];
-      $("result").querySelector("p").textContent = won
-        ? id === "double"
-          ? "Two bowls. One very good morning."
-          : "Epsilon has graciously accepted."
-        : "";
+      $("result").querySelector("p").textContent = won ? "Epsilon has graciously accepted." : "";
       $("return").focus({ preventScroll: true });
     }
+
+    function wakeBrian() {
+      won = true;
+      clearInput();
+      motion = goal = null;
+      cat.speed = shake = 0;
+      cat.yaw = Math.atan2(brian.x - cat.x, -0.8 - cat.z);
+      act("sit", 2);
+      change("wake");
+      brian.cover = 0;
+      cue("points");
+      mumble("Okay, buddy. Breakfast.", 1.65);
+    }
+
+    function offBed() {
+      clearInput();
+      motion = goal = speech = null;
+      cat.speed = shake = 0;
+      const yaw = cat.yaw > PI - 0.79 ? cat.yaw - 2 * PI : cat.yaw;
+      fall = { x: cat.x, y: cat.y, z: cat.z, yaw };
+      change("fall");
+      cue("zoom", 0.85);
+      act("startle", 0.27);
+    }
+
     function leave() {
       if (closed) return;
       closed = true;
@@ -824,6 +867,7 @@ h1 {
     function offer() {
       change("offer");
       show("veil", false);
+      show("lapse", false);
       act("sit", 99);
       $("demand").focus({ preventScroll: true });
     }
@@ -832,7 +876,7 @@ h1 {
       change("play");
       act("idle", 1);
       cue("noticed");
-      hint("Tap a sleeper to sneak closer. Hold Meow and release on mint.", 5.4);
+      hint("Tap Brian’s pillow on the right. Hold Meow and release on mint.", 5.4);
     }
     function clock() {
       return minutes >= 60 ? "4:00 AM" : "3:" + String(minutes).padStart(2, "0") + " AM";
@@ -857,58 +901,72 @@ h1 {
     $("pause").onclick = pause;
     $("resume").onclick = resume;
     setSound();
-    function stir(p, amount, method) {
-      if (p.wake >= 100 || amount <= 0 || phase !== "play") return;
-      // Brian stirs easily at noise. Eylem is more susceptible to a close purr.
-      if (method === (p.brian ? "meow" : "purr")) amount *= 1.15;
-      if (method !== p.method || elapsed - p.last > 6) p.repeats = 0;
-      if (method !== "purr" && method !== "step") {
-        const repeat = method === "meow" || method === "jump";
-        if (repeat) amount *= [1, 0.63, 0.32, 0.11][min(3, p.repeats++)];
-        if (p.repeats >= 3 && p.id === selected) say(p, "I’m ignoring you…");
-        if (p.cover > 0.3) amount *= 0.48;
-        pop("+" + Math.round(amount), p);
-        p.jolt = 1;
-      }
-      p.method = method;
-      p.last = elapsed;
-      p.wake = min(100, p.wake + amount);
-      if (p.wake >= 100) {
-        say(p, p.brian ? "Okay, okay. I’m up!" : "Fine. Where’s the bowl?");
-        cue("points");
-        if (comboEnd) finish("double");
-        else {
-          comboEnd = elapsed + 6;
-          selected = 1 - p.id;
-          hint("One human up! Wake the other for two breakfasts.", 6);
+    // Only Brian can wake up. Repeated sounds eventually get no response.
+    function stir(amount, method) {
+      if (phase !== "play" || amount <= 0) return;
+      if (method === "meow") amount *= 1.15;
+      if (method !== "step" && method !== "purr") {
+        if (brian.method !== method || elapsed - brian.lastSound > 6) brian.repeats = 0;
+        brian.method = method;
+        brian.lastSound = elapsed;
+        if (method === "meow" || method === "jump") amount *= [1, 0.63, 0.3, 0][min(3, brian.repeats++)];
+        if (!amount) {
+          ignore();
+          return;
         }
+        if (brian.cover > 0.3) amount *= 0.48;
+        pop("+" + Math.round(amount), brian);
+        brian.jolt = 0.72;
       }
+      brian.last = elapsed;
+      brian.wake = min(100, brian.wake + amount);
+      if (brian.wake >= 100) wakeBrian();
     }
+    function ignore() {
+      speech = null;
+      brian.react = elapsed + 2.5;
+      brian.turnAt = max(brian.turnAt, brian.react + 1);
+      brian.defense = "blanket";
+      hint("Brian’s ignoring you. Try a different tactic.", 2.4);
+      cue("snore", 0.93);
+    }
+
+    // Give the player time to cross the duvet after disturbing Eylem.
+    function disturb() {
+      if (rollAge > 2.54) rollAt = min(rollAt, elapsed + rollWarning + 0.35);
+    }
+    function inReach() {
+      return cat.x < 0.04 && cat.x > -1.02 && cat.z < 0.58;
+    }
+    function warning() {
+      return elapsed >= rollAt - rollWarning && elapsed < rollAt;
+    }
+    function turnOver(dt) {
+      if (elapsed >= rollAt && phase === "play") {
+        rollAt = elapsed + rand(8, 14);
+        rollAge = 0;
+        cue("rub", 0.85);
+      }
+      const before = rollAge;
+      rollAge += dt;
+      // Draw the shoulder back, roll hard to the left, then settle.
+      eylem.roll = warning()
+        ? 0.24 * smooth((elapsed - rollAt + rollWarning) / rollWarning)
+        : 0.24 -
+          1.38 * smooth(rollAge / 0.32) +
+          0.19 * smooth((rollAge - 0.32) / 0.32) +
+          (fall ? 0.23 : 0.95) * smooth((rollAge - 1.24) / 1.3);
+      if (phase === "play" && before < 0.165 && rollAge >= 0.165 && inReach()) offBed();
+    }
+
     function leap(x, z, duration, land) {
       goal = null;
       cat.speed = 0;
       cat.yaw = Math.atan2(x - cat.x, z - cat.z);
       motion = { x, z, fromX: cat.x, fromZ: cat.z, time: duration, age: 0, land };
     }
-    function shove(p) {
-      clearInput();
-      shoves++;
-      shake = 0.15;
-      cue("caught");
-      say(p, ["Off the bed, mister.", "Epsilon. It’s THREE.", "That’s it. Out!"][shoves - 1]);
-      if (shoves === 3) {
-        finish(comboEnd ? "single" : "out");
-        return;
-      }
-      hint("Shoved! " + (3 - shoves) + " more and you’re out.");
-      leap(0, 0.89, 0.52, () => {
-        act("land", 0.28);
-        cat.yaw = 0;
-      });
-      cool = 0.9;
-    }
     function swat(obj) {
-      if (!obj || obj.fall != null || motion || cool > 0 || phase !== "play" || paused || cuddle) return;
+      if (!obj || obj.fall != null || motion || cool > 0 || phase !== "play" || paused) return;
       selected = obj.side > 0 ? 1 : 0;
       clearInput();
       cool = 1.48;
@@ -934,24 +992,23 @@ h1 {
       });
     }
     function crash(o) {
-      const p = people[o.side === 1 ? 1 : 0];
       noise += 2;
       shake = 0.23;
-      hint(noise >= 6 ? "Was that Nova coming down the hall?" : "Clatter! Both humans heard that.", 1.6);
+      hint(noise >= 6 ? "Was that Nova coming down the hall?" : "Clatter! Brian stirred.", 1.6);
       if (o.id % 2) {
         cue("board", 0.68);
         cue("pawWood", 0.72);
       } else cue("clatter");
-      say(p, ["Was that my mug?", "Your turn.", "What fell?", "Please. Not the books."][o.id]);
-      stir(p, 15, "swat");
-      if (phase === "play") stir(people[1 - p.id], 7, "swat");
+      // The other nightstand is risky, but the crash still carries across the bed.
+      if (o.side < 0) disturb();
+      stir(o.side < 0 ? 12 : 15, "swat");
     }
-    function beat(p) {
-      return (elapsed * 0.64 + p.beat) % 1;
+    function beat() {
+      return (elapsed * 0.64 + brian.beat) % 1;
     }
     function jump(p) {
-      const perfect = beat(p) > 0.68 && beat(p) < 0.91;
-      const bad = p.cover > 0.38 || abs(p.roll) > 0.48;
+      const perfect = beat() > 0.68 && beat() < 0.91;
+      const covered = brian.cover > 0.38;
       cool = 1.56;
       clearInput();
       cue("pounce");
@@ -961,45 +1018,26 @@ h1 {
         act("land", 0.29);
         shake = 0.13;
         cue("pawWood", 0.64);
-        if (bad || (!perfect && Math.random() < 0.35)) return shove(p);
-        say(p, perfect ? "Oof! Right on my ribs!" : "Mmmmph.");
+        if (!p.brian) {
+          disturb();
+          hint("Eylem’s starting to stir. Move right!");
+          return;
+        }
+        if (covered) return ignore();
         hint(perfect ? "Perfect landing!" : "Wait for the mint paw for a bigger bounce.");
-        stir(p, perfect ? 18 : 6, "jump");
+        stir(perfect ? 18 : 6, "jump");
       });
     }
-    function wiggle() {
-      if (!cuddle) return;
-      wiggles++;
-      cat.yaw += wiggles % 2 ? 0.32 : -0.32;
-      cue("pawGrass", 1 + wiggles * 0.09);
-      shake = 0.04;
-      if (wiggles >= 6) {
-        const p = cuddle;
-        cuddle = null;
-        cat.yaw = Math.PI;
-        act("startle", 0.45);
-        cool = 0.7;
-        leap(0, 0.45, 0.38, () => {
-          cat.yaw = 0;
-        });
-        hint("Free! Better try a different tactic.");
-        p.wake = max(0, p.wake - 6);
-      }
-    }
     function begin(id, ptr) {
-      if (phase !== "play" || paused) return;
-      if (cuddle) {
-        wiggle();
-        return;
-      }
-      if (motion || held || cool > 0) return;
+      if (phase !== "play" || paused || motion || held || cool > 0) return;
       const p = people[selected];
       if (id === "swat")
         return swat(
-          objects.find((o) => o.fall == null && o.side > 0 === !!selected) ||
+          objects.find((o) => o.fall == null && o.side > 0 === p.brian) ||
             objects.find((o) => o.fall == null),
         );
       if (id === "jump") return jump(p);
+
       held = id;
       pointer = ptr;
       charge = 0;
@@ -1031,21 +1069,27 @@ h1 {
         cool = 0.77;
         if (power > 0.91) noise++;
         hint(sweet ? "That’s the note!" : "Release in the mint zone for a stronger meow.", 1.7);
-        if (sweet) say(p, "Is he singing again?");
-        stir(p, n, "meow");
-        if (phase === "play") stir(people[1 - p.id], n * 0.45, "meow");
+        if (sweet && p.brian && brian.repeats < 2) mumble("Mmm…");
+        stir(n * (p.brian ? 1 : 0.45), "meow");
+        if (!p.brian) disturb();
       } else {
         cool = 0.36;
         act("idle", 0.4);
-        hint("Cuddle avoided. Try a paw on the duvet.", 1.5);
+        if (p.brian) hint("Try another sound before he drifts off.", 1.5);
       }
     }
 
     function choose(x, z) {
-      if (held || cuddle || motion) return;
-      selected = x > 0 ? 1 : 0;
+      if (motion) return;
+      if (held) clearInput();
+      selected = x > 0 ? brian.id : eylem.id;
       goal = [clamp(x, -0.827, 0.827), clamp(z, -0.44, 0.937)];
-      hint(people[selected].name + " · Hold Purr, or pounce on the mint beat.", 2.4);
+      hint(
+        selected === brian.id
+          ? "Hold Purr near Brian or pounce on mint."
+          : "Eylem is asleep. Watch for a roll!",
+        2.4,
+      );
     }
     const actionKey = { " ": "meow", k: "swat", f: "jump", r: "purr" };
     listen(window, "keydown", (e) => {
@@ -1073,7 +1117,11 @@ h1 {
       if (phase !== "play" || paused) return;
       if (actionKey[k]) begin(actionKey[k], k);
       else if (k === "1" || k === "2") choose(people[+k - 1].x, -0.17);
-      else keys.add(k);
+      else {
+        if (held && ["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"].includes(k))
+          clearInput();
+        keys.add(k);
+      }
     });
     listen(window, "keyup", (e) => {
       const k = e.key.toLowerCase();
@@ -1109,21 +1157,20 @@ h1 {
         offer();
         return;
       }
-      if (phase !== "play" || held || motion || swipe) return;
-      if (cuddle) return wiggle();
+      if (phase !== "play" || motion || swipe) return;
       let { clientX: x, clientY: y } = e;
       const radius = clamp(scale * 0.133, 22, 51);
       const obj = objects
         .filter((o) => o.fall == null)
         .sort((a, b) => abs(project([a.x, 0.89, a.z])[0] - x) - abs(project([b.x, 0.89, b.z])[0] - x))
         .find((o) => near(x, y, [o.x, 0.91, o.z], radius));
-      if (obj) {
+      if (obj && !held && !(warning() && inReach() && obj.side > 0)) {
         swipe = { obj, x, y, id: e.pointerId };
         $("scene").setPointerCapture(e.pointerId);
         return;
       }
       for (const p of people) {
-        if (near(x, y, [p.x, 0.91, 0.175], radius)) {
+        if (p.brian && !held && !(warning() && inReach()) && near(x, y, [p.x, 0.91, 0.175], radius)) {
           if (cool <= 0) jump(p);
           return;
         }
@@ -1159,7 +1206,7 @@ h1 {
         }
         return;
       }
-      if (cuddle || held === "meow") return;
+      if (held === "meow") return;
       const key = (a, b) => +(keys.has(a) || keys.has(b));
       let dx = key("d", "arrowright") - key("a", "arrowleft"),
         dz = key("s", "arrowdown") - key("w", "arrowup");
@@ -1186,21 +1233,22 @@ h1 {
       cat.x = x;
       cat.z = z;
       cat.yaw = Math.atan2(dx, dz);
-      if (!held && abs(x) > 0.12) selected = x > 0 ? 1 : 0;
+      if (!held && !goal && abs(x) > 0.12) selected = x > 0 ? 1 : 0;
       for (const p of people) {
         if (abs(x - p.x) < 0.31 && z < 0.36 && z > -0.34 && elapsed - p.step > 1.55 && cat.speed > 0.1) {
           p.step = elapsed;
           cue("pawWood", 0.79);
-          pop("Pat pat", p, "#ade7ff");
-          stir(p, 2, "step");
+          if (p.brian) {
+            pop("Pat pat", p, "#ade7ff");
+            stir(2, "step");
+          } else disturb();
         }
       }
     }
     function update(dt) {
       elapsed = min(90, elapsed + dt);
       minutes = Math.floor((elapsed * 2) / 3);
-      if ((comboEnd && elapsed >= comboEnd) || elapsed >= 90)
-        return finish(comboEnd ? (noise >= 6 ? "nova" : "single") : "late");
+      if (elapsed >= 90) return finish("late");
       cool = max(0, cool - dt);
       shake = max(0, shake - dt);
       for (const o of objects)
@@ -1210,49 +1258,20 @@ h1 {
           if (prev < 0.49 && o.fall >= 0.49) crash(o);
           if (phase !== "play") return;
         }
-      for (const p of people) {
-        if (p.wake >= 100) continue;
-        if (elapsed - p.last > 2.7) p.wake = max(0, p.wake - dt * 1.1);
-        if (elapsed >= p.turnAt && cuddle !== p) {
-          p.turnAt = elapsed + rand(5.8, 10);
-          const u = Math.random();
-          p.react = elapsed + rand(1.9, 3.3);
-          p.defense = u < 0.32 ? "blanket" : u < 0.68 ? "roll" : "talk";
-          p.side = Math.random() < 0.5 ? -1 : 1;
-          if (p.defense === "talk")
-            say(
-              p,
-              [
-                "Five more minutes…",
-                "You fed him, right?",
-                "Is that your alarm?",
-                "Epsilon. Please.",
-                "Shhh…",
-                "I’m asleep.",
-              ][Math.floor(Math.random() * 6)],
-            );
-          if (
-            p.defense === "roll" &&
-            abs(cat.x - p.x) < 0.26 &&
-            cat.z < 0.12 &&
-            !motion &&
-            !cuddle &&
-            held !== "purr"
-          ) {
-            say(p, "Mmm…");
-            clearInput();
-            leap(0.08 * -p.side, 0.58, 0.46, () => {
-              cat.yaw = 0;
-              act("land", 0.22);
-            });
-            hint("Rolled off! Try the other side.");
-          }
-        }
-        const active = elapsed < p.react;
-        p.cover += ((active && p.defense === "blanket" ? 1 : 0) - p.cover) * min(1, dt * 6);
-        p.roll += ((active && p.defense === "roll" ? p.side : 0) - p.roll) * min(1, dt * 6);
+      if (elapsed - brian.last > 2.7) brian.wake = max(0, brian.wake - dt * 1.1);
+      if (elapsed >= brian.turnAt) {
+        brian.turnAt = elapsed + rand(7, 12);
+        brian.react = elapsed + rand(1.9, 3.3);
+        brian.defense = Math.random() < 0.48 ? "blanket" : "turn";
+        if (brian.defense === "turn") cue("snore");
       }
+      const active = elapsed < brian.react;
+      brian.cover += ((active && brian.defense === "blanket" ? 1 : 0) - brian.cover) * min(1, dt * 6);
+      brian.roll += ((active && brian.defense === "turn" ? 0.52 : 0) - brian.roll) * min(1, dt * 4);
       move(dt);
+      if (phase !== "play") return;
+      if (inReach() && !motion) disturb();
+      turnOver(dt);
       if (phase !== "play") return;
       if (held === "meow") {
         charge = clamp(charge + dt * 0.8);
@@ -1268,78 +1287,79 @@ h1 {
           }
           cat.yaw = PI;
           cat.speed = 0;
+          if (!p.brian) return;
           charge += (dt * (1 + abs(p.roll) * 0.45)) / purrLimit;
-          stir(p, dt * (p.cover > 0.42 ? 1.7 : 5.8), "purr");
-          if (phase !== "play") return;
-          if (comboEnd && p.wake >= 100) {
+          if (p.cover < 0.42) stir(dt * 5.8, "purr");
+          if (phase === "play" && charge >= 1) {
             clearInput();
             goal = null;
-          } else if (charge >= 1) {
-            clearInput();
-            goal = null;
-            cuddle = p;
-            cozy = 0;
-            wiggles = 0;
-            cue("caught");
-            say(p, "My little hot water bottle…");
-            act("squeeze", 4);
+            act("idle", 0.45);
+            cool = 0.65;
+            ignore();
           }
         }
       }
-      if (cuddle) {
-        cozy += dt;
-        if (cozy > 3.7) return finish(comboEnd ? "single" : "sleep");
-      }
     }
+
     function ui() {
-      const target = people[selected];
-      for (const p of people) {
-        $("bar" + p.id).style.width = p.wake + "%";
-        $("num" + p.id).textContent = p.wake === 100 ? "Awake" : Math.floor(p.wake) + "%";
-        $("bar" + p.id).closest(".sleeper").style.borderColor = selected === p.id ? "#ffdc87" : "#ffffff36";
-      }
+      const alert = warning(),
+        risk = alert && (inReach() || (goal && goal[0] < 0.04 && goal[1] < 0.58));
+      $("bar1").style.width = brian.wake + "%";
+      $("num1").textContent = Math.floor(brian.wake) + "%";
+      $("rest").textContent = alert ? "Stirring" : rollAge < 1.3 ? "Rolling" : "Asleep";
+      $("leftSide").classList.toggle("warning", alert || rollAge < 1.3);
+      $("leftSide").style.borderColor =
+        alert || rollAge < 1.3 ? "#ffac95" : selected === eylem.id ? "#ffdc87" : "";
+      $("rightSide").style.borderColor = selected === brian.id ? "#ffdc87" : "";
+      // Show Eylem’s breathing, never a second wake meter.
+      const pulse = alert ? 4 : 1;
+      let wave = "";
+      for (let x = 1; x < 144; x += 2)
+        wave +=
+          (x === 1 ? "M" : "L") +
+          x +
+          " " +
+          (6 + (alert ? 4.7 : 3.3) * sin(x * 0.105 * pulse - t * 2.4 * pulse)).toFixed(1);
+      $("breath").setAttribute("d", wave);
       $("hour").textContent = clock();
-      $("strikes").textContent = comboEnd
-        ? "Double · " + Math.ceil(comboEnd - elapsed) + "s"
-        : shoves + " / 3 shoves";
       const left = objects.filter((o) => o.fall == null).length;
       $("swat").querySelector("small").textContent = left + " left · K";
-      $("swat").disabled = !left && !cuddle;
-      $("meow").querySelector("b").textContent = cuddle ? "Wriggle" : "Meow";
-      $("meow").querySelector("small").textContent = cuddle ? "Tap · Space" : "Hold · Space";
+      $("swat").disabled = !left;
       for (const [id] of buttons)
-        $(id).classList.toggle("waiting", !cuddle && (!!motion || cool > 0 || (!!held && held !== id)));
-      const pulse = beat(target);
-      $("jump").classList.toggle("on", pulse > 0.68 && pulse < 0.91 && !cuddle);
+        $(id).classList.toggle("waiting", !!motion || cool > 0 || (!!held && held !== id));
+      $("jump").classList.toggle(
+        "on",
+        selected === brian.id && beat() > 0.68 && beat() < 0.91 && brian.cover < 0.38,
+      );
       let msg =
         t < tipUntil
           ? tip
           : [
-              "Tap a face to pick a side. Walk across the duvet.",
+              "Brian’s on the right. Tap his pillow to move closer.",
               "Swipe a bedside object to make a racket.",
-              "Pounce when the ring turns mint.",
-              "Three shoves and you’re out. Watch for rolling!",
-              "Hold Purr to get close. Let go before the cuddle.",
+              "Pounce on Brian when the paw turns mint.",
+              "If Eylem stirs, tap the red throw or move right.",
+              "Hold Purr near Brian. Let go before he tunes you out.",
             ][Math.floor(elapsed / 5) % 5];
-      if (t >= tipUntil && target.cover > 0.38) msg = target.name + " pulled up the covers. Switch sides!";
-      if (t >= tipUntil && abs(target.roll) > 0.48) msg = "Watch the roll! Avoid the red paw.";
-      if (comboEnd) msg = "One human up! Wake the other for two breakfasts.";
+      if (t >= tipUntil && brian.cover > 0.38) msg = "Brian’s under the covers. Wait for the paw.";
       if (held === "meow") msg = "Release on mint for a magnificent meow!";
-      if (purring)
-        msg = charge > 0.71 ? "Let go now! Cuddle incoming…" : "Purring… release before the bar fills.";
-      if (cuddle)
-        msg = "Cuddle trap! Tap Wriggle " + (6 - wiggles) + (wiggles === 5 ? " more time!" : " more times!");
+      if (purring && selected === brian.id)
+        msg = charge > 0.71 ? "Release now or he’ll tune you out!" : "Purring… release before the bar fills.";
+      if (risk) msg = "Eylem’s turning! Tap the right side now!";
+      $("hint").classList.toggle("warning", risk);
       if (msg !== lastHint) {
         $("hint").textContent = msg;
         lastHint = msg;
       }
-      show("meter", !!cuddle || held === "meow" || purring);
-      const meter = cuddle ? cozy / 3.7 : charge;
-      $("zone").style.cssText =
-        held === "meow"
-          ? ""
-          : "left:0;width:" + meter * 100 + "%;background:" + (meter > 0.7 || cuddle ? "#ff9188" : "#77eace");
-      $("power").style.left = clamp(meter * 100, 0, 98) + "%";
+      const measuring = held === "meow" || (purring && selected === brian.id);
+      show("meter", measuring);
+      if (measuring) {
+        $("zone").style.cssText =
+          held === "meow"
+            ? ""
+            : "left:0;width:" + charge * 100 + "%;background:" + (charge > 0.7 ? "#ff9188" : "#77eace");
+        $("power").style.left = clamp(charge * 100, 0, 98) + "%";
+      }
     }
 
     let scale = 1,
@@ -1379,23 +1399,53 @@ h1 {
         ctx.arc(x, y, 0.5 + (i % 3) * 0.48, 0, 2 * PI);
         ctx.fill();
       }
-      if (won || outcome === "out") return;
+      if (won && phase === "end") return;
       for (const p of people) {
         const [x, y] = project(p.head);
-        if (!p.up && phase !== "end" && speech?.p !== p && p.wake < 75) {
+        if (p.up < 0.1 && speech?.p !== p && p.wake < 75) {
           const u = (t * 0.42 + p.id * 0.5) % 1;
           ctx.globalAlpha = sin(PI * u) * 0.89;
           text("z", x + (p.id ? 1 : -1) * (scale * 0.145 + u * 13), y - 12 - u * 29, 13 + u * 10, "#d7deff");
           ctx.globalAlpha = 1;
         }
       }
+      if (phase === "wake") return drawSpeech(w);
       if (phase !== "play") return;
-      for (const p of people) {
-        if (p.wake >= 100 || cuddle) continue;
+      if (warning()) {
+        // Warn on the duvet itself so the safe side is clear on a small screen.
+        const [x, y] = project([eylem.x, 0.91, 0.175]);
+        const size = clamp(scale * 0.13, 17, 32);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(size / 24, size / 24);
+        ctx.globalAlpha = 0.8 + 0.2 * sin(t * 15);
+        ctx.fillStyle = "#59243f";
+        ctx.strokeStyle = "#ffb095";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 21, 0, PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        text("!", 0, 8, 23, "#ffd6af");
+        if (inReach()) {
+          ctx.translate(2 * sin(t * 10), 0);
+          for (const x of [30, 39]) {
+            ctx.beginPath();
+            ctx.moveTo(x, -7);
+            ctx.lineTo(x + 6, 0);
+            ctx.lineTo(x, 7);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+      {
+        const p = brian;
+
         const [x, y] = project([p.x, 0.91, 0.175]),
           r = clamp(scale * 0.105, 18, 32),
-          v = beat(p);
-        const danger = p.cover > 0.38 || abs(p.roll) > 0.48;
+          v = beat();
+        const danger = p.cover > 0.38;
         const good = v > 0.68 && v < 0.91;
         const color = danger ? "#ff8888" : good ? "#80ffcf" : "#ffe099";
         ctx.save();
@@ -1464,6 +1514,9 @@ h1 {
         text(a.text, x + (a.at[0] > 0 ? 1 : -1) * 29, y - 13 - u * 51, 19, a.color);
         ctx.globalAlpha = 1;
       }
+      drawSpeech(w);
+    }
+    function drawSpeech(w) {
       if (speech && t < speech.end) {
         const [x, y] = project(speech.p.head);
         ctx.font = "800 " + (w < 600 ? 13 : 15) + "px Round,system-ui";
@@ -1489,39 +1542,61 @@ h1 {
       t += dt;
       sceneTime += dt;
       if (phase === "intro") {
-        const u = smooth(sceneTime / 1.12),
-          hr = Math.floor(21 + u * 6) % 24;
-        $("veil").textContent =
-          (hr % 12 || 12) +
-          ":" +
-          String(Math.floor((u * 360) % 60)).padStart(2, "0") +
-          (hr >= 12 ? " PM" : " AM");
-        $("veil").style.opacity = 1 - smooth((sceneTime - 1.08) * 2.8);
-        if (sceneTime >= 1.12 && sceneTime - dt < 1.12) cue("noticed");
-        if (sceneTime >= 2.33) offer();
+        // The visible house pose stays asleep for the whole time lapse. Fade between
+        // two sleeping poses only once the clock has actually reached three.
+        const u = smooth((sceneTime - 0.18) / 2.05);
+        const minute = 21 * 60 + Math.floor(360 * u);
+        const hour = Math.floor(minute / 60) % 24;
+        $("nightTime").textContent =
+          (hour % 12 || 12) + ":" + String(minute % 60).padStart(2, "0") + (hour >= 12 ? " PM" : " AM");
+        const dip = smooth((sceneTime - 2.26) / 0.26);
+        $("veil").style.opacity =
+          sceneTime < 2.52 ? mix(0.06 + u * 0.42, 1, dip) : 1 - smooth((sceneTime - 2.52) / 0.36);
+        $("lapse").style.opacity = smooth(sceneTime / 0.18) * (1 - smooth((sceneTime - 2.65) / 0.33));
+        if (drawNap && sceneTime < 2.52) {
+          drawNap(dt, sceneTime);
+          return;
+        }
+        if (sceneTime >= wakeTime && sceneTime - dt < wakeTime) cue("noticed");
+        if (sceneTime >= wakeTime + 1.25) offer();
       }
       if (phase === "play") update(dt);
-      if (t >= snoreAt && phase !== "end") {
+      else if (phase === "wake") {
+        turnOver(dt);
+        brian.roll *= Math.exp(-dt * 7);
+        if (sceneTime >= 1.68) finish(noise >= 6 ? "nova" : "single");
+      } else if (phase === "fall") {
+        turnOver(dt);
+        if (sceneTime >= 0.82 && sceneTime - dt < 0.82) {
+          cue("pawWood", 0.82);
+          act("land", 0.34);
+        }
+        if (sceneTime >= 1.24) finish("fall");
+      }
+      if (phase === "end" && !won) {
+        turnOver(dt);
+        brian.cover *= Math.exp(-dt * 4);
+        brian.roll *= Math.exp(-dt * 4);
+      }
+      if (t >= snoreAt && (phase === "offer" || phase === "play")) {
         snoreAt = t + rand(4.9, 7.7);
-        if (!held && !motion && people.some((p) => p.wake < 50)) cue("snore", rand(0.87, 1.14));
+        if (!held && !motion) cue("snore", rand(0.87, 1.14));
       }
       if (phase === "play") ui();
-      if (phase === "end" && (won || outcome === "out")) {
+      if (phase === "end" && won) {
         show("veil", sceneTime < 0.58);
-        $("veil").textContent = "";
         $("veil").style.opacity = 1 - smooth(sceneTime / 0.58);
       }
-      for (const p of people) {
-        p.up = mix(p.up, +(p.wake >= 100), min(1, dt * 4));
-        p.jolt = max(0, p.jolt - dt * 2.45);
-      }
+      brian.up = mix(brian.up, +won, min(1, dt * 4));
+      brian.jolt = max(0, brian.jolt - dt * 2.45);
       while (pops.length && t - pops[0].time > 1) pops.shift();
       if (speech && speech.end < t) speech = null;
+
       const w = innerWidth,
         h = innerHeight;
       const narrow = w < 0.95 * h,
         side = h <= 525 && !narrow;
-      const focus = phase === "intro" ? 1 - smooth((sceneTime - 1.52) / 0.8) : 0;
+      const focus = phase === "intro" ? 1 - smooth((sceneTime - wakeTime - 0.39) / 0.84) : 0;
       camera = mix(camera, phase === "play" ? 1 : 0, min(1, dt * 4));
       pitch = mix(mix(0.59, 0.84, camera), 0.32, focus);
       const span = mix(
@@ -1532,7 +1607,7 @@ h1 {
       scale = h / mix(span, 1.22, focus);
       camY = mix(narrow ? 0.79 : 0.765, 0.99, focus);
       camZ = mix(-0.073 + 0.12 * camera, 0.61, focus);
-      if (won || outcome === "out") {
+      if (won && phase === "end") {
         const zoom = smooth(sceneTime / 1.6);
         scale = h / max((2.26 * h) / w, 2.02 - 0.26 * zoom);
         pitch = 0.36;
@@ -1545,9 +1620,27 @@ h1 {
           : cat.z > -0.6 && abs(cat.x) < 0.88
             ? 0.713 + 0.19 * clamp(1 - abs(abs(cat.x) - 0.46) * 2.8) * clamp((0.62 - cat.z) * 1.7)
             : 0.725;
-      cat.y = won || outcome === "out" ? 0.035 : mix(cat.y, target, min(1, dt * 16));
+      let pan = 0;
+      if (fall) {
+        // The rolling duvet carries him to the edge. His back paws leave the
+        // mattress before the short downward leap onto the bedroom rug.
+        const age = phase === "end" ? 1.24 : sceneTime;
+        const slide = smooth(age / 0.31);
+        flight = clamp((age - 0.31) / 0.51);
+        cat.x = mix(fall.x, -1.015, slide) - 0.43 * flight;
+        cat.z = mix(fall.z, 0.29, slide) + 0.3 * flight;
+        cat.y = mix(fall.y, 0.819, slide) + 0.43 * flight - 1.22 * flight * flight;
+        cat.yaw = mix(mix(fall.yaw, -0.79, slide), 0.38, smooth((age - 0.67) / 0.47));
+        const follow = smooth(age / 1.16);
+        pan = -0.94 * follow;
+        pitch = mix(pitch, 0.56, follow);
+        scale = mix(scale, h / max(2.87, (2.72 * h) / w), follow);
+        camY = mix(camY, 0.82, follow);
+        camZ = mix(camZ, 0.09, follow);
+      } else cat.y = won && phase === "end" ? 0.035 : mix(cat.y, target, min(1, dt * 16));
+
       render(
-        { x: shake * 0.095 * sin(t * 162), y: camY, z: camZ, angle: 0, pitch, span: h / scale },
+        { x: pan + shake * 0.095 * sin(t * 162), y: camY, z: camZ, angle: 0, pitch, span: h / scale },
         {
           t,
           warm: 0,
@@ -1767,33 +1860,57 @@ h1 {
       const breath = Math.sin(t * 1.97 + p.id * 2.6),
         up = p.up,
         side = p.id ? 1 : -1;
+      const turn = abs(p.roll);
       const twitch = p.jolt * Math.sin(p.jolt * 5),
-        x = p.x,
-        z = -0.858 + up * 0.17,
-        y = 0.966 + breath * 0.008 + up * 0.274 + twitch * 0.054;
+        x = p.x + p.roll * 0.104,
+        z = -0.858 + up * 0.228,
+        y = 0.966 + breath * 0.008 + up * 0.3 + twitch * 0.054 + turn * 0.032;
+
       const skin = 0xffb48c,
         hair = 0x392238,
         ink = 0x231c33,
         cloth = p.brian ? 0x387577 : 0xbb7095;
-      const h = x + p.roll * 0.135;
+      const h = x + p.roll * 0.084;
       p.head = [h, y, z];
       // Under the quilt the knees shift, shoulders turn and the chest rises.
       e(x, 0.699, 0.198, 0.367, 0.112, 0.524, 0xf1d5c9, 0, 0.04 * side);
       d(h, y - 0.05, z + 0.056, x, 0.82 + up * 0.12, -0.565, 0.094, skin, 0.104);
-      e(x, 0.816 + up * 0.092, -0.55, 0.303, 0.14 + up * 0.162, 0.29, cloth, up * 0.42);
+      e(
+        x,
+        0.816 + up * 0.092 + turn * 0.06,
+        -0.55,
+        0.303,
+        0.14 + up * 0.162,
+        0.29,
+        cloth,
+        up * 0.42,
+        0,
+        -p.roll * 0.97,
+      );
       e(x, 0.885 + up * 0.125, -0.66, 0.136, 0.069, 0.091, skin);
       e(
         x + 0.039 * p.roll,
         0.685 + breath * 0.012 + up * 0.028,
         -0.04 - p.cover * 0.25,
         0.432,
-        0.169 + up * 0.05,
+        0.169 + up * 0.05 + turn * 0.105,
         0.665,
         0xffecdb,
         0.068,
         -p.roll * 0.066,
       );
-      for (const i of [-1, 1]) e(x + i * 0.144, 0.7, 0.4, 0.219, 0.061, 0.338, 0xecd7cd, -0.025, i * 0.05);
+      for (const i of [-1, 1])
+        e(
+          x + i * 0.144 * (1 - turn * 0.55),
+          0.7 + turn * 0.049,
+          0.4,
+          0.219,
+          0.061 + turn * 0.077,
+          0.338,
+          0xecd7cd,
+          -0.025,
+          i * 0.05,
+        );
       const tilt = -0.95 + up * 0.79,
         C = Math.cos(tilt),
         S = Math.sin(tilt),
@@ -1818,7 +1935,7 @@ h1 {
         oval(0.135 * k, 0.058, 0.026, 0.022, 0.069, 0.049, hair);
         oval(0.083 * k, -0.041, 0.108, 0.033, 0.016, 0.012, 0xf08b74);
         line([0.036 * k, 0.054, 0.13], [0.088 * k, 0.064, 0.104], 0.007, hair);
-        if (up > 0.15 || p.jolt > 0.68 || (p.wake > 70 && breath > 0.44)) {
+        if (p.brian && phase !== "end" && (up > 0.15 || (p.wake > 70 && breath > 0.44))) {
           oval(0.061 * k, 0.017, 0.13, 0.016, 0.023, 0.009, ink);
           oval(0.061 * k, 0.025, 0.14, 0.005, 0.006, 0.003, 0xffffff);
         } else {
@@ -1832,7 +1949,7 @@ h1 {
       const cover = p.cover;
       e(
         x,
-        0.827 + 0.013 * breath + 0.269 * cover,
+        0.827 + 0.013 * breath + 0.269 * cover + turn * 0.075,
         -0.404 - 0.446 * cover,
         0.41,
         0.083 + 0.079 * cover,
@@ -1844,7 +1961,7 @@ h1 {
       );
       e(
         x,
-        0.854 + 0.013 * breath + 0.269 * cover,
+        0.854 + 0.013 * breath + 0.269 * cover + turn * 0.075,
         -0.343 - 0.446 * cover,
         0.41,
         0.058 + 0.046 * cover,
@@ -1852,14 +1969,26 @@ h1 {
         0xfff2df,
       );
       for (const k of [-1, 1]) {
-        const grab = cuddle === p ? (outcome === "sleep" ? 0.63 : 1) : 0;
-        const shoulder = [x + k * 0.207, 0.797 + up * 0.12, -0.539],
-          elbow = [x + k * 0.35, 0.848 + grab * 0.1 + up * 0.08, -0.317];
+        // Rotate both arms with the shoulders. Her top arm folds over the
+        // blanket and the lower one stays tucked in against the mattress.
+        const across = k * Math.sign(p.roll) < 0;
+        const reach = across ? turn : 0;
+        const shoulder = [
+            x + k * 0.207 * (1 - 0.46 * turn),
+            0.797 + up * 0.15 + reach * 0.205,
+            -0.539 + up * 0.06,
+          ],
+          elbow = [
+            x + k * (0.35 - 0.12 * turn) + p.roll * 0.124,
+            0.848 + up * 0.08 + reach * 0.188,
+            -0.317 + up * 0.043,
+          ];
         const hand = [
-          x + k * (0.22 - 0.134 * grab),
-          0.91 + 0.245 * grab + 0.198 * cover + 0.09 * up + 0.04 * twitch,
-          -0.269 - 0.22 * grab - 0.5 * cover,
+          x + k * (0.22 - 0.075 * turn) + p.roll * 0.247,
+          0.91 + 0.198 * cover + 0.09 * up + 0.04 * twitch + reach * 0.158,
+          -0.269 - 0.5 * cover - 0.101 * reach,
         ];
+
         d(...shoulder, ...elbow, 0.064, cloth, 0.052);
         e(...elbow, 0.054, 0.054, 0.054, cloth);
         d(...elbow, ...hand, 0.052, skin, 0.035);
@@ -1867,28 +1996,27 @@ h1 {
       }
     }
     function paint(brush) {
-      if (won || outcome === "out") return aftermath(brush);
+      if (won && phase === "end") return aftermath(brush);
       bedroom(brush);
       const jump = motion && !motion.wait ? Math.sin((Math.PI * motion.age) / motion.time) : 0;
       const action =
         phase === "intro"
-          ? sceneTime < 1.1
+          ? sceneTime < wakeTime
             ? "sleep"
             : "startle"
           : phase === "offer"
             ? "sit"
-            : outcome === "sleep"
-              ? "sleep"
-              : cuddle
-                ? "squeeze"
-                : motion && !motion.wait
-                  ? "leap"
-                  : cat.speed
-                    ? "walk"
-                    : t < poseEnd
-                      ? pose
-                      : "idle";
-      const age = phase === "intro" && action === "startle" ? sceneTime - 1.1 : Math.max(0.01, t - poseStart);
+            : fall && flight > 0 && flight < 1
+              ? "leap"
+              : motion && !motion.wait
+                ? "leap"
+                : cat.speed
+                  ? "walk"
+                  : t < poseEnd
+                    ? pose
+                    : "idle";
+      const age =
+        phase === "intro" && action === "startle" ? sceneTime - wakeTime : Math.max(0.01, t - poseStart);
       const place = [cat.x, cat.y + 0.27 * jump, cat.z];
       drawCat(brush(place, cat.yaw, 1.13), {
         name: "Epsilon",
@@ -1897,74 +2025,60 @@ h1 {
         age: action === "sleep" ? 2 : age,
         stride: cat.stride,
         speed: cat.speed,
-        flight: motion ? motion.age / motion.time : 0,
-        rise: 0.24,
+        flight: fall ? flight : motion ? motion.age / motion.time : 0,
+        rise: fall ? -0.79 : 0.24,
       });
     }
-    // Cut from the bed to a cat-height view of breakfast (or the shut bedroom door).
+    // Cut to the bowls at cat height.
     function aftermath(brush) {
       const { box: b, ell: e, rod: d } = brush([0, 0, 0]);
       for (let j = -15; j <= 15; j++) b(0, -0.035, j * 0.226, 25, 0.069, 0.224, j % 2 ? 0xc48666 : 0xc99573);
       b(0, 1, -0.83, 25, 6, 0.1, 0x636398);
       b(0, 0.083, -0.735, 24, 0.169, 0.083, 0xffedcf);
-      b(0, 0.011, 0, 2.36, 0.023, 1.26, won ? 0x479390 : 0x9c576d);
+      b(0, 0.011, 0, 2.36, 0.023, 1.26, 0x479390);
       for (const i of [-1, 1]) {
         b(0, 0.026, 0.57 * i, 2.24, 0.009, 0.015, 0xeeb668);
         b(i * 1.12, 0.026, 0, 0.015, 0.009, 1.143, 0xeeb668);
         for (let j = -4; j <= 4; j++) b(i * 1.18, 0.025, j * 0.13, 0.095, 0.01, 0.035, 0xeecfa3);
       }
-      if (!won) {
-        b(0, 1.02, -0.689, 1.53, 2.04, 0.165, 0x392c4a);
-        b(0, 1.05, -0.588, 1.315, 1.97, 0.068, 0xffe1b9);
-        for (const k of [-1, 1]) {
-          b(k * 0.74, 1.018, -0.566, 0.146, 2.04, 0.12, 0xfff2de);
-          b(k * 0.3, 0.475, -0.534, 0.459, 0.639, 0.05, 0xc6a586);
-          b(k * 0.3, 0.475, -0.517, 0.422, 0.604, 0.046, 0xf4d3ab);
-        }
-        e(0.533, 0.935, -0.477, 0.059, 0.059, 0.069, 0xdd954c);
-      } else {
-        // Slippers and pajama cuffs. A second sleepy pair for double breakfast.
-        for (const p of people)
-          if (p.wake >= 100) {
-            for (const k of [-1, 1]) {
-              const x = (p.id ? 1 : -1) * 0.93 + k * 0.139;
-              d(x, 0.118, -0.36, x, 1.45, -0.41, 0.094, p.brian ? 0x62909f : 0xe7a2bb, 0.134);
-              d(x, 0.162, -0.36, x, 0.207, -0.36, 0.099, 0xffe7bd);
-              e(x, 0.08, -0.254, 0.124, 0.069, 0.189, p.brian ? 0x323453 : 0xb6659a);
-              e(x, 0.103, -0.189, 0.127, 0.078, 0.124, p.brian ? 0x52798b : 0xeb92b2);
-            }
-          }
-        const bowls = outcome === "single" ? 1 : 2;
-        for (let i = 0; i < bowls; i++) {
-          const g = brush([cat.x + i * 0.61, 0.035, 0.328]);
-          g.ell(0.014, -0.004, 0.015, 0.246, 0.012, 0.207, 0x275163);
-          g.rod(0, 0, 0, 0, 0.093, 0, 0.184, i ? 0xe69078 : 0x56b8b4, 0.159);
-          g.ell(0, 0.094, 0, 0.162, 0.018, 0.162, 0xffe1bd);
-          g.ell(0, 0.104, 0, 0.14, 0.014, 0.14, 0x754336);
-          for (let j = 0; j < 34; j++) {
-            const fall = clamp((sceneTime - 0.37 - 0.019 * j) / 0.39);
-            if (sceneTime < 0.37 + 0.019 * j) continue;
-            g.ell(
-              sin(j * 2.4) * 0.022 * Math.sqrt(j),
-              0.129 + 0.009 * sin(j) + 1.34 * (1 - fall * fall),
-              cos(j * 2.4) * 0.022 * Math.sqrt(j),
-              0.022,
-              0.017,
-              0.02,
-              j % 2 ? 0xb96735 : 0x9c4e2a,
-            );
-          }
-        }
-        if (outcome === "nova")
-          drawCat(brush([0.305, 0.035, -0.135], -0.12, 1.21), {
-            name: "Nova",
-            t,
-            action: "eat",
-            age: sceneTime,
-          });
+      // Only Brian's blue pajamas and slippers appear at the bowls.
+      for (const k of [-1, 1]) {
+        const x = 0.84 + k * 0.139;
+        d(x, 0.118, -0.36, x, 1.45, -0.41, 0.094, 0x62909f, 0.134);
+        d(x, 0.162, -0.36, x, 0.207, -0.36, 0.099, 0xffe7bd);
+        e(x, 0.08, -0.254, 0.124, 0.069, 0.189, 0x323453);
+        e(x, 0.103, -0.189, 0.127, 0.078, 0.124, 0x52798b);
       }
-      const eating = won && sceneTime > 1.1 && sceneTime % 4 > 1.0;
-      drawCat(brush([cat.x, 0.035, cat.z], !won ? -0.28 : outcome === "double" ? 0.22 : 0.08, 1.27), {
+      const bowls = outcome === "single" ? 1 : 2;
+      for (let i = 0; i < bowls; i++) {
+        const g = brush([cat.x + i * 0.61, 0.035, 0.328]);
+        g.ell(0.014, -0.004, 0.015, 0.246, 0.012, 0.207, 0x275163);
+        g.rod(0, 0, 0, 0, 0.093, 0, 0.184, i ? 0xe69078 : 0x56b8b4, 0.159);
+        g.ell(0, 0.094, 0, 0.162, 0.018, 0.162, 0xffe1bd);
+        g.ell(0, 0.104, 0, 0.14, 0.014, 0.14, 0x754336);
+        for (let j = 0; j < 34; j++) {
+          const fall = clamp((sceneTime - 0.37 - 0.019 * j) / 0.39);
+          if (sceneTime < 0.37 + 0.019 * j) continue;
+          g.ell(
+            sin(j * 2.4) * 0.022 * Math.sqrt(j),
+            0.129 + 0.009 * sin(j) + 1.34 * (1 - fall * fall),
+            cos(j * 2.4) * 0.022 * Math.sqrt(j),
+            0.022,
+            0.017,
+            0.02,
+            j % 2 ? 0xb96735 : 0x9c4e2a,
+          );
+        }
+      }
+      if (outcome === "nova")
+        drawCat(brush([0.305, 0.035, -0.135], -0.12, 1.21), {
+          name: "Nova",
+          t,
+          action: "eat",
+          age: sceneTime,
+        });
+      const eating = sceneTime > 1.1 && sceneTime % 4 > 1.0;
+      drawCat(brush([cat.x, 0.035, cat.z], 0.08, 1.27), {
         name: "Epsilon",
         t,
         action: eating ? "eat" : "sit",

@@ -11464,10 +11464,15 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     else if (a.id === "grayChair") chairVisit(m, c, dt);
     else if (a.id === "water") drinkVisit(m, c, dt);
     else poseChore(m, c, dt);
-    if (m.time < m.duration) return false;
-    pose(c, "idle");
-    c.spot = null;
-    if (c === p) {
+    // Finish the wish on the duvet. Leave the rest of the nap and the hop down
+    // in the house timeline so they resume only after the dream ends.
+    const dreaming = c === p && c.name === "Epsilon" && a.id === "duvet" && !m.dreamed && m.time >= a.leg + 2.05;
+    if (!dreaming) {
+      if (m.time < m.duration) return false;
+      pose(c, "idle");
+      c.spot = null;
+    }
+    if (c === p && !m.dreamed) {
       s.energy = Math.min(100, s.energy + (a.anim === "sleep" ? 65 : 15));
       if (!s.done[a.id]) {
         s.done[a.id] = 1;
@@ -11483,7 +11488,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
         if (c.name === "Nova") signal("sofa");
         else { home.mouseFound = true; say("Was that a mouse? Not worth getting up for.", "", 3); }
       }
-      if (a.id === "duvet" && c.name === "Epsilon") signal("breakfast");
+      if (dreaming) {
+        m.dreamed = true;
+        signal("breakfast");
+        return false;
+      }
       if (a.id === "kibble") signal("officeBowl");
     }
     return true;
@@ -13955,7 +13964,12 @@ async function playArcade(id) {
   const token = {};
   currentArcade = token;
   const night = id === "breakfast";
-  if (inHouse && !night) {
+  if (inHouse && night) {
+    // Keep the sleeping cat visible while the miniature bedroom loads.
+    release();
+    dialog = "arcade";
+    audio.pause(true);
+  } else if (inHouse) {
     sofaMovie = { phase: "eyes", age: 0 };
     $("dialog").replaceChildren();
     show("modal", false);
@@ -13963,12 +13977,13 @@ async function playArcade(id) {
   } else popup("arcade", '<h2 id="heading">Opening the arcade…</h2>', {});
   try {
     if (night) {
-      await arcadeScript("breakfast.js");
+      await arcadeScript("breakfast.js?v=2");
       if (currentArcade !== token || s !== round || dialog !== "arcade") return;
       show("modal", false);
       audio.start();
       breakfast = window.BreakfastClub.open({
         render: (...args) => r.frame(...args), project: (...args) => r.project(...args),
+        drawNap: inHouse ? houseFrame : null,
         drawCat, icon, audio, muted, inHouse, bonus: inHouse && !round.house.fedAtNight,
         onMute(value) {
           muted = value;
@@ -14543,10 +14558,15 @@ function officeAnt(brush, t) {
   g.rod(0, 0.054, 0.01, 0.006, 0.058 + bob, -0.025, 0.005, 0xe53428, 0.001);
   if (t > 1.7) g.ell(0, 0.029, 0.061, 0.012, 0.009, 0.011, 0xf6a84b);
 }
-function houseFrame(dt) {
+function houseFrame(dt, dreamSeconds = 0) {
   const h = s.house,
     f = s.map ? h.view : h.floor;
-  r.frame(houseCamera(dt), s, (brush) => {
+  const camera = houseCamera(dt);
+  // Ease in while the world clock is stopped, without changing the return camera.
+  const view = dreamSeconds
+    ? { ...camera, span: camera.span * (1 - 0.33 * clamp(dreamSeconds / 2.6)) }
+    : camera;
+  r.frame(view, s, (brush) => {
     houseScene(brush, h, f, s.map, h.p.p, s.t);
     houseDetails(brush, h, f);
     if (f !== h.floor) return;
@@ -14566,7 +14586,8 @@ function houseFrame(dt) {
       const look = c === h.p && bowl > 1.36
         ? { ...c, listen: { start: c.t - (bowl - 1.36), hold: 1.55, turn: -0.82, rise: -0.51 } }
         : c;
-      drawCat(brush(pos, c.yaw, 1.19), look);
+      const model = dreamSeconds && c === h.p ? { ...look, t: look.t + dreamSeconds } : look;
+      drawCat(brush(pos, c.yaw, 1.19), model);
     }
     if (bowl) officeAnt(brush, bowl);
     const ring = (pt, size, col) => {
@@ -14579,7 +14600,7 @@ function houseFrame(dt) {
     if ((!h.task && !h.travel && !bowl) || s.map) ring(h.p.p, s.map ? 0.47 : 0.36, 0xffe296);
     if (h.target) ring(h.target.p, 0.16, 0xfff7cf);
   });
-  houseHud();
+  if (!dreamSeconds) houseHud();
 }
 // Caption positions on the floor plan, kept clear of the action pins.
 const planLabels = {

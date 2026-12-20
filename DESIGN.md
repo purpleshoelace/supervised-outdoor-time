@@ -18,11 +18,13 @@ The water bowl sits beside the upper step. **Drink water** earns either cat 15 p
 
 ### Epsilon’s 3 AM Breakfast Club
 
-**Nest in the duvet** still earns one wish and 20 points on the first visit. Only Epsilon gets the midnight invitation. From the moment the clock starts spinning, the house timer waits. **Go back to sleep** skips the encounter. Completing another nap brings the invitation back.
+Epsilon curls up on the duvet and the bedroom darkens as the clock runs from 9 PM to 3 AM. The house timer pauses during the dream. The first nap earns one wish and 20 points even if Epsilon chooses **Go back to sleep**. When the dream ends, the nap resumes and Epsilon hops down. Nova sleeps normally.
 
-The player has 90 seconds to wake Brian or Eylem. Brian stirs more at a meow and Eylem responds more to purring. Repeating one noise gets less effective. Footsteps, a well-timed pounce and four objects on the nightstands can turn a sleepy murmur into breakfast. A roll can dislodge Epsilon, the covers muffle the noise, and a long purr can become an involuntary cuddle.
+Epsilon has 90 seconds to wake Brian on the right. A meow, footsteps, a pounce, a purr or a crash on either nightstand can stir him. Repeat a sound and Brian starts to ignore it. Purr for too long and he pulls up the covers. His wake meter drifts down between attempts. Only Brian gets up to serve breakfast. If Epsilon makes enough noise, Nova joins him for a bowl too.
 
-Waking one human starts a six-second chance for double breakfast. Enough clatter can also bring Nova to the bowls. Three shoves mean eviction. Falling asleep in a cuddle or reaching 4 AM with neither human awake ends the attempt. The first breakfast earned adds 40 points per house round. Every ending has a single **Back to house** button. An Arcade replay returns to the title screen and awards no house points.
+Eylem’s breathing on the left gives away her next turn. She rolls periodically in her sleep, and stepping on her or knocking things off her nightstand can bring the next roll closer. Epsilon has a moment to get to Brian’s side or the red throw. If the roll knocks him onto the rug, the attempt ends. He also loses if Brian sleeps until 4 AM.
+
+The first breakfast earns 40 points per house round. Every ending has one **Back to house** button. Arcade replays return to the title screen and award no house points.
 
 ### One tiny ant
 
@@ -127,6 +129,6 @@ The player’s completed `kibble` action in [the house](index.html) sends `offic
 
 The sofa scene uses the house renderer, the player’s selected art style and Nova’s existing model. [The table](arcade/nova/table.js) owns the physics, [the artwork](arcade/nova/art.js) draws the playfield and [the controller](arcade/nova/nova.js) returns a result when the player leaves. The house controls the reward and the two residents’ trips to the sofa.
 
-[Breakfast Club](arcade/breakfast.js) uses the house renderer and cat models with separate scene state, input handlers and audio cues. The duvet signal comes from the player’s completed task. The house retains the score and tracks the bonus once per run.
+[Breakfast Club](arcade/breakfast.js) uses the house renderer and cat models with separate scene state, input handlers and audio cues. The player’s duvet task sends its signal while Epsilon sleeps. Its per-nap flag keeps the wish and dream from triggering twice when the house resumes. The house retains the score and tracks the bonus once per run.
 
 For a future encounter, check both cats, both timer settings, a canceled action, a declined invitation, an interrupted download, a loss, a win, a repeat win and a fresh round. Confirm that a companion acting independently cannot open a game, that returning restores the same place, and that ordinary wishes and treat collection still work.
