@@ -1705,7 +1705,7 @@ body.fussing #yard { width:var(--kitchen-width); height:var(--kitchen-height) }
  </div>
  <div id="messages" role="status"><div id="notice"></div><div id="jokes"></div></div>
  <div id="actions">
-  <button id="act"><div id="progress"></div><i data-i="paw"></i><b><span>Explore</span><small id="rollHint" hidden></small></b><kbd>Space</kbd></button>
+  <button id="act" hidden><div id="progress"></div><i data-i="paw"></i><b><span></span><small id="rollHint" hidden></small></b><kbd>Space</kbd></button>
   <button id="sit"><i data-i="innocent"></i><span>Innocent</span><kbd>I</kbd></button>
   <button id="call"><i data-i="meow"></i><span>Meow</span><kbd>M</kbd></button>
   <button id="dash"><i data-i="run"></i><span>Dash</span><kbd>Shift</kbd></button>
@@ -15881,6 +15881,10 @@ function expireJokes() {
   const jokes = $("jokes");
   while (jokes.firstChild && s.t >= jokes.firstChild.dataset.until) jokes.firstChild.remove();
 }
+function setActionLabel(label) {
+  show("act", !!label);
+  if (label) set(qsel("#act span"), label);
+}
 function houseHud() {
   expireJokes();
   const h = s.house,
@@ -15913,17 +15917,14 @@ function houseHud() {
   if (ready) set($("rollHint"), visitor ? residentName(visitor) + " is nearby" : "No one nearby");
   $("act").classList.toggle("rubReady", !!visitor);
   const a = h.nearby();
-  set(
-    qsel("#act span"),
+  setActionLabel(
     ready ? "Roll over" : roll ? (roll.rubbing ? "Belly rubs!" : "Belly up…") : h.travel
       ? "On the stairs"
       : h.task
         ? h.task.a.label
         : h.target
           ? "Stop walking"
-          : a
-            ? a.label
-            : "House wishes",
+          : a?.label,
   );
   const glyph = qsel("#act i"), symbol = ready || roll ? "heart" : "paw";
   if (glyph.dataset.i !== symbol) {
@@ -16443,8 +16444,7 @@ function updateHud() {
   $("power").classList.toggle("low", s.exhausted || s.energy < 25);
   $("progress").style.transform =
     "scaleX(" + (s.task ? s.task.elapsed / s.task.dur : 0) + ")";
-  text(
-    "#act span",
+  setActionLabel(
     s.social
       ? "Step away"
       : twig
@@ -16452,7 +16452,7 @@ function updateHud() {
           : twig !== s.stick ? "Play with " + twig.kind : s.toy.watch ? "Bat again" : "Bat the stick"
         : current
           ? label(current)
-          : s.player.loot ? "Hiding spots" : "Wish list",
+          : s.player.loot ? "Hiding spots" : "",
   );
   const glyph = qsel("#act i"),
     name = twig ? (s.player.peanut ? "peanut" : twig.kind) : hop ? "jump" : "paw";
