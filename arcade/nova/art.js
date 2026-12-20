@@ -305,9 +305,10 @@
       end();
     }
     const v = c.createRadialGradient(0, 0, 270, 0, 0, 930);
-    v.addColorStop(0, "#1e102538");
-    v.addColorStop(1, "#1b0d257e");
+    v.addColorStop(0, "#130e2840");
+    v.addColorStop(1, "#090a24ab");
     rect(-900, -540, 1800, 1080, 0, v);
+    rect(-900, -540, 1800, 1080, 0, "#150d2b52");
     end();
   }
   function bolt(x, y, r = 5) {
@@ -322,133 +323,254 @@
       1.4,
     );
   }
-  function board(ctx) {
-    use(ctx);
-    // Laminated walnut cabinet with a narrow brass lip.
+  const navy = "#140f27",
+    honey = "#ffcb68",
+    ice = "#afffff";
+  const accent = ["#42edee", "#ff6898"];
+  const metal = (y, h) => vert(y, h, "#f4ffff", "#94ced2", "#506280", "#243350", "#9db7d1", "#e8ffff");
+  const brass = (y, h) => vert(y, h, "#fff7ba", "#ffc96a", "#e68b40", "#a4482c", "#ffe493");
+  const sides = (draw) => {
+    for (let i = 0; i < 2; i++) {
+      tr(i ? 494 : 0, 0, 0, i ? -1 : 1, 1);
+      draw(i);
+      end();
+    }
+  };
+  function lamp(x, y, r, on, color) {
+    dot(x, y + 0.7, r + 1.7, navy);
+    dot(x, y, r + 0.35, on ? color : "#676280");
+    dot(x, y, r * 0.68, on ? "#ffffe6" : "#292539");
+  }
+  function chevron(x, y, angle, color, sz = 1) {
+    tr(x, y, angle, sz);
+    path("M-12 7 V-1 L0 -9 L12 -1 V7 L0 0Z", color, navy, 2);
+    end();
+  }
+  function rug() {
+    // Night sky woven into the playfield, with an orbit of little brass stars.
+    const weave =
+      "M247 114 Q408 114 408 237 L395 286 Q390 325 356 377 Q319 437 367 534 L326 615 L247 668 L168 615 L127 534 Q175 437 138 377 Q104 325 99 286 L86 237 Q86 114 247 114Z";
+    path(weave, vert(134, 548, "#20546b", "#166068", "#0e485f", "#1d3355"), "#080e25", 18);
+    path(weave, null, "#b45450", 13);
+    path(weave, null, "#f5bf63", 6);
+    path(weave, null, "#68394a", 2);
+    c.save();
+    c.clip(new Path2D(weave));
+    for (let i = 0; i < 32; i++) {
+      tr(247, 493, (i * PI) / 16, 1, 1.55);
+      path("M0 0 L-25 -320 L22 -320Z", i % 2 ? "#4df6cf13" : "#01253d14");
+      end();
+    }
+    for (let r = 114; r < 335; r += 16) {
+      oval(247, 493, r, r * 1.34, null, "#7bdac51a", 1.4);
+    }
+    for (let i = 1; i < 205; i++) {
+      const x = 103 + ((i * 137) % 311),
+        y = 159 + ((i * 313) % 469);
+      if (i % 9) dot(x, y, 0.8 + 0.5 * sin(i * 41), "#fef4b174");
+      else spark(x, y, (i % 4) + 2, "#edffbdac");
+    }
+    for (const [x, y, r] of [
+      [201, 292, 6],
+      [286, 246, 5],
+      [303, 406, 6],
+      [235, 232, 7],
+      [187, 388, 5],
+      [252, 604, 6],
+    ])
+      spark(x, y, r, "#ffc66d");
+    c.restore();
+    sides(() => {
+      const scroll =
+        "M88 333 Q125 346 154 404 Q181 456 149 451 Q134 447 146 433 M157 455 Q143 496 166 527 Q187 551 176 574 Q166 589 154 571";
+      path(scroll, null, "#e9a058", 3);
+      path(
+        "M182 543 Q216 597 247 590 M185 565 Q219 609 247 599 M184 583 Q210 613 225 619",
+        null,
+        "#87d8bb",
+        1.75,
+      );
+      for (let j = 0; j < 3; j++) {
+        tr(185 + j * 16, 587 + j * 13, 0.3);
+        path("M0 0 L6 8 L0 18 L-6 8Z", j % 2 ? "#ff7978" : "#ffc46a", navy, 1.5);
+        end();
+      }
+    });
+  }
+  function cabinet() {
+    // Layered veneer, screws, black rubber and a polished metal inner lip.
     for (const [n, k, col] of [
-      [1, 6, ink],
-      [5, 0, "#803b30"],
-      [9, 0, "#f3a452"],
-      [13, 0, "#b75b33"],
-      [19, 0, ink],
-      [22, 0, "#ffe09a"],
-      [25, 0, "#8e4530"],
+      [1, 6, navy],
+      [4, 0, brass(4, 798)],
+      [7, 0, "#733140"],
+      [10, 0, "#af5941"],
+      [15, 0, "#571f39"],
+      [19, 0, brass(12, 776)],
+      [22, 0, navy],
+      [25, 0, "#66829a"],
+      [28, 0, "#131329"],
     ]) {
       rect(
         n,
         n + k,
         540 - 2 * n,
-        813 - 2 * n,
-        [122 - n, 122 - n, 46 - n, 46 - n],
+        812 - 2 * n,
+        [124 - n, 124 - n, 44 - n, 44 - n],
         col,
-        ink,
-        n === 1 ? 2 : 0.01,
+        navy,
+        n === 1 ? 2 : 0.3,
       );
     }
-    const field =
-      "M34 562 V175 Q34 53 155 53 H350 Q460 53 460 175 V562 L452 600 L434 632 L405 662 L362 693 L342 765 H152 L132 693 L89 662 L60 632 L42 600Z";
-    path(field, vert(90, 683, "#d07237", "#ffd088", "#eda253"), ink, 8);
-    c.save();
-    c.clip(new Path2D(field));
-    for (let i = 0; i < 17; i++) {
-      let y = i * 47;
-      rect(20, y, 450, 47, 0, i % 2 ? "#e7873928" : "#ffde8d32", "#9f4a283e", 2);
-      line(
-        [
-          [22, y + 2],
-          [467, y + 2],
-        ],
-        "#ffefad66",
-        2,
-      );
-      for (let j = 0; j < 5; j++) {
-        const x = 25 + ((i * 147 + j * 111) % 406);
-        path("M" + x + " " + (y + 7 + ((j * 29) % 32)) + " q-41 -6 -87 0 t-81 2", null, "#ac5b262b", 1.5);
-      }
-      rect(32 + ((115 * i) % 409), y, 2, 46, 0, "#a355303f");
-    }
-    // A woven oval rug. Its interior matches the region with extra drag.
-    for (let [r, col, stroke, w] of [
-      [158, "#743f37", "#8d3f2b", 3],
-      [154, "#c44538", "#ffdf81", 4],
-      [143, "#184e5b", "#702c33", 3],
-      [137, "#277173", "#ffae54", 3],
-      [119, "#1e6067", "#62aba0", 2],
-      [99, "#22585e", "#347b77", 3],
-    ]) {
-      oval(247, 389, r, r + 60, col, stroke, w);
-    }
-    for (let i = 0; i < 52; i++) {
-      let a = (PI * i) / 26;
-      tr(247 + 128 * sin(a), 389 - 188 * cos(a), a);
-      path("M0 -6 L5 0 L0 6 L-5 0Z", i % 2 ? "#ffd17b" : "#9fddae");
-      end();
-    }
-    for (let i = 0; i < 16; i++) {
-      let a = (i * PI) / 8;
-      tr(247, 387, a, 1, 1);
-      path("M-13 -50 L0 -95 L13 -50 L0 -34Z", i % 2 ? "#327777" : "#398380");
-      dot(0, -103, 3, "#62a693");
-      end();
-    }
+    rect(
+      29,
+      31,
+      437,
+      748,
+      [118, 118, 17, 17],
+      vert(100, 667, "#20284a", "#602c52", "#361a40", "#121937"),
+      navy,
+      3,
+    );
     for (let i = 0; i < 2; i++) {
-      tr(mirror(247, i), 0, 0, i ? -1 : 1, 1);
-      path("M-68 493 Q-17 522 0 535 L0 484 Q-32 518 -68 493", "#338285");
-      path(
-        "M-116 332 Q-145 347 -145 376 Q-138 408 -114 407 Q-98 391 -113 383 Q-132 383 -128 396",
-        null,
-        "#87bba1",
-        3,
-      );
-      end();
+      const x = i ? 527 : 13;
+      for (let j = 0; j < 42; j++) rect(x - 3, 127 + j * 14, 6, 8, 3, j % 2 ? "#ffbb71" : "#783346");
+      for (let y of [119, 726, 778]) bolt(x, y, 5.5);
     }
-    for (let [x, y, r] of [
-      [247, 241, 13],
-      [221, 264, 6],
-      [274, 264, 6],
-      [247, 516, 13],
-      [226, 498, 6],
-      [269, 498, 6],
-      [140, 402, 6],
-      [354, 402, 6],
-    ])
-      spark(x, y, r, "#f6c87e");
-    for (let i = 0; i < 2; i++) {
-      tr(i ? 494 : 0, 0, 0, i ? -1 : 1, 1);
-      for (let j = 0; j < 3; j++) {
-        tr(65 + j * 19, 526 + j * 37, -0.48, 0.5);
-        print(0, 0, 16, "#a35433a3");
+    rect(187, 8, 162, 8, 4, navy);
+    for (let i = 0; i < 13; i++) dot(196 + i * 12, 12, 2.5, "#f39155");
+  }
+  function board(ctx) {
+    use(ctx);
+    cabinet();
+    rug();
+    // Underpasses and the two lighted tracks over the return lanes.
+    sides((i) => {
+      const wire = "M91 558 C91 507 50 470 50 335 V190 Q50 56 169 56 L247 55";
+      const lift = "M105 415 Q89 381 64 335 Q50 306 50 259";
+      const color = accent[i];
+      path(wire, null, navy, 41);
+      path(wire, null, i ? "#913d7a" : "#237f9d", 35);
+      path(wire, null, i ? "#351d4b" : "#0c3556", 30);
+      path(lift, null, navy, 55);
+      path(lift, null, i ? "#e75b85" : "#59d9df", 49);
+      path(lift, null, i ? "#542146" : "#14516b", 42);
+      for (let j = 0; j < 6; j++) {
+        const u = j / 6;
+        tr(105 - 51 * u, 406 - 105 * u, -0.44);
+        line(
+          [
+            [-18, 0],
+            [18, 0],
+          ],
+          "#fff4db64",
+          1.3,
+        );
         end();
       }
-      path("M34 193 V562 L42 600 L60 632 L89 662 L132 693", null, "#764132", 10);
-      path("M34 193 V562 L42 600 L60 632 L89 662 L132 693", null, "#fff0a4", 4);
+      // Peripheral inlane, outlane and crossover.
+      const wall = NovaTable.outer;
+      line(wall, navy, 9);
+      line(wall, "#9b7372", 5);
+      line(wall, "#ffe1ac", 2);
+      for (let j = 0; j < 6; j++) dot(47, 529 + j * 16, 2.2, "#cd605f");
+      tr(51, 610);
+      path("M-8 -9 L0 -3 L8 -9 V0 L0 7 L-8 0Z", "#ff8457", navy, 1.5);
       end();
-    }
-    end();
-    // The launch rail.
-    const rail = "M492 734 V179 C492 15 72 15 72 179";
-    path(rail, null, ink, 53);
-    path(rail, null, "#ffce6e", 46);
-    path(rail, null, "#7d453b", 40);
-    path(rail, null, "#3e2934", 32);
-    for (let i = 0; i < 9; i++) {
-      tr(492, 247 + i * 46);
-      path("M-9 4 L0 -4 L9 4", null, "#ae6650", 5);
-      end();
-    }
-    rect(476, 689, 32, 58, 11, "#4c3336", ink, 3);
-    for (let j = 0; j < 8; j++)
-      line(
-        [
-          [481, 694 + j * 6],
-          [503, 690 + j * 6],
-        ],
-        "#ffda8b",
-        4,
+      for (let j = 0; j < 3; j++) chevron(92 + j * 5, 572 + j * 20, PI - j * 0.21, "#a7b5ce", 0.62);
+      for (let j = 0; j < 2; j++) {
+        tr(j ? 13 : -13, 0);
+        path(wire, null, navy, 8);
+        path(wire, null, "#698aa1", 5);
+        path(wire, null, "#c8ebfa", 2);
+        end();
+      }
+      for (let j = 0; j < 5; j++) rect(34, 162 + j * 31, 32, 7, 3, i ? "#ed968a" : "#80ffee", navy, 2);
+      for (const [x, y, k] of [
+        [35, 254, 1],
+        [66, 254, 1],
+        [62, 404, 1],
+        [146, 395, 1],
+        [94, 343, 1],
+      ]) {
+        dot(x, y, k * 7.4, navy);
+        bolt(x, y, 5);
+      }
+      const q = "M82 211 V299 Q83 324 106 334 Q132 346 147 396";
+      path(q, null, navy, 12);
+      path(q, null, "#657896", 8);
+      path(q, null, "#c4f8fa", 3);
+      const outside = "M61 407 C53 374 30 362 30 297";
+      path(outside, null, navy, 10);
+      path(outside, null, "#7d8ba2", 6);
+      path(outside, null, ice, 2);
+      const guide = NovaTable.inlane;
+      line(guide, navy, 13);
+      line(guide, "#9da9bc", 8);
+      line(guide, "#ebffff", 3);
+      for (let [x, y] of [
+        [69, 545],
+        [69, 594],
+        [61, 407],
+        [147, 396],
+      ]) {
+        dot(x, y, 9, navy);
+        dot(x, y, 6.2, color);
+        bolt(x, y, 4);
+      }
+      // Curved split-level apron, below the slings.
+      path(
+        "M31 661 Q50 700 107 711 L166 780 H42 Q28 779 28 753 Z",
+        vert(666, 113, "#375474", "#1c2342"),
+        navy,
+        8,
       );
-    rect(472, 684, 40, 10, 4, gold, ink, 3);
-    rect(471, 738, 42, 40, 12, vert(739, 42, "#fe9970", "#d53230"), ink, 4);
-    path("M481 761 L492 751 L503 761", null, cream, 5);
+      path("M35 677 Q61 709 105 717 L147 773 H45 Q35 773 35 760Z", null, "#de985a", 3);
+      for (let j = 0; j < 3; j++)
+        path("M47 " + (741 + j * 8) + " h" + (24 + j * 8) + " l8 -3", null, "#6794ac", 2);
+      spark(60, 717, 8, "#f6bd74");
+      tr(107, 747, -0.24);
+      star(0, 0, 17, color, navy, 3);
+      star(0, 0, 9, cream);
+      end();
+      // Rubber bands suspended on studs and two lightning flashes.
+      const s = NovaTable.sling;
+      line(s, navy, 19);
+      line(s, "#ce9b68", 13);
+      line(s, "#fff4c1", 6);
+      path(
+        "M114 510 L169 611 L115 580Z",
+        vert(512, 100, i ? "#ed6887" : "#3dbec2", i ? "#9f3263" : "#176e84", "#382139"),
+        navy,
+        3,
+      );
+      path("M118 538 L130 555 L125 555 L146 586 L125 571 L130 572 L120 563Z", cream, navy, 1.4);
+      for (const [x, y] of s.slice(1)) {
+        dot(x, y + 1, 10, navy);
+        dot(x, y, 8, brass(y - 8, 16));
+        bolt(x, y, 4);
+      }
+    });
+    const shooter = "M492 737 V167 C492 84 430 52 354 55";
+    for (const [w, col] of [
+      [53, navy],
+      [48, "#f6c77a"],
+      [43, "#9f5538"],
+      [38, navy],
+      [32, "#30243c"],
+    ])
+      path(shooter, null, col, w);
+    for (let j = 0; j < 17; j++) rect(477, 193 + j * 26, 30, 4, 1, "#663947");
+    rect(476, 648, 33, 94, 8, navy, "#af6445", 3);
+    rect(473, 745, 39, 38, 10, vert(745, 38, "#ffb486", "#ec5259", "#b01e39"), navy, 4);
+    chevron(492, 764, 0, cream, 0.91);
+    rect(154, 757, 186, 28, 14, navy, "#b1714a", 3);
+    rect(176, 764, 142, 7, 3, "#02091b", "#534358", 2);
+    for (let j = 0; j < 23; j++) dot(49 + j * 20, 793, 2.3, j % 2 ? "#f3a261" : "#71384a");
+    sofa();
+  }
+  function sofa() {
+    tr(247, 2, 0, 0.92, 0.88);
+    c.translate(-247, 0);
     // Tufted sage sofa, throw blanket and pillows.
     rect(70, 56, 355, 114, 39, "#51273063");
     for (let x of [99, 392]) rect(x, 128, 20, 36, 6, walnut, ink, 4);
@@ -481,190 +603,350 @@
       end();
     }
     // Foreshorten the window-side chaise to keep the mouse gate and rollovers clear.
-    path("M307 98 H394 L410 132 V150 Q410 159 400 159 H320 Q311 159 311 150 Z",
-      vert(100, 59, "#93ca83", "#32674c"), ink, 4);
-    path("M307 96 Q307 86 319 86 H382 Q396 86 398 98 L409 128 Q411 137 400 137 H319 Q309 137 309 129 Z",
-      vert(85, 52, "#c2de93", "#77b374"), ink, 4);
+    path(
+      "M307 98 H394 L410 132 V150 Q410 159 400 159 H320 Q311 159 311 150 Z",
+      vert(100, 59, "#93ca83", "#32674c"),
+      ink,
+      4,
+    );
+    path(
+      "M307 96 Q307 86 319 86 H382 Q396 86 398 98 L409 128 Q411 137 400 137 H319 Q309 137 309 129 Z",
+      vert(85, 52, "#c2de93", "#77b374"),
+      ink,
+      4,
+    );
     path("M316 90 H368 L378 129 V154 H319 V129Z", "#ffc277", ink, 2);
     for (let i = 0; i < 4; i++)
       path("M" + (322 + i * 13) + " 91 l" + (3 + i * 2) + " 38 v28", null, i % 2 ? "#944152" : "#496086", 4);
     for (let y of [103, 118, 133, 146]) path("M319 " + y + " h" + (y < 118 ? 51 : 58), null, "#9a4852", 3);
-    path("M330 34 Q350 25 373 33 L385 87 Q399 109 397 131 L399 153 Q391 162 379 155 L376 129 L365 94 Q336 88 334 65Z",
-      vert(34, 111, "#cf5455", "#9b3249"), ink, 3);
+    path(
+      "M330 34 Q350 25 373 33 L385 87 Q399 109 397 131 L399 153 Q391 162 379 155 L376 129 L365 94 Q336 88 334 65Z",
+      vert(34, 111, "#cf5455", "#9b3249"),
+      ink,
+      3,
+    );
     path("M340 37 Q341 77 357 82 M353 36 Q355 74 371 83 L386 128 L389 152", null, "#ff8570", 4);
     path("M197 145 V129 Q197 88 247 89 Q297 88 297 129 V145", ink, "#275051", 5);
     path("M202 143 V130 Q202 94 247 94 Q292 94 292 130 V143", null, "#d1944e", 4);
     oval(247, 146, 50, 8, "#56263555");
-    // Cardboard tubes and rubbers.
-    for (let i = 0; i < 2; i++) {
-      tr(i ? 494 : 0, 0, 0, i ? -1 : 1, 1);
-      tr(79, 449, -0.36);
-      rect(-33, -109, 69, 118, 29, "#64382966");
-      rect(
-        -31,
-        -107,
-        62,
-        105,
-        [24, 24, 4, 4],
-        grad(-32, 0, 32, 0, "#b66335", "#ffd889", "#eb9a48", "#b66132"),
-        ink,
-        4,
-      );
-      for (let j = 0; j < 3; j++) {
-        path("M-29 " + (-90 + j * 25) + " q29 27 58 26", null, "#9c4d2e", 2);
-      }
-      rect(-31, -74, 62, 41, 2, "#b94539", ink, 3);
-      for (let j of [-59, -47]) path("M-13 " + (j + 4) + " l13 -8 13 8", null, "#ffe08e", 5);
-      oval(0, 0, 32, 24, "#ffca71", ink, 4);
-      oval(0, 0, 25, 17, vert(-17, 34, "#2a1929", "#7a3831"), walnut, 3);
-      end();
-      const d = "M99 525 L164 635 L101 599Z";
-      path(d, "#71383a", ink, 17);
-      path(d, "#267b77", "#f7b64b", 10);
-      path(d, "#2f9a89", "#ffea9a", 3);
-      path("M108 560 L108 594 L141 614Z", "#145564");
-      bolt(99, 525, 6);
-      bolt(164, 635, 6);
-      bolt(101, 599, 5);
-      for (let j = 0; j < 3; j++) {
-        tr(148 + j * 16, 498 + j * 28, -0.5);
-        path("M-10 6 L0 -4 L10 6 L10 -2 L0 -12 L-10 -2Z", "#ffdf7f", "#a05330", 2);
-        end();
-      }
-      path("M32 601 L85 663 L132 693 L175 780 H52 Q27 780 27 755 V599Z", "#215664", ink, 5);
-      path("M38 625 L78 671 L122 699 L155 772 H54 Q36 772 36 752Z", "#1b434f", "#e19148", 3);
-      for (let j = 0; j < 3; j++) spark(56 + j * 13, 679 + j * 25, 5 + j * 2, "#f5ab5c");
-      end();
-    }
-    rect(166, 763, 162, 27, 12, ink);
-    rect(173, 770, 148, 4, 2, "#a45639");
-    for (let x of [27, 513]) for (let y of [87, 773]) bolt(x, y, 6);
-    for (let i = 0; i < 11; i++) {
-      let y = 139 + 53 * i;
-      dot(14, y, 5, ink);
-      dot(14, y, 3.5, gold);
-    }
+    end();
   }
   function bumper(x, y, on, pulse, t) {
-    tr(x, y, 0, 1 + pulse * 0.105);
-    oval(1, 10, 46, 44, "#4c19295c");
-    if (on || pulse) glow(0, 0, 81, "#caff8bb8");
-    dot(0, 6, 44, ink);
-    dot(0, 4, 40, "#a25537");
-    dot(0, 0, 41, vert(-42, 86, "#fffac2", "#ffad36", "#cc5a31"), ink, 3.5);
-    dot(0, 0, 34, "#67322c", ink, 2);
+    tr(x, y, 0, 1 + 0.12 * pulse);
+    const color = on ? "#64ffc5" : "#ff7774";
+    glow(0, 0, 60 + pulse * 19, on ? "#13ffb678" : "#ff49776b");
+    dot(1, 8, 42, "#130d2678");
+    dot(0, 4, 39, navy);
+    dot(0, 3, 36, metal(-32, 68));
+    dot(0, -1, 36, brass(-37, 72), navy, 2.4);
+    dot(0, -1, 30, navy);
     dot(
       0,
-      0,
-      31,
-      on ? vert(-29, 62, "#abf88e", "#1eb489", "#188279") : vert(-29, 62, "#ff9663", "#ed5142", "#b52a34"),
-      "#ffdf78",
-      2,
+      -2,
+      26,
+      on ? vert(-29, 53, "#90ffb5", "#18bda5", "#107178") : vert(-29, 53, "#ffbb78", "#fe5567", "#b52b58"),
+      cream,
+      1.7,
     );
-    for (let j = 0; j < 10; j++) {
-      const a = (j * PI) / 5;
-      dot(37 * cos(a), 37 * sin(a), 2.25, on || j === Math.floor(t * 6) % 10 ? "#ffffd0" : "#bd6331");
+    print(0, 0, 21, on ? "#105c69" : "#b83651");
+    print(0, -3, 21, on ? "#ffffeb" : "#fffacf");
+    path("M-18 -13 Q-14 -24 -3 -24", null, "#fffdeb", 2.5);
+    for (let j = 0; j < 12; j++) {
+      const a = (j * PI) / 6,
+        lit = on || j % 6 === Math.floor(t * 6) % 6;
+      dot(33 * cos(a), 33 * sin(a) - 1, 2.05, lit ? "#fffce5" : "#a85830");
     }
-    print(0, 3, 25, "#902d33");
-    print(0, 0, 25, on ? "#efffd3" : "#ffed9f");
-    path("M-22 -14 Q-15 -25 -5 -25", null, "#fff7ca", 3);
+    if (pulse) {
+      c.globalAlpha = pulse;
+      dot(0, 0, 36, null, color, 4);
+      dot(0, 0, 40 + 16 * (1 - pulse), null, cream, 2);
+      c.globalAlpha = 1;
+    }
     end();
   }
   function arm(i, u, active) {
-    const [x, y, X, Y] = flipper(i, u),
-      a = Math.atan2(Y - y, X - x);
-    tr(x, y, a, 1, i ? -1 : 1);
-    if (active) glow(70, 0, 79, "#fff470");
-    const d =
-      "M-14 -14 Q-23 0 -14 15 Q-4 23 22 17 L68 16 C79 25 96 23 99 14 Q119 0 101 -14 Q96 -25 69 -17 L13 -20 Q-7 -24 -14 -14";
-    tr(0, 6);
-    path(d, "#421e2c60");
+    const [x, y, X, Y] = flipper(i, u);
+    tr(x, y, Math.atan2(Y - y, X - x), 1, i ? -1 : 1);
+    if (active) glow(70, 0, 84, "#fff470");
+    const d = "M0 -16 L86 -11 Q101 -10 100 0 Q101 11 86 12 L0 16 C-22 16 -22 -16 0 -16Z";
+    tr(1, 7);
+    path(d, "#050f247a", navy, 3);
     end();
-    path(d, vert(-20, 42, "#ffeba8", "#e7b279", "#b8784f"), ink, 4);
+    path(d, active ? "#ffe478" : vert(-15, 30, "#fff9ce", "#ffd888", "#ea8b46"), navy, 5);
+    path(d, null, active ? cream : accent[i], 2.8);
     path(
-      "M38 -18 L47 -11 L51 -17 L61 -9 L65 -16 Q93 -26 101 -14 Q119 0 100 14 Q95 25 67 16 L51 17 L47 10 L40 16 L33 9 L28 15Z",
-      vert(-21, 44, "#97635a", "#684043", "#3b2534"),
+      "M45 -12 L53 -6 L54 -11 L62 -5 L65 -11 L87 -9 Q98 -9 97 1 Q97 10 86 10 L65 11 L61 7 L58 10 L48 5 L49 10 L44 7Z",
+      vert(-11, 23, "#a96859", "#714351", "#40253d"),
     );
-    path("M97 -17 Q85 -15 86 -8 M98 15 Q86 13 87 7", null, "#321c2b", 3);
-    path("M-7 -11 Q3 -16 24 -12", null, cream, 4);
-    bolt(0, 0, 8);
+    path("M95 -7 Q87 -7 86 -3 M95 6 Q87 6 86 3", null, "#311829", 2);
+    path("M6 -10 L39 -9", null, cream, 3);
+    dot(0, 0, 10, navy);
+    bolt(0, 0, 7.5);
     end();
   }
-  function marble(x, y, r) {
-    oval(x + 1, y + r * 0.78, r * 0.99, r * 0.62, "#6e302c70");
-    const g = c.createRadialGradient(x - r * 0.34, y - r * 0.47, 1, x, y, r);
-    g.addColorStop(0, "#ffd2ce");
-    g.addColorStop(0.27, "#ff7173");
-    g.addColorStop(0.66, "#fb244a");
-    g.addColorStop(1, "#ab0a40");
-    dot(x, y, r, g, "#fff9c6", 2.5);
-    dot(x - r * 0.33, y - r * 0.42, r * 0.25, "white");
+  function steel(x, y, r, hot) {
+    oval(x + 2, y + r * 0.68, r * 0.99, r * 0.7, "#040616aa");
+    if (hot) glow(x, y, 23, "#84efffad");
+    const gr = c.createLinearGradient(x - r * 0.35, y - r, x + r * 0.35, y + r);
+    for (const [s, col] of [
+      [0, "#edfefe"],
+      [0.19, "#fff"],
+      [0.39, "#a5dbfa"],
+      [0.48, "#6792c8"],
+      [0.51, "#203256"],
+      [0.66, "#263750"],
+      [0.85, "#81a8c8"],
+      [1, "#fff9e6"],
+    ])
+      gr.addColorStop(s, col);
+    dot(x, y, r + 1.8, navy);
+    dot(x, y, r, gr, "#ecffff", 1.6);
+    dot(x - r * 0.35, y - r * 0.5, r * 0.34, "#fff");
+    oval(x + r * 0.51, y + r * 0.16, r * 0.14, r * 0.32, "#faffffcc");
+    dot(x - r * 0.45, y + r * 0.17, r * 0.14, hot ? "#ffa6ba" : "#d0ffec");
   }
-  function scene(ctx, base, g, fx, trail) {
+  function shooter(g) {
+    const armed = g.phase === "ready" || g.phase === "saved",
+      pull = armed ? g.power : 0;
+    const y = 682 + 31 * pull;
+    for (let j = 0; j < 8; j++) {
+      const h = (741 - y) / 8;
+      line(
+        [
+          [481, y + (j + 1) * h],
+          [503, y + j * h + 2],
+        ],
+        "#39233c",
+        6,
+      );
+      line(
+        [
+          [481, y + (j + 1) * h],
+          [503, y + j * h + 2],
+        ],
+        "#ffc36b",
+        3.5,
+      );
+    }
+    rect(473, y - 2, 38, 9, 4, metal(y - 2, 10), navy, 2);
+    for (let i = 0; i < 11; i++) {
+      let lit = armed && (g.charging ? pull * 11 >= i : Math.floor(g.time * 8) % 11 === i);
+      const yp = 616 - i * 38;
+      if (lit) glow(492, yp, 27, "#ffbf55");
+      chevron(492, yp, 0, lit ? "#fffbd0" : armed ? "#ce654c" : "#874852", 0.8);
+    }
+  }
+  function constellation(g) {
+    const t = g.time;
+    const primary = g.live.find((b) => b.mode === "field");
+    const look = primary ? (primary.x - 247) / 195 : sin(t * 1.3) * 0.65;
+    // Nova peeks over the illuminated feature insert.
+    glow(247, 486, 94, g.multi ? "#ffa93899" : "#39ced568");
+    dot(247, 492, 65, navy, "#cd8049", 4);
+    dot(247, 492, 60, "#2d2852", "#ffdb89", 2);
+    for (let j = 0; j < 17; j++) {
+      const a = PI * (j / 16 - 1);
+      lamp(247 + 63 * cos(a), 492 + 63 * sin(a), 2.4, g.multi || j % 5 === Math.floor(7 * t) % 5, honey);
+    }
+    face(247, 486, 0.51, 0.045 * sin(t * 2), look, t);
+    const color = g.multi ? honey : g.open ? "#afffd2" : cream;
+    const band = "M166 514 Q247 490 328 514 L322 545 Q247 526 172 545Z";
+    path(band, "#642544", navy, 8);
+    path(band, g.multi ? "#ad3140" : vert(503, 36, "#aa4752", "#762440"), "#ffcb64", 3);
+    const word = g.freed
+      ? "MOUSE"
+      : g.open
+        ? "SOFA SHOT"
+        : g.multi
+          ? "JACKPOT"
+          : g.unlocked
+            ? "RAMPS"
+            : "MULTIBALL";
+    const d = word.length;
+    for (let i = 0; i < d; i++) {
+      const a = (i - (d - 1) / 2) * 0.047;
+      tr(247 + 292 * sin(a), 519 + 292 * (1 - cos(a)), a);
+      txt(word[i], 0, 0, 18, color, navy, 3);
+      end();
+    }
+    for (let i of [-1, 1]) paw(247 + i * 47, 505, 0.395);
+    for (let j = 0; j < 3; j++) {
+      const lit = g.lit[[0, 2, 1][j]],
+        x = 221 + j * 26;
+      dot(x, 553, 11, navy, lit ? "#b1ffbc" : "#bc8469", 2);
+      print(x, 553, 8.6, lit ? "#5bffbf" : "#ac6b66");
+    }
+  }
+  function inserts(g) {
+    const t = g.time;
+    for (let j = 0; j < 4; j++) {
+      const x = NovaTable.lanes[j],
+        y = 178;
+      const target = (g.phase === "ready" || g.phase === "shoot") && j === g.target;
+      const aim = g.charging && g.aim === j;
+      const lit = g.letters[j] || g.laneFlash[j] > 0.4;
+      if (target || lit || aim) glow(x, y, 40, target ? "#ffac4fca" : "#55feeab0");
+      tr(x, y, 0, aim ? 1.11 : 1);
+      dot(0, 0, 20, navy);
+      dot(0, 0, 16.7, target ? "#ffbd52" : lit ? "#6dffcd" : "#172540", target || lit ? cream : "#80a1b2", 2);
+      txt("NOVA"[j], 0, 1, 21, target || lit ? navy : "#fcdd96");
+      if (target) {
+        for (let i of [-1, 1]) spark(i * 23, 0, 4 + sin(8 * t), cream);
+      }
+      if (aim) chevron(0, 28, 0, ice, 0.72);
+      end();
+    }
+    sides((i) => {
+      const col = accent[i],
+        lit = g.ramps[i],
+        flash = g.rampFlash[i];
+      const step = Math.floor((t * (g.multi ? 13 : 7)) % 12);
+      for (let j = 0; j < 10; j++) {
+        const x = 50 + max(0, 3 - j) * 10,
+          y = 472 - j * 35;
+        const hot = lit || flash > 0 || step === j;
+        lamp(x, y, 3.3, hot, col);
+      }
+      for (let j = 0; j < 3; j++) {
+        const on = lit || Math.floor(t * 5) % 3 === j;
+        const x = 106 - 12 * j,
+          y = 402 - 22 * j;
+        if (on) glow(x, y, 22, col + "b8");
+        chevron(x, y, -0.45, on ? cream : col, 1.04);
+      }
+      for (let j = 0; j < 2; j++) chevron(137 + 14 * j, 453 + 25 * j, -0.53, lit ? "#7efec7" : col, 0.88);
+      // A banked ramp lights its star permanently.
+      dot(101, 440, 16, navy, lit ? cream : col, 2);
+      star(101, 440, 12, lit ? "#ffdb78" : "#373856", lit ? "#fdf1b8" : col, 1.5);
+      if (lit || flash) glow(101, 440, 23, "#fffb9d75");
+      if (g.roll[i]) glow(92, 569, 46, col + "c4");
+      const s = g.sling[i];
+      if (s) {
+        c.globalAlpha = s;
+        line(NovaTable.sling, cream, 7);
+        glow(141, 561, 60, col);
+        c.globalAlpha = 1;
+      }
+      for (let j = 0; j < 6; j++)
+        lamp(i ? -33 : 13, 178 + 100 * j, 3, g.multi || j === Math.floor(t * 5) % 6, col);
+    });
+    if (g.open && !g.freed) {
+      glow(247, 143, 80, "#ffbe5adb");
+      line(
+        [
+          [193, 139],
+          [301, 139],
+        ],
+        "#fff5b6",
+        5,
+      );
+      for (let j = 0; j < 4; j++) {
+        const y = 192 + j * 38 - ((t * 67) % 38);
+        chevron(247, y, 0, "#fff291", 1.4);
+      }
+    } else if (g.unlocked && !g.freed) {
+      tr(247, 385);
+      dot(0, 0, 36, "#212948", "#7fd0c2", 2);
+      for (let j of [-1, 1]) {
+        tr(0, 0, 0, j, 1);
+        chevron(20, 5, 2, accent[j === 1 ? 1 : 0], 0.98);
+        end();
+      }
+      star(0, 0, 10, honey);
+      end();
+    }
+    // The spinner replaces the center pop when multiball starts.
+    if (g.unlocked && !g.freed) {
+      const y = 340;
+      line(
+        [
+          [188, y],
+          [306, y],
+        ],
+        navy,
+        8,
+      );
+      line(
+        [
+          [188, y],
+          [306, y],
+        ],
+        "#cbdbe7",
+        3,
+      );
+      for (let x of [189, 305]) {
+        dot(x, y, 7, navy);
+        bolt(x, y, 5);
+      }
+      tr(247, y, 0, 1, max(0.13, abs(cos(g.spinner))));
+      rect(-47, -12, 94, 24, 4, brass(-12, 24), navy, 3);
+      rect(-42, -9, 84, 18, 3, g.open ? "#9a3043" : "#162b48");
+      if (g.open) txt("SOFA", 0, 1, 16, cream, null, 0, "Round");
+      else for (let i of [-1, 0, 1]) star(23 * i, 0, 7, i === 0 ? honey : accent[i === 1 ? 1 : 0]);
+      end();
+    }
+    const saved = g.multi ? g.multiSave : g.save;
+    const ready = g.phase === "ready";
+    const color = saved > 0 ? "#90ffbe" : g.tilt ? "#ff7390" : "#ffd597";
+    if (saved > 0 || g.tilt || ready || g.combo > 1 || g.open) {
+      const label = g.freed
+        ? g.phase === "caught" || g.phase === "won"
+          ? "CAUGHT!"
+          : "MOUSE RUN"
+        : g.tilt
+          ? "TILT"
+          : g.charging
+            ? "POWER " + Math.round(g.power * 100) + "%"
+            : ready
+              ? "BALL  " + (4 - g.balls)
+              : saved > 0
+                ? "SAVE  " + Math.ceil(saved) + "s"
+                : g.open
+                  ? "SHOOT SOFA"
+                  : g.combo + "× COMBO";
+      rect(179, 766, 136, 21, 8, navy);
+      txt(label, 247, 777, 16, color, null, 0, "Round");
+    }
+  }
+  function scene(ctx, base, g, fx) {
     use(ctx);
     c.clearRect(0, 0, 540, 820);
     c.drawImage(base, 0, 0, 540, 820);
     const t = g.time,
-      b = g.ball,
       p = g.phase,
-      a = g.age;
-    const hunting = p === "chase" || p === "release" || p === "hide";
-    if (!g.freed && p !== "escaped" && p !== "lost") mouse(247 + sin(t * 1.9) * 5, 128 + sin(t * 4) * 2, 0, 1.24, t);
-    if (g.open && !g.freed) {
-      path("M158 150 H336", null, "#fff4a6", 7);
-      glow(247, 152, 89, "#fffb87bf");
-      for (let j = 0; j < 4; j++) {
-        let y = 194 + j * 49 - ((t * 65) % 49);
-        path("M222 " + y + " l25 -17 25 17", null, ink, 14);
-        path("M222 " + y + " l25 -17 25 17", null, "#ffee71", 9);
-      }
-    }
-    if (!g.open)
-      for (let j = -2; j <= 2; j++) {
-        dot(247 + 18 * j, 151, 7, ink);
-        dot(247 + 18 * j, 151, 4, abs(j) === 2 ? "#e69241" : g.lit[[0, 2, 1][j + 1]] ? "#a7ff82" : "#ff7964");
-      }
-    for (let i = 0; i < 3; i++) {
-      if (g.open && i === 2) continue;
-      bumper(...pins[i], g.lit[i], g.flash[i], t);
-    }
-    for (let j = 0; j < 2; j++) arm(j, g.paws[j], p === "chase" && g.side === j && g.window);
-    if (p === "tunnel") {
-      let z = a / 0.58;
-      const x = mirror(79 + 336 * z, g.from);
-      glow(x, 449 - 264 * z - 181 * sin(PI * z), 52, "#ffcb62");
-      spark(x, 449 - 264 * z - 181 * sin(PI * z), 13);
-    }
-    if (p === "ready" || p === "play" || p === "shoot") {
-      // The launch track passes behind the upholstered back of the sofa.
-      c.save();
-      if (p === "shoot") {
-        let clip = new Path2D();
-        clip.rect(0, 0, 540, 820);
-        clip.roundRect(64, 24, 366, 124, 22);
-        c.clip(clip, "evenodd");
-      }
-      if (p === "ready") {
-        glow(b.x, b.y, 41 + 6 * sin(t * 5), "#ffcc55");
-        for (let i = 0; i < 3; i++) {
-          let y = 615 - i * 46;
-          path("M483 " + y + " l9 -8 9 8", null, i === Math.floor(t * 4) % 3 ? "#fffabb" : "#ef9f53", 5);
-        }
-      } else
-        for (let j = 0; j < trail.length; j++) {
-          c.globalAlpha = (0.42 * j) / trail.length;
-          dot(...trail[j], (j * 10) / trail.length, "#ff5470");
-        }
-      c.globalAlpha = 1;
-      marble(b.x, b.y, 13);
-      c.restore();
-    }
-    for (let f of fx) {
-      c.globalAlpha = min(1, f.life * 3);
-      if (f.text) txt(f.text, f.x, f.y, 28, cream, ink, 6);
+      a = g.age,
+      hunting = ["chase", "release", "hide"].includes(p);
+    if (!g.freed && p !== "escaped" && p !== "lost")
+      mouse(247 + sin(t * 1.9) * 4, 113 + sin(t * 4) * 2, 0, 1.17, t);
+    shooter(g);
+    constellation(g);
+    inserts(g);
+    for (let i = 0; i < (g.unlocked ? 2 : 3); i++) bumper(...pins[i], g.lit[i], g.flash[i], t);
+    for (let i = 0; i < 2; i++) arm(i, g.paws[i], p === "chase" && g.side === i && g.window);
+    for (const f of fx) {
+      c.globalAlpha = min(1, f.life * 4);
+      if (f.text) txt(f.text, clampText(f.x), f.y, 19, cream, navy, 4, "Round");
       else star(f.x, f.y, f.r * f.life, f.col);
     }
     c.globalAlpha = 1;
+    if (!g.freed)
+      for (const b of g.live) {
+        if (b.mode === "feed" || (b.mode === "shoot" && b.y < 132 && b.x > 76 && b.x < 413)) continue;
+        if (b.mode === "shooter") glow(b.x, b.y, 36 + 5 * sin(t * 6), "#ffc150ac");
+        if (b.mode === "wire" && b.y < 125 && b.x > 87 && b.x < 407) continue;
+        const length = b.trail.length;
+        for (let j = 1; j < length; j++) {
+          const f = j / length;
+          c.globalAlpha = f * 0.64;
+          line([b.trail[j - 1], b.trail[j]], g.multi ? "#ffba52" : "#65eaff", 3 + 11 * f);
+        }
+        c.globalAlpha = 1;
+        steel(b.x, b.y, b.r + 0.6, g.multi || b.mode === "wire");
+      }
+    function clampText(x) {
+      return min(411, max(75, x));
+    }
+
     if (hunting) {
       rect(27, 20, 436, 755, 48, "#26102f77");
       if (p === "chase") {

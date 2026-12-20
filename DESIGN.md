@@ -50,7 +50,13 @@ From the sofa, Brian sees Nova crouch and stare at a gap a few inches high. From
 
 As Nova, stop at the foot of the sectional’s window-side chaise, or choose **Claim the sofa** to curl up on the plaid blanket. A mouse darts between the feet of the chaise. Ignore the squeak and carry on, or investigate. The camera moves into Nova’s eyes. The green sofa and its cranberry throw reappear at the top of a pinball table.
 
-Nova bats a rubber ball with her paws. The rug slows it down. A cardboard tube sends it across the room. Light all three paw bumpers and shoot under the sofa to flush out the mouse. Now watch the paws. Tap the one that lights up as the mouse passes.
+Hold the plunger to aim at a gold letter for a 2,500-point skill shot. The four rollovers spell **NOVA**. Flipping a paw shifts the lit letters by one position. Filling the bank scores 5,000 points and refreshes the ball save.
+
+The steel ball loses a little speed over the rug. A strong ramp shot rides the overhead rails and feeds the opposite paw. A weak one rolls back. Trap a returning ball by keeping that paw up. Release it, then flip near the middle of the paw for the center shot or closer to the tip for the far ramp. A nudge can save a near miss. Repeated nudges briefly lock both paws.
+
+Light all three bumpers and complete one ramp in any order to release two more balls. During **multiball**, ramps pay 3,000 points each before the multiplier. String different ramps and bumpers together within 3.25 seconds to reach 5×. Keep one ball alive to continue the turn. The bumper and ramp lights stay on across all three turns.
+
+Both ramps and all three bumpers open the sofa. The center bumper retracts for a spinner shot. Shoot straight through the spinner and under the sofa for 5,000 points, or 25,000 while multiple balls are in play. The mouse runs out. Tap just the paw that lights up as it passes. Miss three times and Nova uses a ball to try the chase again.
 
 On a catch, Nova lifts her paw for a look. The mouse runs away. She checks the other paw. Back in the living room, both humans come to investigate. On a miss, Nova reaches under the sofa again. She knows it’s still in there.
 
