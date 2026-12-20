@@ -20,7 +20,9 @@ The water bowl sits beside the upper step. **Drink water** earns either cat 15 p
 
 Epsilon curls up on the duvet and the bedroom darkens as the clock runs from 9 PM to 3 AM. The house timer pauses during the dream. The first nap earns one wish and 20 points even if Epsilon chooses **Go back to sleep**. When the dream ends, the nap resumes and Epsilon hops down. Nova sleeps normally.
 
-Epsilon has 90 seconds to wake Brian on the right. A meow, footsteps, a pounce, a purr or a crash on either nightstand can stir him. Repeat a sound and Brian starts to ignore it. Purr for too long and he pulls up the covers. His wake meter drifts down between attempts. Only Brian gets up to serve breakfast. If Epsilon makes enough noise, Nova joins him for a bowl too.
+Epsilon has 90 seconds to wake Brian on the right. A meow, footsteps, a pounce, a purr or a crash on either nightstand can stir him. Repeat a sound and Brian starts to ignore it. Purr for too long and he pulls up the covers. His wake meter drifts down between attempts.
+
+Only Brian gets up to serve breakfast. Epsilon turns toward the sound of the can opening. One scoop of soft food lands in his blue bowl. If Epsilon made enough noise to draw Nova into the kitchen, Brian pours crunchy kibble into her pink bowl.
 
 Eylem’s breathing on the left gives away her next turn. She rolls periodically in her sleep, and stepping on her or knocking things off her nightstand can bring the next roll closer. Epsilon has a moment to get to Brian’s side or the red throw. If the roll knocks him onto the rug, the attempt ends. He also loses if Brian sleeps until 4 AM.
 

@@ -3158,6 +3158,17 @@ function makeAudio() {
       });
       rustle(1.39, .82, 270, 1350, .29);
     });
+    if (id === "openTin") return render(.47, (mix, strike, rustle) => {
+      strike(0, 2140, .46, .025);
+      strike(.054, 1080, .63, .056);
+      rustle(.04, .23, 1200, 6300, .56);
+      strike(.29, 1640, .39, .043);
+    });
+    if (id === "plop") return render(.2, (mix, strike, rustle) => {
+      mix(0, .12, t => env(t, .12, .005, .115) * sin(TAU * t * (237 - 820 * t)));
+      rustle(.006, .09, 140, 1200, .65);
+      strike(.021, 810, .16, .032);
+    });
     if (id === "clatter") return render(.85, (mix, strike, rustle) => {
       for (const [at, strength] of [[0, 1], [.129, .54], [.219, .33], [.274, .14]]) {
         strike(at, 696, .4 * strength, .084);
@@ -3391,6 +3402,8 @@ function makeAudio() {
     pounce: 0.109,
     purr: 0.12,
     snore: 0.045,
+    openTin: 0.095,
+    plop: 0.086,
     clatter: 0.092,
     grass: 0.081,
     dig: 0.125,
@@ -13977,7 +13990,7 @@ async function playArcade(id) {
   } else popup("arcade", '<h2 id="heading">Opening the arcade…</h2>', {});
   try {
     if (night) {
-      await arcadeScript("breakfast.js?v=2");
+      await arcadeScript("breakfast.js?v=3");
       if (currentArcade !== token || s !== round || dialog !== "arcade") return;
       show("modal", false);
       audio.start();

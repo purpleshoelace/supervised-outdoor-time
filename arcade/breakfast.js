@@ -712,6 +712,12 @@ h1 {
       noise = 0;
     const wakeTime = 3.03;
     const rollWarning = 1.55;
+    const openTinAt = 0.31,
+      scoopAt = 0.65,
+      serveAt = 1.13;
+    const pourAt = 0.4,
+      pourTime = 0.39,
+      firstBite = 1.85;
     let rollAt = rand(7, 11),
       rollAge = Infinity,
       fall = null,
@@ -778,8 +784,8 @@ h1 {
       pops.length = 0;
       outcome = id;
       const result = {
-        single: ["Breakfast is served!", "Brian got up for Epsilon. Eylem slept through it all."],
-        nova: ["Breakfast for two", "Brian got up. Nova heard the kibble and came running."],
+        single: ["Breakfast is served!", "Brian got up and opened a can of soft food."],
+        nova: ["Breakfast for two", "Soft food for Epsilon. Crunchy kibble for Nova."],
         fall: ["Over the edge!", "Eylem rolled over in her sleep. Epsilon landed on the rug."],
         late: ["Still asleep", "4 AM. Brian never got up. The snoring continues."],
       }[id];
@@ -788,7 +794,6 @@ h1 {
         cat.z = -0.135;
         cat.y = 0.035;
         cat.yaw = 0;
-        cue("treats");
         cue(id === "nova" ? "Nova" : "complete");
       } else {
         if (id === "late") {
@@ -802,7 +807,8 @@ h1 {
       $("kicker").textContent = clock() + "  ·  " + (won && bonus ? "+40 points" : "Breakfast Club");
       root.querySelector("h1").textContent = result[0];
       $("sub").textContent = result[1];
-      $("result").querySelector("p").textContent = won ? "Epsilon has graciously accepted." : "";
+      $("result").querySelector("p").textContent =
+        id === "nova" ? "Nobody had to wake Nova." : won ? "Epsilon has graciously accepted." : "";
       $("return").focus({ preventScroll: true });
     }
 
@@ -1584,6 +1590,11 @@ h1 {
       }
       if (phase === "play") ui();
       if (phase === "end" && won) {
+        const reached = (at) => sceneTime >= at && sceneTime - dt < at;
+        if (reached(openTinAt)) cue("openTin");
+        if (reached(serveAt)) cue("plop");
+        if (outcome === "nova" && reached(pourAt + pourTime)) cue("treats");
+        if (reached(firstBite + 0.21)) cue("lick");
         show("veil", sceneTime < 0.58);
         $("veil").style.opacity = 1 - smooth(sceneTime / 0.58);
       }
@@ -2029,6 +2040,73 @@ h1 {
         rise: fall ? -0.79 : 0.24,
       });
     }
+    // The tin sits beside Epsilon's bowl. Hinge the lid at the back rim.
+    function softFood(g) {
+      const x = -0.41,
+        z = -0.03,
+        silver = 0xd7e5ed;
+      g.ell(x + 0.012, -0.004, z, 0.164, 0.01, 0.14, 0x275163);
+      g.rod(x, 0, z, x, 0.14, z, 0.126, silver);
+      g.rod(x, 0.014, z, x, 0.126, z, 0.128, 0xffcf68);
+      g.rod(x, 0.14, z, x, 0.142, z, 0.113, 0x53617c);
+      // A little fish on the label.
+      g.ell(x + 0.015, 0.073, z + 0.126, 0.056, 0.033, 0.01, 0x197489);
+      g.rod(x - 0.04, 0.073, z + 0.119, x - 0.073, 0.073, z + 0.109, 0.006, 0x197489, 0.031);
+      g.ell(x + 0.043, 0.08, z + 0.136, 0.007, 0.007, 0.005, 0xfff0cb);
+      const angle = -2.24 * smooth((sceneTime - openTinAt) / (scoopAt - openTinAt));
+      g.box(x, 0.144, z - 0.117, 0.074, 0.014, 0.02, silver);
+      const lid = (r, lift, w, h, depth, color) =>
+        g.ell(
+          x,
+          0.144 - r * sin(angle) + lift * cos(angle),
+          z - 0.117 + r * cos(angle) + lift * sin(angle),
+          w,
+          h,
+          depth,
+          color,
+          angle,
+        );
+      lid(0.117, 0, 0.12, 0.01, 0.119, silver);
+      lid(0.117, -0.006, 0.103, 0.006, 0.102, 0x889bae);
+      lid(0.117, -0.009, 0.091, 0.006, 0.089, 0xc1d0dc);
+      lid(0.17, 0.013, 0.034, 0.008, 0.048, 0x657991);
+      lid(0.18, 0.019, 0.021, 0.004, 0.025, silver);
+
+      // One soft scoop arcs out of the tin and spreads into the gravy on landing.
+      const u = clamp((sceneTime - scoopAt) / (serveAt - scoopAt));
+      const land = sceneTime - serveAt;
+      const squash = sin(PI * clamp(land / 0.2));
+      const spread = 0.8 + 0.2 * smooth(land / 0.07) + 0.08 * squash;
+      const height = 1 - 0.31 * squash;
+      const cx = x * (1 - smooth(u)),
+        cz = z * (1 - u);
+      const base = 0.045 + 0.064 * u + 1.08 * u * (1 - u);
+      if (land >= 0) {
+        const r = 0.14 * spread;
+        g.ell(0, 0.115, 0, r, 0.018, r, 0xcb6741);
+        g.ell(-0.043, 0.126, 0.109, 0.029, 0.004, 0.006, 0xffbd78, 0, -0.33);
+      }
+      const scoop = (dx, dy, dz, w, h, d, color, tilt = 0) =>
+        g.ell(
+          cx + dx * spread,
+          base + dy * height,
+          cz + dz * spread,
+          w * spread,
+          h * height,
+          d * spread,
+          color,
+          0,
+          0,
+          tilt,
+        );
+      scoop(0, 0.026, 0, 0.125, 0.042, 0.112, 0xd96852);
+      scoop(-0.033, 0.056, -0.008, 0.086, 0.044, 0.088, 0xf08a69, 0.19);
+      scoop(0.041, 0.05, 0.029, 0.073, 0.036, 0.071, 0xf67e62, -0.27);
+      scoop(-0.043, 0.05, 0.059, 0.061, 0.028, 0.041, 0xff9b78, 0.23);
+      scoop(-0.041, 0.095, 0.023, 0.028, 0.006, 0.012, 0xffd9ac, 0.18);
+      scoop(0.062, 0.076, 0.063, 0.017, 0.005, 0.009, 0xffc3a3, -0.29);
+    }
+
     // Cut to the bowls at cat height.
     function aftermath(brush) {
       const { box: b, ell: e, rod: d } = brush([0, 0, 0]);
@@ -2044,7 +2122,7 @@ h1 {
       // Only Brian's blue pajamas and slippers appear at the bowls.
       for (const k of [-1, 1]) {
         const x = 0.84 + k * 0.139;
-        d(x, 0.118, -0.36, x, 1.45, -0.41, 0.094, 0x62909f, 0.134);
+        d(x, 0.118, -0.36, x, 3.6, -0.48, 0.094, 0x62909f, 0.184);
         d(x, 0.162, -0.36, x, 0.207, -0.36, 0.099, 0xffe7bd);
         e(x, 0.08, -0.254, 0.124, 0.069, 0.189, 0x323453);
         e(x, 0.103, -0.189, 0.127, 0.078, 0.124, 0x52798b);
@@ -2055,13 +2133,18 @@ h1 {
         g.ell(0.014, -0.004, 0.015, 0.246, 0.012, 0.207, 0x275163);
         g.rod(0, 0, 0, 0, 0.093, 0, 0.184, i ? 0xe69078 : 0x56b8b4, 0.159);
         g.ell(0, 0.094, 0, 0.162, 0.018, 0.162, 0xffe1bd);
-        g.ell(0, 0.104, 0, 0.14, 0.014, 0.14, 0x754336);
+        g.ell(0, 0.104, 0, 0.14, 0.014, 0.14, i ? 0x754336 : 0x337d86);
+        if (i === 0) {
+          softFood(g);
+          continue;
+        }
+        // Pour from the right so the stream clears Nova's face.
         for (let j = 0; j < 34; j++) {
-          const fall = clamp((sceneTime - 0.37 - 0.019 * j) / 0.39);
-          if (sceneTime < 0.37 + 0.019 * j) continue;
+          const fall = clamp((sceneTime - pourAt - 0.016 * j) / pourTime);
+          if (!fall) continue;
           g.ell(
-            sin(j * 2.4) * 0.022 * Math.sqrt(j),
-            0.129 + 0.009 * sin(j) + 1.34 * (1 - fall * fall),
+            sin(j * 2.4) * 0.022 * Math.sqrt(j) + 0.94 * (1 - fall),
+            0.129 + 0.009 * sin(j) + 1.08 * (1 - fall * fall),
             cos(j * 2.4) * 0.022 * Math.sqrt(j),
             0.022,
             0.017,
@@ -2070,19 +2153,24 @@ h1 {
           );
         }
       }
-      if (outcome === "nova")
+      if (outcome === "nova") {
+        const bite = sceneTime - firstBite - 0.19;
         drawCat(brush([0.305, 0.035, -0.135], -0.12, 1.21), {
           name: "Nova",
           t,
-          action: "eat",
-          age: sceneTime,
+          listen: { start: t - sceneTime + pourAt, hold: 0.54, turn: 0.46, rise: -0.25 },
+          action: bite > 0 ? "eat" : "sit",
+          age: abs(bite),
         });
-      const eating = sceneTime > 1.1 && sceneTime % 4 > 1.0;
+      }
+      // Epsilon occasionally sits back up between bites.
+      const cycle = sceneTime % 4.5;
       drawCat(brush([cat.x, 0.035, cat.z], 0.08, 1.27), {
         name: "Epsilon",
         t,
-        action: eating ? "eat" : "sit",
-        age: sceneTime,
+        listen: { start: t - sceneTime + openTinAt, hold: 0.43, turn: -0.65, rise: -0.38 },
+        action: cycle > firstBite ? "eat" : "sit",
+        age: min(abs(cycle - firstBite), 4.5 - cycle, sceneTime < 4.5 ? 1 : cycle),
       });
     }
 

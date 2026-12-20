@@ -13,7 +13,9 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 <details>
 <summary>Where can I find the minigames?</summary>
 
-As **Epsilon**, choose **Indoors → House wishes → Nest in the duvet** in the main bedroom. The clock advances while Epsilon sleeps. At 3 AM, choose **Demand breakfast**. Only Brian, on the right, will get up to feed him. Wake Brian before 4 AM by mixing meows, purrs, pounces and noisy objects. Eylem stays asleep. When she stirs, tap Brian’s side or the red throw to avoid getting knocked off the bed.
+As **Epsilon**, choose **Indoors → House wishes → Nest in the duvet** in the main bedroom. The clock advances while Epsilon sleeps. At 3 AM, choose **Demand breakfast**. Wake Brian on the right before 4 AM by mixing meows, purrs, pounces and noisy objects. Eylem stays asleep. When she stirs, tap Brian’s side or the red throw to avoid getting knocked off the bed.
+
+Brian gets up to open a can of soft food for Epsilon. Make enough noise and Nova joins him for a bowl of crunchy kibble.
 
 Tap the duvet to walk, swipe a bedside object to swat it, release **Meow** on mint, or tap Brian’s paw when it turns mint. Release **Purr** before Brian tunes you out. On a keyboard, move with WASD or arrows, hold Space to meow or R to purr, use K to swat and F to pounce. P opens the pause screen and controls.
 
