@@ -4,13 +4,13 @@
 
 Epsilon and Nova start together in the upstairs living room. Tap the cat portrait to switch between them anywhere in the house or yard. Each cat has a location and stamina of their own. The other cat can wander off or take a nap while you explore.
 
-Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, grooming earns two and Nova’s belly rubs earn three. Hearts unlock breakfast at five, the mouse hunt at ten and a chance to beg for dinner at fifteen. You keep every heart.
+Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, grooming earns two and Nova’s belly rubs earn three. Hearts unlock breakfast at five, the mouse hunt at ten, a chance to beg for dinner at fifteen and a bicycle race at twenty-five. You keep every heart.
 
 Brian, Eylem, Nova or Epsilon checks off each goal. Complete the list for a family celebration, then keep exploring. The main adventure has no deadline or score.
 
 **Continue** resumes the adventure in the same browser on the same device. Progress, both cats’ positions and the current cat save automatically in local storage. If you close the page during a minigame, you return to the house. Choose **Back to house** after a win to see your checkmark.
 
-To start over, open **Pause → Main menu → Reset game**. Choose **Cancel** to keep playing or confirm **Reset game** to clear the saved adventure in this browser. Sound, art style and the separate pinball record stay as they are.
+To start over, open **Pause → Main menu → Reset game**. Choose **Cancel** to keep playing or confirm **Reset game** to clear the saved adventure in this browser. Sound, art style, pinball record and best race time stay as they are.
 
 On a keyboard, use **WASD** or the arrow keys to move, **Space** to interact, **C** to switch cats, **L** for goals, **Q** for wishes, **Tab** for the map and **P** to pause. **U** takes the stairs and **H** heads for the door.
 
@@ -22,6 +22,21 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 
 <details>
 <summary>Where can I find the minigames?</summary>
+
+### Lunch Rush
+
+With **25 shared hearts**, choose **House wishes → Rub the bike** as either cat. When the bell rings in the garage, pick **Race for lunch**. A first rub can earn heart 25. Choose **Maybe later** to stay home and keep that heart.
+
+Race Eylem, Brian and the other cat to Glen Park Café. Your cat pedals automatically. Steer with **←** and **→** or **A** and **D**. On a touchscreen, hold the arrow buttons.
+
+- Follow a wheel closely to draft. Ride over the yellow arrows to accelerate.
+- Hold **Shift** or **Drift** while steering. Release when the bar turns gold to get a burst of speed.
+- Pick up a golden lunch bag and press **Space** or tap its icon. Espresso speeds you up. A bell slows riders just ahead. Jam leaves a sticky patch behind you.
+- Dodge the cones and avoid the curb. Press **P**, **Esc** or the pause button to review the controls, restart or return to the house.
+
+Win and choose **Back to house** for the **Window Seat** goal. Your best time stays in this browser. You can try again after any finish.
+
+### Other encounters
 
 With **15 hearts**, play as **Epsilon** and look for a red heart on the gray chair while Eylem cooks upstairs. Tap it or choose **House wishes → Climb the gray chair** to play **I Have Never Been Fed**. You can tap Eylem at her upstairs desk to send her to the kitchen. Give her time to get to the stove.
 
@@ -50,6 +65,6 @@ Revisit the same spot in the house to play again. You can also open the best-of-
 
 ## Running a local copy
 
-Keep the root `index.html` and the `arcade/` folder together. Open `index.html` in a browser with WebGL 2, or serve this directory with `python3 -m http.server`. The game runs as a static site. The kitchen scene loads on an eligible climb of the gray chair. The nighttime bedroom loads during Epsilon’s duvet nap. The office race loads when the player finds the ant. Pinball loads when the player accepts Nova’s invitation.
+Keep the root `index.html` and the `arcade/` folder together. Open `index.html` in a browser with WebGL 2, or serve this directory with `python3 -m http.server`. The game runs as a static site. The kitchen scene loads on an eligible climb of the gray chair. The nighttime bedroom loads during Epsilon’s duvet nap. The office race loads when the player finds the ant. Pinball loads when the player accepts Nova’s invitation. Lunch Rush loads from the garage. It includes its own local copy of Three.js, fonts and sound generator.
 
-[Game design and progression](DESIGN.md) covers the cats’ point of view, all three playable encounters, and ideas for household mischief and future missions.
+[Game design and progression](DESIGN.md) covers the cats’ point of view, the playable encounters, and ideas for household mischief and future missions.

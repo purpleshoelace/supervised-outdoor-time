@@ -624,7 +624,7 @@ kbd {
   width: 25px;
   height: 25px;
 }
-.mark.dinner i {
+.mark:is(.dinner,.lunch) i {
   background: #ffe2b0;
   color: #cb3a29;
 }
@@ -780,7 +780,7 @@ kbd {
   padding: 12px 5px;
   background: #eddfc2;
 }
-/* Let the player see the office during an encounter. */
+/* Keep the room in view during an encounter. */
 body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   visibility: hidden;
 }
@@ -799,14 +799,31 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
 .encounter .answers { display: flex; gap: 10px; }
 .encounter button { padding: 10px; min-height: 45px; }
 .encounter #later { flex: 2; background: #eddfc2; }
-.encounter #defend { flex: 4; margin: 0; }
+.encounter :is(#defend,#ride) { flex: 4; margin: 0; }
 #defend small { display: flex; align-items: center; gap: 3px; color: #ffed99; }
+#bikePrompt small {
+  color: var(--orange);
+  display: block;
+  font-size: 13px;
+  letter-spacing: .045em;
+  margin-bottom: 6px;
+}
+#bikePrompt #heading { text-wrap: balance; }
+#lunchGame {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  z-index: 11;
+  background: #fff8e5;
+}
 @media (max-width: 560px), (max-height: 530px) {
   #dialog:has(.encounter) { padding: 14px 12px 17px; border-radius: 20px; }
   #dialog:has(.encounter) #close { top: 7px; right: 8px; width: 30px; height: 30px; }
   .encounter #heading { font-size: 26px; }
   .encounter p { font-size: 14px; margin: 6px auto 10px; }
-  .encounter #defend, .encounter #later { font-size: 15px; padding: 6px; }
+  .encounter :is(#defend,#ride,#later) { font-size: 15px; padding: 6px; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   #modal:has(.encounter) { justify-items: end; align-items: center; }
@@ -1456,12 +1473,12 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   line-height: 1.16;
   gap: 4px;
 }
-.indoorList .dinner {
+.indoorList :is(.dinner,.lunch) {
   grid-column: 1 / -1;
   background: #ffe2b0;
   padding-inline: 14px;
 }
-.indoorList .dinner b { display: flex; gap: 5px; align-items: center; color: #ac381f }
+.indoorList :is(.dinner,.lunch) b { display: flex; gap: 5px; align-items: center; color: #ac381f }
 .indoorList small {
   display: block;
   font-size: 0.79em;
@@ -1683,7 +1700,7 @@ body:has(#panic:not([hidden])) #messages { margin-top: 28px }
 </style>
 </head>
 <body>
-<canvas id="yard" aria-label="A three-level backyard with a second garden beyond the low fence on the left"></canvas>
+<canvas id="yard" tabindex="-1" aria-label="A three-level backyard with a second garden beyond the low fence on the left"></canvas>
 <div id="markers" hidden></div>
 <div id="roomPins" hidden></div>
 <div id="mouseCaption" role="status" hidden></div>
@@ -3604,6 +3621,15 @@ function makeAudio() {
     ],
   };
   function synth(id) {
+    if (id === "bikeBell") return render(1.18, (mix, strike, rustle) => {
+      // A thumb lever clicks back against the dome on release.
+      for (const at of [0, 0.18]) {
+        rustle(at, 0.034, 930, 4710, 0.32);
+        strike(at, 1658, 0.74, 0.185);
+        strike(at, 1664, 0.28, 0.16);
+        strike(at, 3420, 0.26, 0.091);
+      }
+    });
     if (id === "snore") return render(2.25, (mix, strike, rustle) => {
       const rasp = noise(80, 540);
       mix(0, 1.32, t => {
@@ -3872,6 +3898,7 @@ function makeAudio() {
     noticed: 0.074,
     caught: 0.13,
     chime: 0.082,
+    bikeBell: 0.083,
     complete: 0.095,
     escape: 0.103,
     home: 0.124,
@@ -3887,7 +3914,7 @@ function makeAudio() {
     air: 0.019,
     birds: 0.008,
   };
-  const ui = new Set(["click", "home", "timeout", "start", "squeak"]);
+  const ui = new Set(["click", "home", "timeout", "start", "squeak", "bikeBell"]);
   // The build validates the format and strips the WAV headers.
   const nextTake = new Map();
   function recorded(id) {
@@ -10243,6 +10270,11 @@ function furnishDown(r) {
         ell(3.199, 1.013, 1.96, 0.173, 0.049, 0.098, rubber);
         link(head, [2.671, 1.095], 0.022, ink);
         rod(2.671, 1.095, 1.721, 2.671, 1.095, 2.199, 0.021, steel);
+        // Brass bell just inside the grip.
+        rod(2.671, 1.095, 2.04, 2.671, 1.136, 2.04, 0.018, ink);
+        ell(2.671, 1.146, 2.04, 0.052, 0.035, 0.052, 0xf5ae3d);
+        ell(2.681, 1.172, 2.056, 0.018, 0.008, 0.011, 0xfff1c1);
+        rod(2.658, 1.127, 2.042, 2.614, 1.144, 2.079, 0.009, ink);
         for (const side of [-1, 1]) {
           rod(2.671, 1.095, 1.96 + side * 0.119, 2.671, 1.095, 1.96 + side * 0.245, 0.03, rubber);
           rod(3.018, 0.289, 1.96 + side * 0.058, 3.112, 0.187, 1.96 + side * 0.158, 0.017, steel);
@@ -12540,6 +12572,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       return p.name === "Epsilon" && home.cooking &&
         s.hearts + (s.done.grayChair ? 0 : 1) >= goalById.fuss.need;
     },
+    get lunchReady() {
+      return s.hearts + (s.done.bike ? 0 : 1) >= goalById.lunch.need;
+    },
     exit, stairs, grids,
     get people() { return this.peopleOn(p.floor); },
     peopleOn(f) { return f < 0 ? [] : [s.human.inside, s.brian.inside].filter(a => a.floor === f); },
@@ -13118,6 +13153,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
         return false;
       }
       if (a.id === "kibble") signal("officeBowl");
+      if (a.id === "bike") signal("bikeBell");
     }
     return true;
   }
@@ -15192,6 +15228,8 @@ const goals = [
     hint: "After the catch, stay upstairs until Brian and Eylem both look under the sofa." },
   { id: "fuss", title: "Make a Fuss", character: "Eylem", need: 15,
     hint: "As Epsilon, climb the gray chair upstairs while Eylem cooks. Win her over four times for a bite of chicken." },
+  { id: "lunch", title: "Window Seat", character: "Brian", need: 25,
+    hint: "As either cat, rub the orange bike in the garage. Win the race to Glen Park Café for the sunny window seat." },
 ];
 const goalCount = (done) => goals.filter(g => done[g.id]).length;
 const goalById = Object.fromEntries(goals.map(g => [g.id, g]));
@@ -16526,6 +16564,20 @@ function houseCamera(dt) {
     a.x = focus[0];
     a.z = mix(focus[2], a.z, near);
   }
+  // The bike wish ends before the bell rings. Hold both bikes and the
+  // listening cat in the shot until the player answers the invitation.
+  if (dialog === "lunch" || (m?.a.id === "bike" && h.lunchReady)) {
+    const u = dialog === "lunch" ? 1 : clamp(m.time / 0.66);
+    const side = innerHeight <= 460 && ratio > 1;
+    const span = Math.max(2.37, (side ? 4.82 : 2.77) / ratio);
+    const dx = side ? span * ratio * 0.23 : 0;
+    a.angle = mix(a.angle, 0.96, u);
+    a.pitch = mix(a.pitch, 0.39, u);
+    a.span = mix(a.span, span, u);
+    a.x = mix(a.x, 2.91 + dx * Math.cos(0.96), u);
+    a.z = mix(a.z, 11.85 - dx * Math.sin(0.96), u);
+    a.y = mix(a.y, 0.54 - (side ? 0 : span * 0.16), u);
+  }
   if (h.travel) {
     a.x = 1.34;
     a.angle = 0.31;
@@ -16621,6 +16673,8 @@ function houseFrame(dt, dreamSeconds = 0) {
       const inTub = (c === h.p ? h.task : c.job)?.a.id === "tub" && c.action === "sit";
       const look = inTub
         ? { ...c, listen: { start: c.t - c.age, hold: 1.46, turn: 0.69, rise: 0.37 } }
+        : c === h.p && dialog === "lunch"
+        ? { ...c, listen: { start: c.t - 0.33, hold: 1, turn: 0.69, rise: 0.43 } }
         : c === h.p && bowl > 1.36
         ? { ...c, listen: { start: c.t - (bowl - 1.36), hold: 1.55, turn: -0.82, rise: -0.51 } }
         : c;
@@ -16636,7 +16690,7 @@ function houseFrame(dt, dreamSeconds = 0) {
         g.ell(size * Math.cos(a), 0.042, size * Math.sin(a), 0.019, 0.009, 0.047, col, 0, -a);
       }
     };
-    if ((!h.task && !h.travel && !bowl) || s.map) ring(h.p.p, s.map ? 0.47 : 0.36, 0xffe296);
+    if ((!h.task && !h.travel && !bowl && dialog !== "lunch") || s.map) ring(h.p.p, s.map ? 0.47 : 0.36, 0xffe296);
     if (h.target) ring(h.target.p, 0.16, 0xfff7cf);
   }, !s.map && roomAt(f, h.p.p) === "office" && Math.cos(view.angle) > 0
     ? yardResidents : null);
@@ -16841,6 +16895,84 @@ function offerLitter(m) {
   button.onpointercancel = () => { pressed = undefined; };
 }
 
+function offerLunch() {
+  if (!canAttempt("lunch")) return;
+  popup("lunch",
+    '<div id="bikePrompt" class="encounter"><small>Eylem calls out</small>' +
+    '<h2 id="heading">“Lunch at Glen Park Café?”</h2>' +
+    '<p id="bikeStory">“First one there gets the window seat!” says Brian.</p>' +
+    '<div class="answers"><button id="later">Maybe later</button>' +
+    '<button class="main" id="ride">Race for lunch</button></div></div>',
+    { later: dismiss, ride: rideForLunch },
+  );
+  audio.play("bikeBell");
+  $("ride").focus({ preventScroll: true });
+}
+
+// The race owns its renderer and controls. Keep the house frozen behind
+// the invitation while it loads, with a way to leave even on a slow network.
+let closeLunch = null;
+function rideForLunch() {
+  if (closeLunch) return;
+  const button = $("ride");
+  button.disabled = true;
+  button.textContent = "Getting the bikes…";
+  const frame = document.createElement("iframe");
+  frame.id = "lunchGame";
+  frame.title = "Race for lunch at Glen Park Café";
+  frame.style.visibility = "hidden";
+  frame.src = "./arcade/lunch/index.html?cat=" + s.player.name + "&sound=" + (muted ? 0 : 1);
+  const timer = setTimeout(unavailable, 25000);
+  closeLunch = () => {
+    clearTimeout(timer);
+    window.removeEventListener("message", raceMessage);
+    frame.remove();
+    $("modal").inert = false;
+    closeLunch = null;
+  };
+  function unavailable() {
+    if (!frame.isConnected) return;
+    closeLunch();
+    $("bikeStory").textContent = "The race couldn’t load. Your wish still counts. Try the bike again later.";
+    button.hidden = true;
+    $("later").textContent = "Keep exploring";
+    $("later").focus({ preventScroll: true });
+  }
+  function raceMessage(event) {
+    // Local file frames may have opaque origins. Check the actual window
+    // in both modes and require a matching origin on the hosted site.
+    if (event.source !== frame.contentWindow ||
+        (location.protocol !== "file:" && event.origin !== location.origin)) return;
+    const data = event.data;
+    if (data?.type === "lunch-error") return unavailable();
+    if (data?.type === "lunch-ready") {
+      clearTimeout(timer);
+      $("modal").inert = true;
+      frame.style.visibility = "visible";
+      frame.focus({ preventScroll: true });
+    }
+    if (data?.type === "lunch-sound" && typeof data.sound === "boolean") {
+      muted = !data.sound;
+      save("mute", +muted);
+      soundIcon();
+    }
+    if (data?.type === "lunch-exit") {
+      const won = data.won === true;
+      dismiss();
+      release();
+      $("yard").focus({ preventScroll: true });
+      if (won) s.achieve("lunch");
+      signal("text", {
+        message: "The bell is still ringing. “We haven’t even left yet!” says Eylem.",
+        time: 5.5,
+      });
+    }
+  }
+  frame.onerror = unavailable;
+  window.addEventListener("message", raceMessage);
+  document.body.append(frame);
+}
+
 function offerAntRace() {
   const ready = loadAntGame();
   const line = choice === "Nova"
@@ -16904,22 +17036,26 @@ function roomList() {
       '<div class="roomLegend">' + (f ? "Upstairs" : "Downstairs") + '</div><div class="list indoorList">';
     const wishes = h.actions.filter(a => a.floor === f);
     const chair = h.dinnerReady ? wishes.find(a => a.id === "grayChair") : null;
+    const bike = h.lunchReady ? wishes.find(a => a.id === "bike") : null;
     if (chair) wishes.unshift(...wishes.splice(wishes.indexOf(chair), 1));
+    if (bike) wishes.unshift(...wishes.splice(wishes.indexOf(bike), 1));
     for (const a of wishes) {
       const key = "w-" + a.id,
         done = !!s.done[a.id];
+      const invitation = a === chair ? "Make a Fuss" : a === bike ? "Race for lunch" : "";
       html +=
         '<button id="' +
         key +
         '" class="' +
-        (a === chair ? "dinner" : done ? "checked" : "") +
+        (a === chair ? "dinner" : a === bike ? "lunch" : done ? "checked" : "") +
         '"><span><small>' +
         homeRooms[a.room][5] +
         (a.id === "grayChair" ? (h.cooking ? " · Eylem is cooking!" : " · Try at dinnertime") : "") +
+        (a.id === "bike" && !bike ? " · Race at " + goalById.lunch.need + " ♥" : "") +
         "</small>" +
         a.label +
         "</span><b>" +
-        (a === chair ? icon("heart") + "Make a Fuss" : done ? icon("check") : "+" + a.hearts + " ♥") +
+        (invitation ? icon("heart") + invitation : done ? icon("check") : "+" + a.hearts + " ♥") +
         "</b></button>";
       buttons[key] = () => sendHomeCat(a);
     }
@@ -17066,10 +17202,12 @@ function houseHud() {
       y > innerHeight - 10;
     if (el.hidden) continue;
     const dinner = spot.id === "grayChair" && h.dinnerReady;
-    const key = dinner ? "heart" : !spot.hearts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
+    const lunch = spot.id === "bike" && h.lunchReady;
+    const key = dinner || lunch ? "heart" : !spot.hearts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
     el.className = "mark" + (active ? " active" : "") +
-      (dinner ? " dinner" : !spot.hearts ? " door" : s.done[spot.id] ? " done" : "");
+      (dinner ? " dinner" : lunch ? " lunch" : !spot.hearts ? " door" : s.done[spot.id] ? " done" : "");
     if (spot.id === "grayChair") set(el.lastChild, dinner ? "Make a Fuss" : spot.label);
+    if (spot.id === "bike") set(el.lastChild, lunch ? "Race for lunch" : spot.label);
     if (el.dataset.kind !== key) {
       el.firstChild.innerHTML = icon(key);
       el.dataset.kind = key;
@@ -17304,6 +17442,7 @@ function signal(type, data) {
   }
   if (type === "litter") return offerLitter(data);
   if (type === "officeBowl") return offerAntRace();
+  if (type === "bikeBell") return offerLunch();
   if (type === "mischief") {
     const el = document.createElement("div");
     el.innerHTML = icon("check") + "<span><b>" + data.title + "</b> · " + data.joke + "</span>";
@@ -17920,6 +18059,7 @@ function pointAtGame(e) {
   }
 }
 function dismiss() {
+  closeLunch?.();
   if (dialog === "reset") {
     $("title").inert = $("tools").inert = false;
     $("dialog").removeAttribute("aria-describedby");
@@ -18208,7 +18348,7 @@ for (let ev of ["pointerup", "pointercancel", "lostpointercapture"])
 window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   let k = e.key.toLowerCase();
-  if (houseGame) return;
+  if (houseGame || (dialog === "lunch" && $("modal").inert)) return;
   if (dialog) {
     if (dialog === "litter" && k === " " && $("peeNow") && document.activeElement !== $("close")) {
       e.preventDefault();

@@ -8,9 +8,21 @@ That change of perspective gives *Supervised Outdoor Time* room for both a quiet
 
 ## What you can play today
 
-Both cats start upstairs and share one open-ended adventure. **Goals** lists nine accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse, get both humans to investigate and charm Eylem into sharing her dinner. The last checkmark brings the family together for a celebration. Play continues.
+Both cats start upstairs and share one open-ended adventure. **Goals** lists ten accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse, get both humans to investigate, charm Eylem into sharing her dinner and win the window seat at Glen Park Café. The last checkmark brings the family together for a celebration. Play continues.
 
 New wishes earn one heart each unless the activity specifies a larger reward. The first grooming session the player initiates earns two. Both cats share each first visit. Switching cats changes the camera, available actions and stamina while leaving the checklist and heart balance intact. Hearts unlock experiences and are never spent.
+
+### Lunch Rush
+
+One of the cats brushes a cheek against the orange bike. The bell rings. Eylem calls down about lunch at Glen Park Café. Brian says the first one there gets the window seat. As far as the cats are concerned, the race is on.
+
+Either cat can discover the race with 25 shared hearts, counting the first bike rub. Brian and Eylem ride the two orange utility bikes from the garage. Epsilon rides a teal bike with a headlamp. Nova has a pink one with a daisy. The player controls the cat who rang the bell.
+
+The ride opens with a series of bends, eases into a long run along Cayuga, climbs Lyell through two underpasses and turns at BART for the last block on Diamond. Drafting, cornering, power-ups and the rising grade all change the pace. All four bikes compete for one finish line. The winner gets the sunny booth, a trophy and lunch.
+
+Back in the garage, the bell is still ringing. Everyone is still home. Brian signs off on **Window Seat** if the player's cat won, even if the player raced again and lost before returning.
+
+See the [course notes and visual references](arcade/lunch/COURSE.md) for the route and the details that carry across the ride.
 
 ### A drink by the gray chair
 
@@ -158,6 +170,8 @@ The sofa scene uses the house renderer, the player’s selected art style and No
 [Breakfast Club](arcade/breakfast.js) uses the house renderer and cat models with separate scene state, input handlers and audio cues. The player’s duvet task sends its signal while Epsilon sleeps. Its per-nap flag keeps the wish and dream from triggering twice when the house resumes. The house marks the goal when the player returns with a win.
 
 [I Have Never Been Fed](arcade/fuss.js) uses a perspective camera on the house renderer and overlays Epsilon’s paws. The cooking and reaction poses belong to Eylem’s existing model. The chair visit stays paused during play. Its dinner flag prevents a second invitation after the player returns.
+
+[Lunch Rush](arcade/lunch/game.js) opens in a temporary frame when the player accepts the bike invitation. The house checks the heart balance and listens only to that frame. It resumes on exit and marks the goal after a win. The race stores the best elapsed time separately in `sot.lunch.best.v1`. The existing house save format is unchanged.
 
 Add future goals to the `goals` array with a stable ID, a title, a character, a hint and an optional heart requirement. Check `canAttempt(id)` at entry. Call `s.achieve(id)` only on success. The browser saves the completed IDs and the hearts earned per activity in `sot.adventure.v1`. Growing the list preserves old checkmarks, and completing a new batch can trigger the celebration again.
 

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#132538">
+<title>Lunch Rush • Supervised Outdoor Time</title>
+<link rel="stylesheet" href="race.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol viewBox="0 0 24 24" id="flag"><path d="M4 22V3m0 1c7-6 9 5 17-1v12c-7 6-10-5-17 0" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+<symbol viewBox="0 0 24 24" id="sound"><path d="M2 9h4l6-5v16l-6-5H2z"/><path d="M15 8q4 4 0 8m3-11q7 7 0 14" stroke="currentColor" stroke-width="2.3" fill="none"/></symbol>
+<symbol viewBox="0 0 24 24" id="mute"><path d="M2 9h4l6-5v16l-6-5H2z"/><path d="m15 9 7 7m0-7-7 7" stroke="currentColor" stroke-width="2.6" fill="none"/></symbol>
+<symbol viewBox="0 0 24 24" id="help"><path d="M7 8a5 5 0 1 1 7 4.2c-1.6.8-2 1.3-2 3.5" stroke="currentColor" stroke-width="3.5" fill="none"/><circle cx="12" cy="20" r="1.9"/></symbol>
+<symbol viewBox="0 0 24 24" id="bars"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+<symbol viewBox="0 0 24 24" id="right"><path d="M3 9h10L9 3h6l8 9-8 9H9l4-6H3z"/></symbol>
+<symbol viewBox="0 0 24 24" id="fast"><path d="M1 4h6l6 8-6 8H1l6-8zm10 0h6l6 8-6 8h-6l6-8z"/></symbol>
+<symbol viewBox="0 0 24 24" id="Espresso"><path d="M1 6h16v3h2a4 4 0 0 1 0 8h-4q-1 3-6 3t-8-6zm16 5v3h2a1.5 1.5 0 0 0 0-3zM4 1h2v3H4zm4 0h2v3H8zm4 0h2v3h-2z"/></symbol>
+<symbol viewBox="0 0 24 24" id="Bell"><path d="M2 18c5-4 0-13 8-14V2h4v2c8 1 3 10 8 14zm7 1a3 3 0 0 0 6 0z"/></symbol>
+<symbol viewBox="0 0 24 24" id="Jam"><path d="M4 2h16v4H4zm2 5h12l2 3v10l-2 2H6l-2-2V10zm6 6c-3-5-8 0 0 5 8-5 3-10 0-5" fill-rule="evenodd"/></symbol>
+</defs></svg>
+<canvas id="ride" aria-label="A bicycle race through San Francisco to Glen Park Café"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="loading"><span class="checks"></span> Rolling out the bikes…</div>
+<main id="ui" hidden>
+<section id="menu" class="panel">
+  <div class="title">
+    <div class="kicker"><span class="checks"></span> SAN FRANCISCO</div>
+    <h1><span>LUNCH</span><span>RUSH</span></h1>
+  </div>
+  <div class="route">Otsego <svg><use href="#fast"/></svg> Glen Park Café</div>
+  <div class="choices">
+    <div id="riders"><button id="Epsilon">Epsilon</button><button id="Nova">Nova</button></div>
+    <button id="start" class="primary">Race for lunch <svg><use href="#fast"/></svg></button>
+    <button class="back">Back to house</button>
+  </div>
+</section>
+<section id="hud" hidden>
+  <div id="ranking"><span id="rank">4</span><sup id="ord">th</sup><span id="total"> / 4</span></div>
+  <div id="speed"><span id="km">0</span> km/h</div>
+  <div id="run">
+    <div id="location"><span id="street"></span><span id="time"></span></div>
+    <div id="bar"><div id="distance"></div><i id="marker"></i></div>
+    <div id="nav"><svg><use href="#right"/></svg><span id="turn"></span></div>
+  </div>
+  <canvas id="map" width="280" height="338" aria-label="Race positions on the route"></canvas>
+  <div id="toast" role="status"></div>
+  <div id="count"></div>
+  <div id="drive">
+    <div id="steer">
+      <button id="left" aria-label="Steer left"><svg><use href="#right"/></svg></button>
+      <button id="rightKey" aria-label="Steer right"><svg><use href="#right"/></svg></button>
+    </div>
+    <div id="actions">
+      <button id="drift"><span>Drift</span><kbd>Shift</kbd></button>
+      <button id="item"><svg><use href="#help"/></svg><span>Item</span><kbd>Space</kbd></button>
+    </div>
+    <div id="charge"><div></div></div>
+  </div>
+</section>
+<section id="result" class="panel" hidden>
+  <div class="kicker"><span class="checks"></span> GLEN PARK CAFÉ</div>
+  <h2 id="place">1ST PLACE</h2>
+  <p id="finishText"></p>
+  <div id="times"><span>Your time <b id="yourTime"></b></span><span id="record"></span></div>
+  <div class="choices">
+    <button id="again" class="primary">Race again <svg><use href="#fast"/></svg></button>
+    <button class="back">Back to house</button>
+  </div>
+</section>
+<div id="shade" hidden>
+  <section id="guide">
+    <h2>How to race</h2>
+    <p id="tip">First to Glen Park Café wins the window seat.</p>
+    <div id="tips">
+      <p><b>Steer</b> <kbd>←</kbd> <kbd>→</kbd> <kbd>A</kbd> <kbd>D</kbd> <span>Pedaling is automatic. Dodge cones and follow a rider closely to draft.</span></p>
+      <p><b>Drift</b> <kbd>Shift</kbd> <span>Hold while steering. Release when the bar turns gold for a boost.</span></p>
+      <p><b>Use item</b> <kbd>Space</kbd> <span>Grab a golden lunch bag. Espresso gives you speed, the bell slows riders ahead and jam sticks to tires behind you.</span></p>
+    </div>
+    <button id="resume" class="primary">Got it</button>
+    <div id="pauseOptions"><button id="restart">Restart</button><button class="back">Back to house</button></div>
+  </section>
+</div>
+<div id="tools">
+  <button id="audio" aria-label="Mute"><svg><use href="#sound"/></svg></button>
+  <button id="pause" aria-label="How to race"><svg><use href="#help"/></svg></button>
+</div>
+</main>
+<script>
+function unavailable(){
+  document.querySelector('#loading').hidden=false;
+  document.querySelector('#loading').textContent='The ride needs WebGL and all its local files. Reload to try again.';
+  if(parent!==window)parent.postMessage({type:'lunch-error'},'*');
+}
+window.addEventListener('error',unavailable,{once:true});
+</script>
+<script src="three.min.js"></script>
+<script src="course.js"></script>
+<script src="scenery.js"></script>
+<script src="riders.js"></script>
+<script src="booth.js"></script>
+<script src="race.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body></html>
