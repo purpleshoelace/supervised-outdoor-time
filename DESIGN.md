@@ -1,0 +1,95 @@
+# What the cats think is happening
+
+Brian sees Epsilon staring at a piece of kibble. Epsilon sees the advance guard of an army.
+
+**The minigames are how the cats imagine the mundane actions and conflicts they encounter.** For a few seconds we take a cat’s interpretation of events completely seriously. Then we pull back far enough to see what the humans saw.
+
+That change of perspective gives *Supervised Outdoor Time* room for both a quiet afternoon and a desperate race for breakfast. The more familiar the room, the funnier it is when an ordinary object becomes the center of the universe.
+
+## What you can play today
+
+Epsilon and Nova can grant four distinct wishes across the house and yard, then collect their treats. A player can take five minutes or leave the timer off. A perfectly good afternoon might involve a sunny patch of floor, a lap, a window and a snack.
+
+### One tiny ant
+
+In the upstairs office, choose **Crunch kibble**. The camera follows the cat to the dish. An ant in a red headband makes off with a crumb. Epsilon takes it personally. If Nova spots it first, she calls in Epsilon.
+
+| Moment | What the player experiences | Why it matters |
+|---|---|---|
+| Notice | One ant on the rim of a familiar bowl | The surprise belongs to this place. Walking through the room or watching the other cat eat leaves the player alone. |
+| Decide | **Defend breakfast!** or **Maybe later** | The ordinary wish is already complete. A player who came for a quiet snack can have one. |
+| Imagine | Epsilon races a colony through a kitchen obstacle course | A golden fish boosts whoever gets it. Miss one and the ants take it. The tiny rival in the headband is now leading the pack. |
+| Resolve | The first to two bowls wins the match | Each race ends with somebody eating. Epsilon licks his nose or watches his breakfast disappear, ears drooping. Even a loss has a payoff. |
+| Come back | The same cat is still beside the same dish. One ant scurries away. | The whole epic struggle cost the household one crumb. Nobody else noticed. |
+
+The first **Crunch kibble** grants one wish and 15 points. The first match win adds **25 points once per household round**. A loss, a skipped race or an early exit costs nothing. Repeat visits let you race again. Replaying an ending changes no scores. The invitation and the race pause the house clock, including in the five-minute game.
+
+The downstairs kitchenette bowl still means **Check the bowl**. The upstairs fridge still means **Ask for a snack**. Both are useful activities in their own right.
+
+### How to design another encounter
+
+1. **Write what a human sees in one sentence.** If the event is already spectacular, look for a smaller starting point.
+2. **Name the cat’s concern.** Hunger, pride, curiosity and territorial outrage suggest different games. Pick a mechanic that lets the player act on that concern.
+3. **Carry one recognizable detail across the cut.** The same ant, the same orange ball, the same patch of sunlight. Let the player make the connection.
+4. **Give the player a choice and a way back.** Keep the surprise discoverable. Make the first encounter reliable, then let players revisit the same object deliberately.
+5. **Write both endings before building the level.** A missed pounce can be as memorable as a perfect one. Leave time for a reaction, and make it easy to continue.
+6. **Return to a small consequence.** A crumb is gone. A human has looked up. A tail is sticking out from under the sofa. The household can carry the story forward.
+
+## Where the larger game could go
+
+The ideas below are proposals for future play. The current release keeps the four-wish game and adds the office encounter.
+
+### Give each cat an agenda
+
+Offer one optional ambition for the day. State the outcome and let the player work out how to get it. A player pursuing **The Perfect Nap** might want a human seated in a sunny room with both hands free. Someone else might be working on **The Great Escape** and want that very same human occupied for entirely different reasons.
+
+Side quests should reward an ingenious detour, a bit of trouble or an especially audacious way of completing the primary objective. Keep ordinary wishes available throughout. Someone who ignores the plan should still have a satisfying day.
+
+### Make humans worth studying
+
+The strategy comes from learning what each person knows and how they react. Brian can know that a cat is meowing without knowing that Eylem just fed it. Eylem can hear a crash without seeing who pushed the glass. A doorway, a routine and a few seconds of distraction suddenly matter.
+
+| Cat behavior | Human response | Opportunity |
+|---|---|---|
+| Meow and walk away | Follow the cat | Lead a witness away from the kitchen |
+| Stare intently out the window | Come see what the cat sees | Free up a warm chair |
+| Knock a pen off the desk | Look under the desk | Get access to the keyboard |
+| Sit on a lap | Postpone getting up | Give the other cat time to work on the fence |
+
+Show these changes through glances, footsteps, short lines of dialogue and visible actions. A player should be able to tell why a trick succeeded or why it failed. As the humans learn a trick, give the cats another way to try it.
+
+### A first mission to try next — Second Breakfast
+
+*You have already been fed. This is irrelevant.*
+
+Eylem gave you breakfast. Convince Brian to give you another helping.
+
+- **Observe.** Is Eylem cooking? Is Brian sitting down? Does either of them have a clear view of the fridge?
+- **Create an opening.** Wait for Eylem to leave, lead her to the office window, or enlist the other cat to cause a commotion.
+- **Make the case.** Use **Ask for a snack** while Brian can hear you. Let him follow you to the bowl.
+- **Handle the interruption.** If Eylem walks in and says “I already fed you,” the player has learned something. Let them try a different plan.
+- **Reward the story.** Give the main reward for the second helping. Recognize optional feats such as getting both humans involved or moving the pen in the process. An ant encounter could become part of the story without being required to finish it.
+
+Start with a few visible routines and one remembered fact per human. Later, let the player switch cats. Epsilon could specialize in moving, stealing and opening things. Nova could be particularly good at recruiting and distracting people. The unattended cat should retain enough independence to abandon an assignment for a promising patch of sun.
+
+### More moments worth imagining
+
+| At home | In the cat’s imagination | Back in the room |
+|---|---|---|
+| Nova sees a mouse vanish under furniture | A pinball table where her paws are flippers, furniture legs are bumpers and a ball opens a route for the mouse. She has to catch it once it appears. | Nova lifts one paw to inspect her prize. The mouse escapes. She checks under the other paw. |
+| A butterfly settles on a flower | Either cat waits, judges the arc and commits to a perfectly timed pounce. Landing over the butterfly wins. | The butterfly flutters away unharmed a moment later. |
+| A glass is perilously close to the edge | A game of delicate, increasingly indefensible taps | Someone comes in with a towel. The other cat has an opening. |
+
+### Keep the best stories
+
+Use the existing score for clear, bounded bonuses. A side game should be worth discovering once without becoming the most profitable thing to repeat all afternoon. Track **contentment** through comfort and affection, **mischief** through schemes and escapes, and **achievement** through completed plans. These can shape the end-of-day verdict without putting three more meters on screen.
+
+Over time, a household album could remember firsts, unlikely combinations and personal records. A photograph of both humans looking for the same cat is a better souvenir than a higher-level meow.
+
+When playtesting, ask what the player thought the human saw, what the cat believed, and what they wanted to try next. If someone says “I bet I could get Brian into the kitchen while Eylem’s at the window,” the household is starting to work.
+
+## Integration notes
+
+The player’s completed `kibble` action in [the house](index.html) sends `officeBowl`. The house owns the invitation, time, selected cat, score and once-per-round reward. [The race](arcade/ants.js) owns the course, controls, artwork, sound and endings. It returns a match result when the player leaves. The public site needs only static files.
+
+For a future encounter, check both cats, both timer settings, a canceled action, a declined invitation, an interrupted download, a loss, a win, a repeat win and a fresh round. Confirm that a companion acting independently cannot open a game, that returning restores the same place, and that ordinary wishes and treat collection still work.
