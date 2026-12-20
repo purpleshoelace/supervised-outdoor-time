@@ -1661,6 +1661,25 @@ body.fussing #yard { width:var(--kitchen-width); height:var(--kitchen-height) }
   #watch { top: calc(var(--top) + 50px) }
   #messages { top: calc(var(--top) + 90px) }
 }
+
+#panic:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--glass);
+  color: #402e24;
+  display: flex;
+  gap: 12px;
+  padding: 5px 11px;
+  border-radius: 14px;
+  font: 700 12px/1 system-ui;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+}
+#panic progress { width: 46px; height: 9px; accent-color: #c44631; vertical-align: middle }
+#brianPanic { accent-color: #30598b }
+body:has(#panic:not([hidden])) #messages { margin-top: 28px }
 </style>
 </head>
 <body>
@@ -1697,7 +1716,10 @@ body.fussing #yard { width:var(--kitchen-width); height:var(--kitchen-height) }
   <button id="goals" title="Cat goals (L)" aria-keyshortcuts="L"><i data-i="list"></i>Goals <span></span></button>
   <button id="wishes" title="Wishes (Q)" aria-label="Open wish list" aria-keyshortcuts="Q"><i data-i="paw"></i><span>Wishes</span></button>
  </div>
- <div id="watch"><i data-i="eye"></i><span></span><div><div></div></div></div>
+ <div id="watch"><section id="panic" hidden aria-label="Panic">
+   <label>Eylem <progress id="eylemPanic" value="0"></progress></label>
+   <label>Brian <progress id="brianPanic" value="0"></progress></label>
+ </section><i data-i="eye"></i><span></span><div><div></div></div></div>
  <div id="zoom" role="group" aria-label="Camera zoom">
   <button id="closer" aria-label="Zoom in" title="Zoom in (+)">+</button>
   <button id="autoZoom" aria-pressed="true" title="Reset rotation and zoom (R or 0)" aria-label="Automatic camera">Auto</button>
@@ -4198,6 +4220,11 @@ function drawHuman(g, h) {
       0.094 + step * 0.086 + s * s * (inside ? 0 : 0.126),
       0.235 * swing + (inside ? 0.365 + 0.023 * sign : 0.61) * s * s + 0.075 * lift,
     ];
+    if (h.climb) {
+      const phase = sat((h.climb - (sign < 0 ? 0 : 0.31)) / 0.69);
+      ankle[1] += 0.82 * sin(PI * phase);
+      ankle[2] += 1.04 * (ease(phase) - ease(h.climb));
+    }
     const knee = bend(hip, ankle, 0.44, 0.444, sign * 0.032, 0, 1);
     line(hip, knee, 0.108, pants, 0.08);
     bead(knee, 0.081, pants);
@@ -4617,6 +4644,8 @@ function drawHuman(g, h) {
           line(tine(i), [tine(i)[0], end[1] - 0.053, end[2] - 0.03], 0.009, 0x427471);
       } else wrist = blend(wrist, [-0.16, 0.52, 0.28], chore);
     }
+    if (h.climb && !h.pickup)
+      wrist = blend(wrist, [sign * 0.21, 0.75, 0.39], sin(PI * h.climb));
     if (h.pickup) {
       const { height, forward, grip } = h.pickup;
       wrist = blend(wrist, [sign * 0.1, height + 0.115, forward + 0.046], grip);
@@ -8204,7 +8233,7 @@ function createBirds(
   function tick(dt) {
     s.feedAge += dt;
     s.feedFocus = Math.max(0, s.feedFocus - dt);
-    if (s.t >= s.nextFeed) start(false);
+    if (s.t >= s.nextFeed && !s.rescue.urgent) start(false);
     watchYard(dt);
     update(collector, dt);
     update(blue, dt);
@@ -8646,7 +8675,7 @@ function createStick(
 
 
 // Keep the wrists and the cat on the same moving support, in human-local metres.
-function createPickup(h, cat, { paths, stroll, pose }) {
+function createPickup(h, cat, { paths, stroll, pose, via, transfer }) {
   const start = cat.p.slice(),
     facing = dir(h.p, start),
     turn = wrap(facing - h.yaw),
@@ -8659,7 +8688,7 @@ function createPickup(h, cat, { paths, stroll, pose }) {
     arrivalYaw;
   pose(h, "catch");
   pose(cat, "startle");
-  paths(h, patio);
+  paths(h, via || patio);
   return hold;
 
   function ease(f) {
@@ -8683,7 +8712,12 @@ function createPickup(h, cat, { paths, stroll, pose }) {
       if (lift) pose(cat, "carried");
     } else {
       stroll(h, dt, 2.05);
-      if (!h.path.length) {
+      if (!h.path.length && transfer) {
+        if (transfer(dt)) {
+          transfer = null;
+          paths(h, patio);
+        }
+      } else if (!h.path.length) {
         lowering = true;
         elapsed = 0;
         arrivalYaw = h.yaw;
@@ -8692,7 +8726,7 @@ function createPickup(h, cat, { paths, stroll, pose }) {
     }
     hold.reach = hold.grip * (1 - lift);
     hold.forward = mix(0.41, 0.31, lift);
-    hold.height = lift * (0.86 + 0.012 * Math.sin(h.stride));
+    hold.height = lift * (0.86 + 0.012 * Math.sin(h.stride) + 0.22 * Math.sin(Math.PI * (h.climb || 0)));
     const supported = [
       h.p[0] + Math.sin(h.yaw) * hold.forward,
       h.p[1] + hold.height,
@@ -8703,6 +8737,206 @@ function createPickup(h, cat, { paths, stroll, pose }) {
     cat.yaw = lowering ? side : catYaw + wrap(side - catYaw) * lift;
     return lowering && !hold.grip;
   }
+}
+
+
+// Each observer checks on both cats. A warning shares a name, never a position.
+function createRescue(s, { adults, onDuty, summon, seat, paths, stroll, pose, say, play, prepare, loc }) {
+  const [eylem, brian] = adults;
+  const fence = nav.chairSide.inner, near = xyz(fence + 0.52, -0.8), far = xyz(fence - 0.52, -0.8);
+  const [x, , z] = nav.nextDoor.fig;
+  const stops = [loc.path, loc.back, xyz(x + 0.32, z + 0.58), loc.clover, loc.stones,
+    xyz(fence - 0.8, 4.15), xyz(nav.nextDoor.wall + 2.75, 4.15)];
+  const nextDoor = c => !c.indoors && c.p[0] < fence;
+  const exposed = c => c !== s.player || !s.hiding;
+  const watches = adults.map((a, i) => {
+    a.panic = 0;
+    return { a, interval: i ? 6 : 3, seconds: i ? 20 : 10, next: 0, lost: null };
+  });
+  let trip, sound, deliveries = 0;
+  function check(w, dt) {
+    const { a } = w;
+    if (s.t >= w.next && onDuty(a)) {
+      w.next = s.t + w.interval;
+      const lost = w.lost && nextDoor(w.lost) ? w.lost : s.cats.find(nextDoor);
+      if (w.lost !== lost) {
+        w.lost = lost;
+        a.panic = 0;
+        if (lost) {
+          w.report = s.t + (a === brian ? 12 : 3);
+          say(residentName(a) + " calls for " + lost.name + "…", "", 2);
+        }
+      }
+    }
+    if (!w.lost) return;
+    if (!nextDoor(w.lost) && !trip) {
+      w.lost = null;
+      a.panic = 0;
+      return;
+    }
+    a.panic = Math.min(1, a.panic + dt / w.seconds);
+    if (s.t < w.report) return;
+    w.report = Infinity;
+    const other = watches.find(v => v !== w);
+    if (!other.lost && nextDoor(w.lost)) {
+      other.lost = w.lost;
+      other.report = Infinity;
+      say(residentName(a) + " calls " + residentName(other.a) + " for help!", "danger", 3);
+    }
+    if (other.a.indoors) summon(other.a);
+  }
+  function ready({ a }) {
+    return a.panic === 1 && onDuty(a) && a.sit === 1 &&
+      (a !== eylem || a.mode === "chair") && s.task?.a.anim !== "lap" &&
+      !s.cats.some(c => c.action === "lap");
+  }
+  function start(a) {
+    trip = { a, phase: "rise", stop: 0, elapsed: 0 };
+    a.rescuing = true;
+    if (a === eylem) a.mode = "rescue";
+    a.turn = a.lean = a.sip = a.point = 0;
+    play("noticed");
+    pose(a, "watch");
+    say(residentName(a) + " is checking the fence!", "danger", 3);
+  }
+  function walk(phase, goal) {
+    const { a } = trip;
+    trip.phase = phase;
+    trip.elapsed = 0;
+    paths(a, goal);
+  }
+  // Plant one foot, swing the trailing leg over, then settle on the other side.
+  function cross(dt, back) {
+    const { a } = trip;
+    const u = clamp((trip.over += dt) / 2.15);
+    const [from, to] = back ? [far, near] : [near, far];
+    a.yaw = (back ? 1 : -1) * Math.PI / 2;
+    a.climb = u < 1 ? u : 0;
+    a.p = blend(from, to, u * u * (3 - 2 * u));
+    a.p[1] += 0.53 * Math.sin(Math.PI * u) ** 2;
+    return u === 1;
+  }
+  function finish() {
+    const { a } = trip;
+    if (trip.cat) deliveries++;
+    a.rescuing = false;
+    a.pickup = null;
+    if (a === eylem) a.mode = "return";
+    paths(a, seat(a));
+    trip = sound = null;
+    for (const w of watches) {
+      w.next = 0;
+      if (!w.lost || !nextDoor(w.lost)) {
+        w.lost = null;
+        w.a.panic = 0;
+      }
+    }
+  }
+  function collect(cat) {
+    const { a } = trip;
+    prepare(cat);
+    trip.cat = cat;
+    trip.phase = "carry";
+    trip.over = 0;
+    say(residentName(a) + " found " + cat.name + "!", "win", 2);
+    a.pickup = createPickup(a, cat, { paths, stroll, pose, via: far, transfer: dt => cross(dt, true) });
+  }
+  function search(dt) {
+    const { a } = trip;
+    const visible = s.cats.find(c => nextDoor(c) && exposed(c) && dist(c.p, a.p) < 3.8);
+    if (visible) {
+      sound = null;
+      if (dist(visible.p, a.p) < 0.56 && (visible === s.player
+        ? !s.high() && !s.task?.cross : !visible.perch && !["out", "in"].includes(s.sneak?.phase)))
+        return collect(visible);
+      if ((trip.replan -= dt) <= 0) {
+        paths(a, visible.p);
+        trip.replan = 0.36;
+      }
+    } else if (sound) {
+      walk("search", sound);
+      sound = null;
+    }
+    if (a.path.length) {
+      trip.elapsed = 0;
+      return stroll(a, dt, visible ? 2.15 : 1.55);
+    }
+    pose(a, "look");
+    if (trip.elapsed < 1.6) return;
+    if (s.hiding && nextDoor(s.player) && dist(a.p, s.player.p) < 0.58) return collect(s.player);
+    walk("search", stops[trip.stop++ % stops.length]);
+  }
+  function advance(dt) {
+    const { a, phase } = trip;
+    trip.elapsed += dt;
+    if (phase === "carry") {
+      if (a.pickup.tick(dt)) finish();
+      return;
+    }
+    if (phase === "rise") {
+      a.sit = clamp(a.sit - dt * 1.5);
+      a.p = blend(seat(a), a === brian ? a.chair : nav.supervisor.origin, a.sit);
+      if (!a.sit) walk("yard", loc.grass);
+      return;
+    }
+    if (phase === "out" || phase === "back") {
+      if (cross(dt, phase === "back")) {
+        if (phase === "back") return finish();
+        trip.replan = 0;
+        walk("search", stops[trip.stop++]);
+      }
+      return;
+    }
+    if (!s.cats.some(nextDoor)) {
+      if (a.p[0] >= fence) return finish();
+      if (phase !== "return") walk("return", far);
+    }
+    if (phase === "search") return search(dt);
+    if (a.path.length) {
+      trip.elapsed = 0;
+      return stroll(a, dt, 1.7);
+    }
+    if (phase === "return") {
+      trip.over = 0;
+      trip.phase = "back";
+      return;
+    }
+    pose(a, phase === "yard" ? "call" : "look");
+    a.yaw = -Math.PI / 2;
+    if (trip.elapsed < 1.3) return;
+    if (phase === "yard") return walk("fence", near);
+    const backup = adults.find(v => v !== a);
+    if (s.cats.some(c => !c.indoors && !nextDoor(c)) && !onDuty(backup)) {
+      summon(backup);
+      return;
+    }
+    trip.phase = "out";
+    trip.over = 0;
+    pose(a, "watch");
+  }
+  return {
+    tick(dt) {
+      for (const w of watches) check(w, dt);
+      if (!trip) {
+        const first = watches.find(ready);
+        if (first) start(first.a);
+      }
+      if (trip) advance(dt);
+      else if (!s.cats.some(nextDoor)) sound = null;
+    },
+    hear(cat) {
+      if (nextDoor(cat)) sound = cat.p.slice();
+    },
+    get missing() { return watches.find(w => w.lost)?.lost; },
+    get active() { return !!trip; },
+    get urgent() { return eylem.panic >= 0.85; },
+    get deliveries() { return deliveries; },
+    get passenger() { return trip?.cat; },
+    get alert() {
+      if (trip) return residentName(trip.a) + (trip.cat ? " · Got " + trip.cat.name : " · Searching");
+      if (this.missing) return "Where’s " + this.missing.name + "?";
+    },
+  };
 }
 
 
@@ -11843,17 +12077,18 @@ function livingBay(brush, map, lowView, fullBay = false) {
 
 // A resident owns one location. The two rigs use different coordinate systems.
 // Only the slider changes which rig is on stage. Camera changes never do.
-function createHousehold(s, { P, paths, stroll, stand, footrest, door, pose, say, play, feed }) {
+function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, door, pose, say, play, feed }) {
   const home = s.house, e = s.human, b = s.brian, adults = [e, b];
   const outside = () => s.cats.some(c => !c.indoors);
   const onDuty = a => !a.indoors && !a.leaving;
+  const guardingYard = a => onDuty(a) && !a.rescuing;
   const rhythm = [
     ["Morning", "coffee", "read"], ["Work", "work", "book"],
     ["Lunch", "dinner", "coffee"], ["Afternoon", "wash", "read"],
     ["Dinner", "dinner", "tv"], ["Bedtime", "book", "tv"],
   ];
   let clock = 0, shift = 0, handoff = null, peanuts = false, gap = 0;
-  let missing = null, panic = 0, checkAt = 0, escaped = false;
+  let escaped = false;
   const period = () => rhythm[Math.floor(clock / 45) % rhythm.length];
   const normal = a => period()[a === e ? 1 : 2];
   const upstairs = a => a === e ? "work" : "tv";
@@ -11868,8 +12103,11 @@ function createHousehold(s, { P, paths, stroll, stand, footrest, door, pose, say
     r.resume = r.goal;
     home.send(r, "outside");
   }
+  const rescue = s.rescue = createRescue(s, {
+    adults, onDuty, summon, seat, paths, stroll, pose, say, play, prepare, loc,
+  });
   function request() {
-    if (adults.some(onDuty) || adults.some(a => a.inside.goal === "outside")) return;
+    if (adults.some(guardingYard) || adults.some(a => a.inside.goal === "outside")) return;
     summon(b.indoors ? b : e);
   }
   function call(a, food = false) {
@@ -11894,7 +12132,7 @@ function createHousehold(s, { P, paths, stroll, stand, footrest, door, pose, say
   }
   function freeToLeave(a) {
     const id = a === e ? "chairs" : "brian";
-    return a.sit === 1 && s.task?.a.id !== id && s.target?.id !== id &&
+    return !a.rescuing && a.sit === 1 && s.task?.a.id !== id && s.target?.id !== id &&
       (a === e ? a.mode === "chair" && !peanuts && !s.risk && !s.cats.some(c => c.action === "lap")
                : s.t - Math.max(a.sipAt, a.pointAt) > 2);
   }
@@ -11943,10 +12181,11 @@ function createHousehold(s, { P, paths, stroll, stand, footrest, door, pose, say
   }
   let caughtUp = 0;
   function supervise(dt) {
+    rescue.tick(dt);
     const lead = adults.find(onDuty);
     if (!outside()) {
-      missing = handoff = null;
-      panic = shift = 0;
+      handoff = null;
+      shift = 0;
       escaped = peanuts = false;
       if (!home.waiting && home.target?.a !== home.exit && home.after !== home.exit)
         for (const a of adults) if (onDuty(a) && freeToLeave(a)) headIn(a);
@@ -11958,33 +12197,22 @@ function createHousehold(s, { P, paths, stroll, stand, footrest, door, pose, say
       request();
       return;
     }
-    if (s.t >= checkAt || escaped) {
-      checkAt = s.t + (lead === e ? 3 : 6);
-      missing = s.cats.find(c => !c.indoors && (c.p[0] < -4 || (c === s.player && s.hiding)));
-      if (escaped && !missing && s.t > caughtUp) {
-        escaped = false;
-        say(residentName(lead) + " caught up. Nice try.", "", 2);
-      }
+    if (escaped && !rescue.missing && s.t > caughtUp) {
+      escaped = false;
+      say(residentName(lead) + " caught up. Nice try.", "", 2);
     }
-    panic = missing ? clamp(panic + dt / (lead === e ? 10 : 16)) : 0;
-    if (panic === 1 && e.indoors) summon(e);
-    if (panic === 1 && onDuty(e) && freeToLeave(e)) {
-      e.mode = "lookout";
-      e.path = [];
-      play("noticed");
-      say("“" + missing.name + "? Where are you?”", "danger", 3);
-    }
+    if (rescue.active || rescue.missing) return;
     if (peanuts && onDuty(e) && e.mode === "chair") {
       peanuts = false;
       feed();
     }
     shift += dt;
-    if (!handoff && shift > 60 && !missing) {
+    if (!handoff && shift > 60) {
       handoff = lead;
       summon(lead === e ? b : e);
     }
     if (!handoff && adults.every(onDuty) && shift > 48) handoff = b;
-    if (handoff && adults.every(onDuty) && freeToLeave(handoff) && !missing) {
+    if (handoff && adults.every(onDuty) && freeToLeave(handoff)) {
       headIn(handoff);
       handoff = null;
       shift = 0;
@@ -12024,7 +12252,7 @@ function createHousehold(s, { P, paths, stroll, stand, footrest, door, pose, say
   function summary() {
     return [period()[0], ...adults.map(a => {
       const r = a.inside;
-      const place = a.leaving ? "heading in" : !a.indoors ? "yard" :
+      const place = a.rescuing ? "rescuing" : a.leaving ? "heading in" : !a.indoors ? "yard" :
         r.phase === "stairs" ? "stairs" : r.goal === "outside" ? "coming out" :
         r.phase === "busy" ? houseJobs[r.goal][5] : "walking";
       return residentName(a) + " · " + place;
@@ -12034,14 +12262,12 @@ function createHousehold(s, { P, paths, stroll, stand, footrest, door, pose, say
     tick, reset, request, call, summary, onDuty,
     save: () => ({ clock, ...Object.fromEntries(adults.map(a =>
       [a.name, { floor: a.inside.floor, goal: a.inside.goal, resume: a.inside.resume }])) }),
-    get searching() { return missing && panic === 1; },
     get open() { return gap > 0; },
-    get supervised() { return adults.some(onDuty); },
-    get emergency() { return escaped || panic === 1; },
-    get panic() { return escaped ? 1 : panic; },
+    get supervised() { return adults.some(guardingYard); },
+    get emergency() { return escaped || adults.some(a => a.panic === 1); },
     get alert() {
       if (escaped) return "Cat loose!";
-      if (missing) return "Where’s " + missing.name + "?";
+      if (rescue.alert) return rescue.alert;
       if (!onDuty(e) && onDuty(b)) return "Brian’s watching";
     },
     slip() {
@@ -12334,7 +12560,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   }
   selectCat();
   function enter() {
-    if (s.human.pickup || s.high() || s.away() || s.task?.cross) return;
+    if (s.carrier || s.high() || s.away() || s.task?.cross) return;
     if (s.player.peanut || s.player.loot) {
       say("Leave your treasure outside first.");
       return;
@@ -13058,6 +13284,10 @@ function createGame(name, audio, signal) {
     },
     cats: [p, q],
     human: h,
+    get carrier() {
+      if (this.rescue?.passenger === p) return h.rescuing ? h : b;
+      return !h.rescuing && h.pickup ? h : null;
+    },
     hearts: 0,
     done: Object.create(null),
     goals: Object.create(null),
@@ -13206,7 +13436,7 @@ function createGame(name, audio, signal) {
     paths, stroll, pose, aim, stand, chair, goBack, say, play,
   });
   if (E) acts.push(...heist.actions);
-  const frozen = () => !!h.pickup || !!p.loot;
+  const frozen = () => !!s.carrier || !!p.loot;
   const jumps = createJumps(s, {
     pose,
     paths,
@@ -13330,7 +13560,7 @@ function createGame(name, audio, signal) {
     );
   }
   function near() {
-    if (h.pickup || jumps.high()) return null;
+    if (s.carrier || jumps.high()) return null;
     let best = null,
       r = 99;
     for (let a of acts)
@@ -13345,7 +13575,7 @@ function createGame(name, audio, signal) {
     return best;
   }
   function walk(to, id = null) {
-    if (s.task?.cross || h.pickup || jumps.high()) return;
+    if (s.task?.cross || s.carrier || jumps.high()) return;
     visits.leave();
     if (s.task) cancel();
     s.innocent = 0;
@@ -13436,7 +13666,7 @@ function createGame(name, audio, signal) {
   );
   const warning = () => say("She’s coming! Act innocent, meow or run!", "danger");
   function use(a = near()) {
-    if (h.pickup || s.task || jumps.high()) return;
+    if (s.carrier || s.task || jumps.high()) return;
     if (a?.id === "back" && !s.open) {
       jumps.jump("fence");
       return;
@@ -13460,6 +13690,8 @@ function createGame(name, audio, signal) {
     s.innocent = 0;
     s.meow = 0;
     const steal = a.id === "chairs" && chairFree();
+    if ((a.id === "brian" && b.rescuing) || (a.id === "chairs" && h.rescuing))
+      return say("Lap temporarily on rescue duty.");
     if (a.id === "brian" && !s.household.onDuty(b)) return s.household.call(b);
     if (a.id === "chairs" && !s.household.onDuty(h)) return s.household.call(h);
     if (a.id === "chairs" && h.mode !== "chair" && !steal) {
@@ -13692,7 +13924,7 @@ function createGame(name, audio, signal) {
     }
   }
   function innocent() {
-    if (h.pickup || s.task?.cross || jumps.high() || s.innocent || fear())
+    if (s.carrier || s.task?.cross || jumps.high() || s.innocent || fear())
       return;
     if (h.mode === "chase" && dist(h.p, p.p) <= 0.79) {
       say("Too close to bluff! Run!", "danger");
@@ -13713,7 +13945,7 @@ function createGame(name, audio, signal) {
     else say(excuses[p.alibi], "", s.innocent);
   }
   function meow() {
-    if (s.cool > 0 || h.pickup || s.task?.cross || jumps.high())
+    if (s.cool > 0 || s.carrier || s.task?.cross || jumps.high())
       return;
     cancel();
     s.innocent = 0;
@@ -13724,7 +13956,8 @@ function createGame(name, audio, signal) {
     signal("voice", p);
     const called = sneak.recall();
     if (away()) {
-      if (!called) say("She can hear you from the lawn.");
+      s.rescue.hear(p);
+      if (!called) say("They heard you next door.");
       return;
     }
     distract("Sibling", E ? 5 : 6.5);
@@ -13768,21 +14001,7 @@ function createGame(name, audio, signal) {
       divert > 0 || h.cool > 0 || away() || jumps.high() || s.task?.cross;
     const watching =
       !lookout && (s.t % 16 > 9 || s.risk > 20 || distance < 1.9);
-    if (h.mode === "lookout") {
-      if (h.sit) {
-        h.sit = clamp(h.sit - dt * 1.5);
-        h.p = blend(stand, chair, h.sit);
-        if (!h.sit) paths(h, loc.panel);
-      } else if (!s.household.searching) goBack();
-      else if (h.path.length) stroll(h, dt, 1.65);
-      else {
-        pose(h, "call");
-        if (h.age > 2) {
-          paths(h, dist(h.p, loc.panel) < 0.4 ? loc.grass : loc.panel);
-          pose(h, "look");
-        }
-      }
-    } else if (h.mode === "peanuts") flock.serve(dt);
+    if (h.mode === "peanuts") flock.serve(dt);
     else if (h.mode === "search") heist.tick(dt);
     else if (h.mode === "cleanup") cleanup.tick(dt);
     else if (h.mode === "chair") {
@@ -13835,7 +14054,7 @@ function createGame(name, audio, signal) {
         h.path = [];
         play("chair");
         chaseTime = 0;
-      } else if (!napping && !s.target?.reserveLap && a?.id !== "chairs") {
+      } else if (!s.rescue.urgent && !napping && !s.target?.reserveLap && a?.id !== "chairs") {
         if (!heist.notice() && !divert && !h.cool && !a &&
             !(s.push && dist(p.p, loc.panel) < 1)) cleanup.notice();
       }
@@ -14120,7 +14339,7 @@ function createGame(name, audio, signal) {
       s.t > dogAt &&
       !s.task?.cross &&
       !jumps.high() &&
-      !h.pickup
+      !s.carrier
     ) {
       dogAt += 63 + Math.random() * 30;
       play("dog");
@@ -14147,13 +14366,13 @@ function createGame(name, audio, signal) {
       a.speed = 0;
     }
     s.household.tick(dt);
-    if (s.household.onDuty(b)) tickBrian(dt);
+    if (!b.rescuing && s.household.onDuty(b)) tickBrian(dt);
     if (s.house.active) {
-      if (s.household.onDuty(h) && h.mode !== "chair") {
+      if (!h.rescuing && s.household.onDuty(h) && h.mode !== "chair") {
         if (pursued()) goBack();
         brain(dt);
       }
-      if (!q.indoors) sibling(dt);
+      if (!q.indoors && s.rescue.passenger !== q) sibling(dt);
       // Animate the view without starting new feeding or chase events indoors.
       if (s.house.floor === 1 && roomAt(1, s.house.p.p) === "office") {
         flock.windowView(dt);
@@ -14189,8 +14408,9 @@ function createGame(name, audio, signal) {
     }
     events(dt);
     if (q.indoors) s.house.companion(dt);
+    const available = !q.indoors && s.rescue.passenger !== q;
     const exploring =
-      E && !q.indoors &&
+      E && available &&
       sneak.tick(
         dt,
         !s.social &&
@@ -14205,13 +14425,13 @@ function createGame(name, audio, signal) {
       aiTask = "";
       wait = 1.65;
     }
-    const together = !q.indoors && visits.tick(dt, Boolean(input.x || input.z));
-    if (!q.indoors && !together && !exploring) sibling(dt);
+    const together = available && visits.tick(dt, Boolean(input.x || input.z));
+    if (available && !together && !exploring) sibling(dt);
     // A movement on the last tick of inspection still breaks the bluff.
     if (input.x || input.z || s.alarm) s.innocent = 0;
-    if (s.household.onDuty(h)) brain(dt);
+    if (!h.rescuing && s.household.onDuty(h)) brain(dt);
     else s.risk = 0;
-    if (h.pickup || together || jumps.tick(dt, input) || twig.tick(dt, input)) {
+    if (s.carrier || together || jumps.tick(dt, input) || twig.tick(dt, input)) {
       s.sprinting = false;
       s.near = null;
       s.energy = Math.min(100, s.energy + dt * (p.speed ? 5 : 12));
@@ -14324,7 +14544,18 @@ function createGame(name, audio, signal) {
     return c.p;
   }
   s.house=createHouse(s,{P,pose,aim,play,stepSound:x=>audio.step(x),say,signal,cancel});
-  s.household = createHousehold(s, { P, paths, stroll, stand, footrest, door: loc.home, pose, say, play, feed: () => flock.start(true) });
+  function prepareRescue(c) {
+    if (c === p) {
+      cancel();
+      s.meow = s.innocent = s.alarm = 0;
+    } else {
+      sneak.reset();
+      c.path = [];
+      aiTask = "";
+      wait = 3;
+    }
+  }
+  s.household = createHousehold(s, { prepare: prepareRescue, loc, P, paths, stroll, stand, footrest, door: loc.home, pose, say, play, feed: () => flock.start(true) });
   // Save walkable positions, never halfway through a wall, a jump or a
   // stair tread. The perches are valid positions with their own navigation.
   function catPositions() {
@@ -14354,7 +14585,7 @@ function createGame(name, audio, signal) {
       if (c.loot) d.loot = c.loot.id;
       if (active && s.leap?.start) d.p = s.leap.start.slice();
       if (active && s.task?.cross) d.p = s.task.start.slice();
-      if (active && h.pickup) d.p = vec(0.02, 0.22);
+      if (c === s.rescue.passenger || (active && s.carrier)) d.p = vec(0.02, 0.22);
       if (!active && s.sneak && !free(d.p[0], d.p[2]))
         d.p = vec(d.p[0] < -4 ? -4.82 : -3.16, -5.41);
       return d;
@@ -14376,7 +14607,7 @@ function createGame(name, audio, signal) {
     visits.leave();
     sneak.reset();
     stop();
-    if (h.pickup || pursued()) {
+    if ((!h.rescuing && h.pickup) || pursued()) {
       h.pickup = null;
       goBack();
     }
@@ -14440,6 +14671,7 @@ function createGame(name, audio, signal) {
     return true;
   }
   function switchCat() {
+    if (s.rescue.passenger) return false;
     const positions = catPositions();
     positions.active = q.name;
     return restoreCats(positions, true);
@@ -15606,8 +15838,8 @@ function camera(dt) {
       a.span = Math.max(2.86, (distance + 1.56) / ratio);
     }
   }
-  if (s.human.pickup && !s.map) {
-    const [x, y, z] = s.human.p;
+  if (s.carrier && !s.map) {
+    const [x, y, z] = s.carrier.p;
     // Look over the rail as they descend, then ease back to the play view.
     const stairs = clamp((z + 2.4) / 2.6);
     a = {
@@ -16474,7 +16706,7 @@ function roomTransition(on) {
   }
 }
 function enterHouse() {
-  if (!s || s.task?.cross || s.human.pickup) return;
+  if (!s || s.task?.cross || s.carrier) return;
   if (s.map) map();
   if (s.house.active) return sendHomeCat(s.house.exit);
   if (s.high() || s.away())
@@ -16714,7 +16946,13 @@ function setActionLabel(label) {
   show("act", !!label);
   if (label) set(qsel("#act span"), label);
 }
+function panicHud() {
+  $("panic").hidden = !(s.human.panic || s.brian.panic);
+  $("eylemPanic").value = s.human.panic;
+  $("brianPanic").value = s.brian.panic;
+}
 function houseHud() {
+  panicHud();
   expireJokes();
   const h = s.house,
     p = h.p;
@@ -16911,7 +17149,7 @@ function gameFrame(dt) {
     if (s.target)
       ring(s.target.p, 0.15 + 0.035 * Math.sin(s.t * 4), 0xffffd5, s.t * 1.5);
     if (
-      !s.hiding && !s.human.pickup && (!s.innocent || s.map) &&
+      !s.hiding && !s.carrier && (!s.innocent || s.map) &&
       (!s.high() || s.map) &&
       (s.map || (!s.feedFocus && !playingStick())) &&
       (!s.social || s.map || s.social.phase === "approach") &&
@@ -17171,9 +17409,9 @@ function jumpHud(near) {
     : " Move or click the yard";
   if ($("movement").lastChild.textContent !== movement)
     $("movement").lastChild.textContent = movement;
-  show("actions", !high && !s.human.pickup);
-  show("markers", !s.human.pickup && (!s.innocent || s.map));
-  show("movement", !s.human.pickup);
+  show("actions", !high && !s.carrier);
+  show("markers", !s.carrier && (!s.innocent || s.map));
+  show("movement", !s.carrier);
   show("routes", !!s.perch && !s.map && !s.leap);
   if (s.perch && !s.leap) {
     const options = s.landings();
@@ -17259,6 +17497,7 @@ function jumpHud(near) {
   }
 }
 function updateHud() {
+  panicHud();
   let near = s.nearby(),
     twig = nearbyToy(),
     hop = !twig && !near && closeJump(),
@@ -17266,14 +17505,14 @@ function updateHud() {
     h = s.human;
   const text = (sel, val) => set(qsel(sel), val);
   jumpHud(hop);
-  $("wishes").disabled = $("map").disabled = !!h.pickup;
+  $("wishes").disabled = $("map").disabled = !!s.carrier;
   progressHud();
   text("#watch span", s.household.alert || s.attention);
   $("watch").classList.toggle("danger", s.household.emergency || s.risk >= 56 || h.mode === "chase");
   const watch = h.action === "skeptical"
     ? 1 - clamp(h.age / bluffTiming.stare)
     : s.risk / 100;
-  qsel("#watch>div>div").style.transform = "scaleX(" + Math.max(watch, s.household.panic) + ")";
+  qsel("#watch>div>div").style.transform = "scaleX(" + watch + ")";
   qsel("#power>div").style.transform = "scaleX(" + s.energy / 100 + ")";
   $("power").classList.toggle("low", s.exhausted || s.energy < 25);
   $("progress").style.transform =
@@ -17306,7 +17545,7 @@ function updateHud() {
   $("dash").classList.toggle("held", input.run || s.sprinting);
   show(
     "return",
-    !h.pickup &&
+    !s.carrier &&
       !s.high() &&
       !s.leap &&
       !s.player.loot && !s.player.peanut &&
@@ -17484,7 +17723,7 @@ for(const [i,id] of ["loPlan","hiPlan"].entries())$(id).onclick=()=>{
   s.house.view=i;dirty=true;audio.play("click");
 };
 function map() {
-  if (!s || dialog || s.task?.cross || s.human.pickup) return;
+  if (!s || dialog || s.task?.cross || s.carrier) return;
   release();
   if(s.house.travel)return;
   s.house.view=s.house.floor;
@@ -17509,7 +17748,7 @@ function choose(a) {
 }
 function action() {
   if(s?.house.active)return houseAction();
-  if (!s || dialog || s.task || s.human.pickup) return;
+  if (!s || dialog || s.task || s.carrier) return;
   if (s.map) map();
   queued = null;
   if (s.social) {
@@ -17796,7 +18035,7 @@ function pause() {
 }
 function wishlist() {
   if (s?.house.active && !dialog) return roomList();
-  if (!s || dialog || s.task?.cross || s.human.pickup) return;
+  if (!s || dialog || s.task?.cross || s.carrier) return;
   if (s.high()) {
     if (s.map) map();
     signal("text", { message: "Choose where to jump down first.", time: 2 });
@@ -18154,7 +18393,7 @@ function step(dt) {
       sofaEncounter();
       break;
     }
-    if (s.alarm || s.human.pickup) queued = null;
+    if (s.alarm || s.carrier) queued = null;
     if (queued && !s.target && !s.task) {
       let a = queued;
       queued = null;
