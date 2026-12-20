@@ -21,6 +21,8 @@ window.BreakfastClub = {
         svg("M12 21C9 18 2 14 2 8a5 5 0 0 1 10-1A5 5 0 0 1 22 8c0 6-7 10-10 13Z M5 12h4l2-3 2 6 2-3h4"),
       ],
     ];
+    // Left to right from the foot of the bed. IDs index sides, not personalities.
+    const bedside = ["Eylem", "Brian"];
     const meter = (id, name) =>
       '<div class="sleeper"><div>' +
       name +
@@ -603,7 +605,7 @@ h1 {
 <div id="banner" hidden><span id="kicker">Epsilon’s 3 AM</span><h1>Breakfast Club</h1><p id="sub">“I have never been fed in my entire life.”</p></div>
 <div id="offer" hidden><p>Wake Brian or Eylem before 4 AM.${bonus ? " Earn 40 points for breakfast." : ""}</p>
  <div class="row"><button id="later">${inHouse ? "Go back to sleep" : back}</button><button id="demand" class="primary">${icon("paw")} Demand breakfast</button></div></div>
-<div id="meters" hidden>${meter(0, "Brian")}<div id="clock"><span id="hour">3:00 AM</span><small id="strikes">0 / 3 shoves</small></div>${meter(1, "Eylem")}</div>
+<div id="meters" hidden>${meter(0, bedside[0])}<div id="clock"><span id="hour">3:00 AM</span><small id="strikes">0 / 3 shoves</small></div>${meter(1, bedside[1])}</div>
 <div id="dock" hidden><div id="meter" hidden><div id="zone"></div><div id="power"></div></div><div id="hint" role="status"></div>
 <div id="actions">${buttons.map(([id, label, key, glyph]) => '<button id="' + id + '">' + glyph + "<b>" + label + "</b><small>" + key + "</small></button>").join("")}</div></div>
 <div id="result" hidden><p></p><div class="row"><button id="return" class="primary">${back}</button></div></div>
@@ -625,9 +627,10 @@ h1 {
       mix = (a, b, f) => a + (b - a) * f;
     const smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v)),
       rand = (a, b) => a + Math.random() * (b - a);
-    const people = ["Brian", "Eylem"].map((name, id) => ({
+    const people = bedside.map((name, id) => ({
       id,
       name,
+      brian: name === "Brian",
       x: id ? 0.465 : -0.465,
       wake: 0,
       up: 0,
@@ -857,7 +860,7 @@ h1 {
     function stir(p, amount, method) {
       if (p.wake >= 100 || amount <= 0 || phase !== "play") return;
       // Brian stirs easily at noise. Eylem is more susceptible to a close purr.
-      if ((!p.id && method === "meow") || (p.id && method === "purr")) amount *= 1.15;
+      if (method === (p.brian ? "meow" : "purr")) amount *= 1.15;
       if (method !== p.method || elapsed - p.last > 6) p.repeats = 0;
       if (method !== "purr" && method !== "step") {
         const repeat = method === "meow" || method === "jump";
@@ -871,7 +874,7 @@ h1 {
       p.last = elapsed;
       p.wake = min(100, p.wake + amount);
       if (p.wake >= 100) {
-        say(p, ["Okay, okay. I’m up!", "Fine. Where’s the bowl?"][p.id]);
+        say(p, p.brian ? "Okay, okay. I’m up!" : "Fine. Where’s the bowl?");
         cue("points");
         if (comboEnd) finish("double");
         else {
@@ -1771,7 +1774,7 @@ h1 {
       const skin = 0xffb48c,
         hair = 0x392238,
         ink = 0x231c33,
-        cloth = p.id ? 0xbb7095 : 0x387577;
+        cloth = p.brian ? 0x387577 : 0xbb7095;
       const h = x + p.roll * 0.135;
       p.head = [h, y, z];
       // Under the quilt the knees shift, shoulders turn and the chest rises.
@@ -1804,7 +1807,7 @@ h1 {
       const oval = (a, b, c, w, r, v, col) => g.ell(...pt(a, b, c), w, r, v, col, tilt, A);
       const line = (a, b, r, col) => g.rod(...pt(...a), ...pt(...b), r, col);
       oval(0, 0.02, -0.044, 0.165, 0.191, 0.154, hair);
-      if (p.id) {
+      if (!p.brian) {
         oval(0, 0.146, -0.135, 0.107, 0.107, 0.107, hair);
         for (const k of [-1, 1]) oval(k * 0.145, -0.042, -0.065, 0.069, 0.18, 0.103, hair);
       }
@@ -1825,7 +1828,7 @@ h1 {
       }
       oval(0, -0.02, 0.138, 0.02, 0.018, 0.018, skin);
       oval(0, -0.072, 0.128, 0.025, 0.007 + 0.014 * Math.max(0, breath) + p.jolt * 0.014, 0.006, 0x7c3845);
-      if (!p.id) for (const k of [-1, 1]) line([0, -0.051, 0.138], [k * 0.044, -0.061, 0.122], 0.009, hair);
+      if (p.brian) for (const k of [-1, 1]) line([0, -0.051, 0.138], [k * 0.044, -0.061, 0.122], 0.009, hair);
       const cover = p.cover;
       e(
         x,
@@ -1925,10 +1928,10 @@ h1 {
           if (p.wake >= 100) {
             for (const k of [-1, 1]) {
               const x = (p.id ? 1 : -1) * 0.93 + k * 0.139;
-              d(x, 0.118, -0.36, x, 1.45, -0.41, 0.094, p.id ? 0xe7a2bb : 0x62909f, 0.134);
+              d(x, 0.118, -0.36, x, 1.45, -0.41, 0.094, p.brian ? 0x62909f : 0xe7a2bb, 0.134);
               d(x, 0.162, -0.36, x, 0.207, -0.36, 0.099, 0xffe7bd);
-              e(x, 0.08, -0.254, 0.124, 0.069, 0.189, p.id ? 0xb6659a : 0x323453);
-              e(x, 0.103, -0.189, 0.127, 0.078, 0.124, p.id ? 0xeb92b2 : 0x52798b);
+              e(x, 0.08, -0.254, 0.124, 0.069, 0.189, p.brian ? 0x323453 : 0xb6659a);
+              e(x, 0.103, -0.189, 0.127, 0.078, 0.124, p.brian ? 0x52798b : 0xeb92b2);
             }
           }
         const bowls = outcome === "single" ? 1 : 2;
