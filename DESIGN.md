@@ -40,6 +40,12 @@ On a catch, Nova lifts her paw for a look. The mouse runs away. She checks the o
 
 The invitation, animation and table pause the house clock. A loss or an early exit costs nothing. Try again through **House wishes → Investigate the squeaking**. Once the player discovers either encounter, its replay is available from **Arcade** on the title screen. The browser remembers discoveries when local storage is available. Menu replays cannot change a household score.
 
+### Mind the rim
+
+The two litter boxes sit against the upstairs office wall. **Use the litter box** brings the camera down to the nearer tray. Nova sniffs the mat and decides where to poop. If she chooses the mat, she still scratches at it afterward. Epsilon hops into the tray first. Press **Space** or tap **Pee now** while the paw is in the green to keep his pee inside. A mistimed press sends it over the rim.
+
+The clock pauses at the prompt. Close it to walk away, or finish the visit for one wish and 15 points regardless of the outcome. Messes on the mat stay visible for the rest of the round. The player can revisit the boxes without earning the same wish twice.
+
 ### How to design another encounter
 
 1. **Write what a human sees in one sentence.** If the event is already spectacular, look for a smaller starting point.

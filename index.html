@@ -797,39 +797,75 @@ kbd {
   padding: 12px 5px;
   background: #eddfc2;
 }
-/* Let the player see the real bowl while deciding whether to follow the ant. */
-body:has(#antPrompt) :is(#hud,#tools,#roomPins,#effects) {
+/* Let the player see the office during an encounter. */
+body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   visibility: hidden;
 }
-#modal:has(#antPrompt) {
+#modal:has(.encounter) {
   align-items: end;
   background: linear-gradient(transparent 45%, #3e231a57);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-#dialog:has(#antPrompt) {
+#dialog:has(.encounter) {
   width: min(500px,100%);
   padding: 20px 24px 23px;
 }
-#antPrompt #heading { margin: 0 30px; }
-#antPrompt p { margin: 9px auto 14px; }
-#antPrompt .answers { display: flex; gap: 10px; }
-#antPrompt button { padding: 10px; min-height: 45px; }
-#antPrompt #later { flex: 2; background: #eddfc2; }
-#antPrompt #defend { flex: 4; margin: 0; }
+.encounter #heading { margin: 0 30px; }
+.encounter p { margin: 9px auto 14px; }
+.encounter .answers { display: flex; gap: 10px; }
+.encounter button { padding: 10px; min-height: 45px; }
+.encounter #later { flex: 2; background: #eddfc2; }
+.encounter #defend { flex: 4; margin: 0; }
 #defend small { display: flex; align-items: center; gap: 3px; color: #ffed99; }
 @media (max-width: 560px), (max-height: 530px) {
-  #dialog:has(#antPrompt) { padding: 14px 12px 17px; border-radius: 20px; }
-  #dialog:has(#antPrompt) #close { top: 7px; right: 8px; width: 30px; height: 30px; }
-  #antPrompt #heading { font-size: 26px; }
-  #antPrompt p { font-size: 14px; margin: 6px auto 10px; }
-  #antPrompt #defend, #antPrompt #later { font-size: 15px; padding: 6px; }
+  #dialog:has(.encounter) { padding: 14px 12px 17px; border-radius: 20px; }
+  #dialog:has(.encounter) #close { top: 7px; right: 8px; width: 30px; height: 30px; }
+  .encounter #heading { font-size: 26px; }
+  .encounter p { font-size: 14px; margin: 6px auto 10px; }
+  .encounter #defend, .encounter #later { font-size: 15px; padding: 6px; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
-  #modal:has(#antPrompt) { justify-items: end; align-items: center; }
-  #dialog:has(#antPrompt) { width: 44vw; }
-  #antPrompt .answers { flex-direction: column-reverse; }
+  #modal:has(.encounter) { justify-items: end; align-items: center; }
+  #dialog:has(.encounter) { width: 44vw; }
+  .encounter .answers { flex-direction: column-reverse; }
 }
+#litterPrompt .answers button { flex:1; margin:0; font-size:clamp(15px,3vw,18px); }
+#litterPrompt #inBox { background:var(--mint); box-shadow:0 4px #b9c99e; }
+#litterPrompt #peeNow { margin:0; min-height:44px; }
+#aimTrack {
+  position:relative;
+  margin:20px 18px 22px;
+  height:22px;
+  background:repeating-linear-gradient(120deg,#eda371 0 7px,#f7b788 7px 14px);
+  border-radius:14px;
+  box-shadow:0 0 0 3px #6b482e;
+}
+#safeZone {
+  position:absolute;
+  inset-block:0;
+  background:#42935c;
+  border-inline:4px solid #fffce9;
+}
+#aimPaw {
+  position:absolute;
+  top:50%;
+  width:38px;
+  height:38px;
+  transform:translate(-50%,-50%);
+  justify-content:center;
+  align-items:center;
+  border:3px solid var(--ink);
+  background:var(--cream);
+  border-radius:50%;
+  box-shadow:0 3px 0 #4c290855;
+}
+#aimPaw.ready { background:var(--ink); color:white; border-color:white; }
+@media (max-height:530px) {
+  #aimTrack { margin:15px 16px 18px; }
+  #litterPrompt p { line-height:1.25; }
+}
+
 .tips {
   display: flex;
   align-items: center;
@@ -10742,6 +10778,7 @@ const houseWishes = [
     "A little sunshine behind the screen.",
     [2.65, 1.54, 0.51],
   ],
+  ["litter", "office", "Use the litter box", [1.58, 3.31], -1.29, "squat", "dig", 15, "All done."],
   ["kibble", "office", "Crunch kibble", [4.6, 2.55], Math.PI / 2, "eat", "grass", 15, "Excellent crunch."],
   ["tub", "bath", "Hunt a drip", [1.53, 1.27], -Math.PI / 2, "bat", "pawStone", 20, "Wet paw. Worth it."],
   [
@@ -10829,7 +10866,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
   const p = P(s.player.name, [6.23, 0, 1.54], 0.47),
     q = P(s.cats[1].name, [8.1, 0, 2.3], -1.75);
   const home = { floor: 0, active: false, all, actions, exit, stairs, p, q, people: [], grids, done: 0 };
-  const roomsOn = (f) => actions.filter((a) => a.floor === f);
+  const roomsOn = (f) => actions.filter((a) => a.floor === f && a.id !== "litter");
   let nextCat = 0,
     stepMeters = 0;
   function enter() {
@@ -11040,15 +11077,60 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
       home.task = {
         a,
         time: 0,
-        duration: 2 * a.leg + (a.anim === "sleep" ? 3.4 : a.anim === "bat" ? 1.77 : 2.52),
+        duration: a.id === "litter" ? 5.94 : 2 * a.leg + (a.anim === "sleep" ? 3.4 : a.anim === "bat" ? 1.77 : 2.52),
       };
       p.p = a.p.slice();
     }
   }
   const windowSteps = [2.01, 1.6, 1.41, 1.22, 1.03, 0.84, 0.48];
-  function chore(m, c, dt) {
+  // The walkable point stays on the floor. Only the rendered cat hops over the rim.
+  function litterVisit(m, c, dt) {
+    const t = m.time, nova = c.name === "Nova";
+    const mat = nova && m.outside;
+    // Nova shuffles forward before scratching at the mat beside her deposit.
+    const shuffle = clamp((t - 3.23) / 0.48);
+    const spot = mat ? [1.21 + 0.21 * shuffle, 0.026, 3.1] : [0.506, 0.298, 3.31];
+    const leaving = t >= 4.42;
+    const u = clamp((leaving ? 5.08 - t : t - 0.94) / 0.57);
+    c.spot = blend(m.a.p, spot, u);
+    const turning = t > 3.23 && t < 3.71;
+    const facingOut = mat ? t > 1.24 && t < 3.23 : t > 3.23 && t < 5.17;
+    aim(c, facingOut ? (mat ? 2.47 : 1.31) : m.a.yaw, dt * 1.24);
+    if (u > 0 && u < 1 && !mat) {
+      c.spot[1] += 1.11 * u * (1 - u);
+      c.flight = leaving ? 1 - u : u;
+      c.rise = leaving ? -spot[1] : spot[1];
+      pose(c, "leap");
+    } else if (turning || (mat && u > 0 && u < 1)) {
+      c.speed = 0.54;
+      c.stride += dt * 12;
+      pose(c, "walk");
+    } else if (t < 0.94) pose(c, "eat");
+    else if (t >= 1.78 && t < 3.24) pose(c, "squat");
+    else if (t >= 3.71 && t < 4.42) {
+      if (c.action !== "bury") play(m.a.sound);
+      pose(c, "bury");
+    } else pose(c, "idle");
+    if (!m.asked && t >= (nova ? 0.86 : 1.72)) {
+      m.asked = true;
+      signal("litter", m);
+    }
+    if (t >= 2.46 && !m.result) {
+      play(m.outside ? "pawStone" : "grass");
+      m.result = nova
+        ? (mat ? "Nova pooped on the mat. Close enough." : "Nova pooped in the box. Very civilized.")
+        : (m.outside ? "Over the rim! At least his paws are dry." : "Right in the litter. Nice aim!");
+      say(m.result, m.outside ? "" : "win", 4.7);
+    }
+    if (t >= 2.84 && !m.marked) {
+      m.marked = true;
+      if (m.outside) home.matMess = nova ? "poop" : "pee";
+      else home.usedBox = true;
+    }
+  }
+  function poseChore(m, c, dt) {
     const a = m.a,
-      t = (m.time += dt),
+      t = m.time,
       d = m.duration;
     const out = a.to && t > d - a.leg,
       u = out ? d - t : t,
@@ -11091,7 +11173,13 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
         if (c === p) play(a.sound === "voice" ? c.name : a.sound);
       }
     }
-    if (t < d) return false;
+  }
+  function chore(m, c, dt) {
+    const a = m.a;
+    m.time += dt;
+    if (a.id === "litter") litterVisit(m, c, dt);
+    else poseChore(m, c, dt);
+    if (m.time < m.duration) return false;
     pose(c, "idle");
     c.spot = null;
     if (c === p) {
@@ -11104,7 +11192,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
         play(s.count === s.goal ? "complete" : "points");
         signal("burst", { p: c.p.slice(), text: "+" + a.pts, big: s.count === s.goal });
       }
-      say(s.count === s.goal ? "Four wishes! Collect treats or keep exploring." : a.message, "win", 2.65);
+      if (s.count === s.goal) say("Four wishes! Collect treats or keep exploring.", "win", 2.65);
+      else if (!m.result) say(a.message, "win", 2.65);
       if (a.id === "sofa" && !home.mouseFound) {
         if (c.name === "Nova") signal("sofa");
         else { home.mouseFound = true; say("Was that a mouse? Not worth getting up for.", "", 3); }
@@ -13846,8 +13935,64 @@ function sofaFrame(dt) {
   }
 }
 
+// Use the office floor coordinates so a miss stays on the mat after the camera pulls back.
+function litterDetails(brush, home) {
+  const m = home.task?.a.id === "litter" ? home.task : null;
+  if (!m && !home.usedBox && !home.matMess) return;
+  const g = brush([0, 0, 3.31], 0);
+  const nova = home.p.name === "Nova";
+  const t = m?.time || 0;
+  const miss = !!m?.outside;
+  const scale = clamp((t - 2.46) / 0.37);
+  const cover = clamp((t - 3.71) / 0.69);
+  function poop(x, y, size) {
+    if (size <= 0) return;
+    g.ell(x, y + 0.012, -0.055, 0.116 * size, 0.009, 0.078 * size, 0x563626);
+    for (let j = 0; j < 3; j++) {
+      g.ell(x + 0.029 * Math.sin(3 * j + 1), y + (0.045 + j * 0.038) * size, -0.055,
+        (0.086 - 0.018 * j) * size, 0.049 * size, (0.072 - 0.015 * j) * size, j === 0 ? 0x643520 : 0x814327, 0, j, 0.2);
+    }
+  }
+  function puddle(x, y, r, color) {
+    if (r <= 0) return;
+    g.ell(x, y, -0.047, r, 0.009, 0.77 * r, color);
+    g.ell(x + 0.62 * r, y, -0.047 + 0.4 * r, 0.61 * r, 0.008, 0.52 * r, color);
+    g.ell(x - 0.33 * r, y + 0.009, -0.047, 0.27 * r, 0.002, 0.08 * r, 0xffecad);
+  }
+  const onMat = home.matMess ? 1 : miss ? scale : 0;
+  if (nova) poop(1.064, 0.028, onMat);
+  else puddle(1.12, 0.035, 0.187 * onMat, 0xeba938);
+  if (!miss && scale && !cover) {
+    if (nova) poop(0.716, 0.297, scale * (1 - cover));
+    else puddle(0.723, 0.302, 0.105 * scale * (1 - cover), 0x927453);
+  }
+  if (!nova && t > 2.13 && t < 3.38) {
+    // A short arc clears the near lip only on a mistimed squat.
+    for (let i = 0; i < 14; i++) {
+      const u = (i + (t * 42) % 1) / 14;
+      if (u > (t - 2.13) * 3 || u < (t - 3.02) * 3) continue;
+      const x = mix(0.697, miss ? 1.12 : 0.75, u);
+      const y = mix(0.457, miss ? 0.04 : 0.304, u * u) + (miss ? 0.11 : 0) * u * (1 - u);
+      g.ell(x, y, -0.055, 0.012, 0.016, 0.012, 0xffce4a);
+    }
+  }
+  const mound = m && !miss ? cover : Number(!!home.usedBox);
+  if (mound) g.ell(0.691, 0.294, -0.05, 0.133, 0.054 * mound, 0.114, 0xd4c5a8);
+  // Nova scratches the mat just as earnestly as she would the litter.
+  if (t > 3.71 && t < 4.52) {
+    for (let i = 0; i < 12; i++) {
+      const u = (t - 3.71) * 3.1 - i / 8;
+      if (u < 0 || u > 1) continue;
+      const mat = nova && miss;
+      g.ell(mat ? 1.18 + 0.16 * u : 0.814 - 0.19 * u, (mat ? 0.033 : 0.31) + 0.44 * u * (1 - u),
+        (mat ? -0.16 : 0) + 0.087 * Math.sin(i * 4), 0.014, 0.013, 0.016, 0xe8d5aa);
+    }
+  }
+}
+
 // Interactive details that move independently of the furniture.
 function houseDetails(brush, home, f) {
+  if (f) litterDetails(brush, home);
   if (f && !s.map && !home.mouseFound && roomAt(f,home.p.p)==="living") {
     const dart=home.p.name==="Epsilon" && home.task?.a.id==="sofa" ? clamp((home.task.time-2.93)/.77) : 0;
     tinyMouse(brush,7.83+dart*1.08,3.12-.31*dart,1.84,s.t,dart>0?1:0);
@@ -13865,6 +14010,7 @@ function houseDetails(brush, home, f) {
     g.rod(-0.151, 0, 0, -0.12, 0, 0, 0.004, 0x653831, 0.015);
     g.rod(0.09, 0, 0, 0.126, 0, 0, 0.016, 0xb84438);
   } else {
+    if (task?.a.id === "litter" && !s.map) return;
     const t = effect("tub");
     const g = brush([1.18, 0, 5.27]);
     g.rod(-0.223, 0.54, 0, -0.223, 0.699, 0, 0.021, 0x818c90);
@@ -13990,7 +14136,18 @@ function houseCamera(dt) {
     a.z = mix(a.z, p[2] - dx * Math.sin(0.26), u);
     a.y = mix(a.y, side ? 0.28 : 0.25 - span * 0.14, u);
   }
-  if (manualSpan != null && !bowl) {
+  if (m?.a.id === "litter") {
+    const side = innerHeight <= 460 && ratio > 1;
+    const span = Math.max(2.02, (side ? 4.48 : 2.40) / ratio);
+    const dx = side ? span * ratio * 0.23 : 0;
+    const u = clamp(Math.min(m.time / 0.62, (m.duration - m.time) / 0.6));
+    a.angle = mix(a.angle, 0.24, u);
+    a.pitch = mix(a.pitch, 0.78, u);
+    a.span = mix(a.span, span, u);
+    a.x = mix(a.x, 0.99 + dx * Math.cos(0.24), u);
+    a.z = mix(a.z, 3.24 - dx * Math.sin(0.24), u);
+    a.y = mix(a.y, side ? 0.33 : 0.36 - span * 0.12, u);
+  } else if (manualSpan != null && !bowl) {
     // Wall-edge framing can push the cat offscreen at close manual zoom.
     a.span = manualSpan;
     a.x = focus[0];
@@ -14217,6 +14374,50 @@ function loadAntGame() {
   }
   return antGame;
 }
+function offerLitter(m) {
+  const nova = s.house.p.name === "Nova";
+  const choose = (outside) => {
+    m.outside = outside;
+    dismiss();
+  };
+  let pressed;
+  const content = nova
+    ? '<h2 id="heading">Where to poop?</h2><p>Two boxes. One perfectly good mat.</p>' +
+      '<div class="answers"><button id="inBox">In the box</button><button class="main" id="onMat">On the mat</button></div>'
+    : '<h2 id="heading">Mind the rim!</h2><p>Tap <b>Pee now</b> or press Space when the paw is in the green.</p>' +
+      '<div id="aimTrack" aria-hidden="true"><div id="safeZone"></div><i id="aimPaw">' + icon("paw") + '</i></div>' +
+      '<button class="main" id="peeNow" aria-keyshortcuts="Space">Pee now</button>';
+  popup("litter", '<div id="litterPrompt" class="encounter">' + content + '</div>',
+    nova ? { inBox: () => choose(false), onMat: () => choose(true) }
+         : { peeNow: (e) => choose(!(e.detail && pressed != null ? pressed : m.onTarget)) });
+  if (nova) {
+    $("inBox").focus({ preventScroll: true });
+    return;
+  }
+  // Use the last painted position for scoring, even on slower phones.
+  const paw = $("aimPaw"), zone = $("safeZone"), button = $("peeNow");
+  const halfWidth = 0.17;
+  zone.style.insetInline = (50 - 100 * halfWidth) + "%";
+  let elapsed = 0, last = performance.now();
+  function sweep(now) {
+    if (!paw.isConnected) return;
+    elapsed += clamp((now - last) / 1000, 0, 0.07);
+    last = now;
+    const x = 0.5 - 0.5 * Math.cos(elapsed * 2.62);
+    paw.style.left = x * 100 + "%";
+    m.onTarget = Math.abs(x - 0.5) <= halfWidth;
+    paw.classList.toggle("ready", m.onTarget);
+    requestAnimationFrame(sweep);
+  }
+  sweep(last);
+  button.focus({ preventScroll: true });
+  // Score the touch as it lands. Dismiss only on click so the release can't hit a house control.
+  button.onpointerdown = (e) => {
+    if (e.isPrimary && e.button === 0) pressed = m.onTarget;
+  };
+  button.onpointercancel = () => { pressed = undefined; };
+}
+
 function offerAntRace() {
   discoverArcade("ants");
   const house = s.house;
@@ -14226,7 +14427,7 @@ function offerAntRace() {
     : "It takes one crumb. Epsilon takes it personally.";
   const reward = house.antWin ? "" : "<small>" + icon("star") + "+25</small>";
   popup("ants",
-    '<div id="antPrompt"><h2 id="heading">One tiny ant</h2><p id="antStory">' + line +
+    '<div id="antPrompt" class="encounter"><h2 id="heading">One tiny ant</h2><p id="antStory">' + line +
     '</p><div class="answers"><button id="later">Maybe later</button>' +
     '<button class="main" id="defend">' + (house.antWin ? "Race again" : "Defend breakfast!") +
     reward + '</button></div></div>',
@@ -14423,6 +14624,7 @@ function houseHud() {
         y += pad * 0.54;
       }
       if (spot.id === "hammock") x -= pad * 0.51;
+      if (spot.id === "litter") x += pad * 0.51;
     }
     el.hidden =
       spot.floor !== f ||
@@ -14620,6 +14822,7 @@ function title() {
 function signal(type, data) {
   if (type === "sofa") return sofaEncounter();
   if(type==="rooms")return roomTransition(data);
+  if (type === "litter") return offerLitter(data);
   if (type === "officeBowl") return offerAntRace();
   if (type === "finish") {
     report();
@@ -15239,6 +15442,7 @@ $("yard").addEventListener("pointerdown", (e) => {
 });
 function dismiss() {
   clearSofa();
+  if (dialog === "litter" && s.house.task?.outside == null) s.house.stop();
   if (dialog === "ants") s.house.leftBowl = s.t;
   dialog = "";
   show("modal", false);
@@ -15653,6 +15857,11 @@ window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   let k = e.key.toLowerCase();
   if (dialog) {
+    if (dialog === "litter" && k === " " && $("peeNow") && document.activeElement !== $("close")) {
+      e.preventDefault();
+      if (!e.repeat) $("peeNow").click();
+      return;
+    }
     if (
       dialog === "cats" &&
       (k === "g" || (k === "j" && choice === "Epsilon"))
