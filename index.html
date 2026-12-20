@@ -7019,7 +7019,7 @@ void main(){
     const contact = state.cats[0].indoors ? [-100, -100, -100] : catContact(state.cats[0]);
     scene.v("cat", state.hiding ? [contact[0], contact[1] - state.cloverDepth, contact[2]] : contact);
     scene.v("other", state.cats[1].indoors ? [-100, -100, -100] : catContact(state.cats[1]));
-    scene.v("person", state.human.p);
+    scene.v("person", state.human.indoors ? [100, 0, 100] : state.human.p);
     scene.v("sunspot", state.sun);
     scene.v("wireStart", nav.wireEnds[0]);
     scene.v("wireEnd", nav.wireEnds[1]);
@@ -7301,7 +7301,7 @@ function createEncounters(
       s.task ||
       s.alarm ||
       blocked() ||
-      (s.human.mode !== "chair" && !s.human.job) ||
+      (s.household.onDuty(s.human) && s.human.mode !== "chair" && !s.human.job) ||
       s.risk > 52
     )
       return reject("Wait for a quieter moment.");
@@ -7486,7 +7486,7 @@ function createEncounters(
       s.feedFocus ||
       s.away() ||
       blocked() ||
-      (s.human.mode !== "chair" && !s.human.job)
+      (s.household.onDuty(s.human) && s.human.mode !== "chair" && !s.human.job)
     ) {
       leave();
       quiet = 0;
@@ -8868,7 +8868,7 @@ function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, p
       item.since = s.t;
       p.loot = null;
       s.earn("hide-" + item.id, 1);
-      if (a.spot === recliner && !s.brian.covered) {
+      if (a.spot === recliner && s.household.onDuty(s.brian) && !s.brian.covered) {
         s.brian.sipAt = s.t;
         say("Brian saw absolutely nothing.", "win");
       } else say("The " + item.name + " lives here now.", "win");
@@ -8886,7 +8886,7 @@ function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, p
     h.mode = "search";
     s.risk = 0;
     play("chair");
-    if (wanted.hidden === recliner && !s.brian.covered) {
+    if (wanted.hidden === recliner && s.household.onDuty(s.brian) && !s.brian.covered) {
       s.brian.covered = true;
       s.brian.pointAt = s.t;
       route = [pots, ...route.filter((spot) => spot !== pots)];
@@ -11315,7 +11315,7 @@ function backyardFacade(brush, visitor, time) {
 }
 
 // Window views are miniature scenery, entirely modeled in the game.
-function homeWindow(g, x, y, w, h, slider = false) {
+function homeWindow(g, x, y, w, h, slider = false, slide = 0) {
   const frame = 0xfffaed;
   g.box(x, y, 0.083, w + 0.13, h + 0.16, 0.078, 0xd6c9b5);
   g.box(x, y, 0.137, w, h, 0.062, 0xc3e3e7);
@@ -11339,13 +11339,13 @@ function homeWindow(g, x, y, w, h, slider = false) {
     for (let i = -1; i <= 1; i++)
       g.box(x + i * w * 0.36, y - h * 0.25, 0.246, 0.051, h * 0.21, 0.018, 0x946541);
     g.box(x, y - h * 0.15, 0.26, w, 0.05, 0.02, 0x8f5e3a);
-    g.box(x - 0.071, y, 0.284, 0.035, 0.26, 0.042, 0x4d534c);
+    g.box(x + slide * w * 0.43 - 0.071, y, 0.284, 0.035, 0.26, 0.042, 0x4d534c);
   } else g.box(x, y + 0.14 * h, 0.239, w, 0.043, 0.04, frame);
   for (let side of [-1, 1]) {
     g.box(x + side * w * 0.5, y, 0.229, 0.078, h + 0.1, 0.106, frame);
     g.box(x, y + side * h * 0.5, 0.229, w + 0.12, 0.075, 0.105, frame);
   }
-  g.box(x, y, 0.24, 0.055, h, 0.062, frame);
+  g.box(x + slide * w * 0.43, y, 0.24, 0.055, h, 0.062, frame);
   g.box(x, y - h * 0.5, 0.24, w + 0.2, 0.064, 0.25, frame);
 }
 // The dining window faces the table. The front door is around its inside corner.
@@ -11413,7 +11413,7 @@ function homeShell(
   brush,
   f,
   map,
-  { eye, raised, lowView = false, fullBay = false, profile = false, atPost = false, climbing = false } = {},
+  { eye, slider, raised, lowView = false, fullBay = false, profile = false, atPost = false, climbing = false } = {},
 ) {
   const g = brush([0, 0, 0]),
     depth = 16.7,
@@ -11526,7 +11526,7 @@ function homeShell(
       homeWindow(g, 8.58, 1.51, 1.55, 1.37);
     } else {
       homeWindow(g, 1.68, 1.48, 2.2, 1.33);
-      homeWindow(g, 6.23, 1.145, 1.89, 2.22, true);
+      homeWindow(g, 6.23, 1.145, 1.89, 2.22, true, slider);
       g.box(6.23, 0.012, 0.57, 1.77, 0.02, 0.58, 0x516d69);
       for (let i = 0; i < 14; i++) g.box(5.41 + 0.126 * i, 0.023, 0.57, 0.018, 0.006, 0.53, 0x7a9990);
     }
@@ -11841,6 +11841,220 @@ function livingBay(brush, map, lowView, fullBay = false) {
 }
 
 
+// A resident owns one location. The two rigs use different coordinate systems.
+// Only the slider changes which rig is on stage. Camera changes never do.
+function createHousehold(s, { P, paths, stroll, stand, footrest, door, pose, say, play, feed }) {
+  const home = s.house, e = s.human, b = s.brian, adults = [e, b];
+  const outside = () => s.cats.some(c => !c.indoors);
+  const onDuty = a => !a.indoors && !a.leaving;
+  const rhythm = [
+    ["Morning", "coffee", "read"], ["Work", "work", "book"],
+    ["Lunch", "dinner", "coffee"], ["Afternoon", "wash", "read"],
+    ["Dinner", "dinner", "tv"], ["Bedtime", "book", "tv"],
+  ];
+  let clock = 0, shift = 0, handoff = null, peanuts = false, gap = 0;
+  let missing = null, panic = 0, checkAt = 0, escaped = false;
+  const period = () => rhythm[Math.floor(clock / 45) % rhythm.length];
+  const normal = a => period()[a === e ? 1 : 2];
+  const upstairs = a => a === e ? "work" : "tv";
+  const seat = a => a === e ? stand : footrest;
+  for (const a of adults) {
+    a.inside = P(a.name, home.exit.p);
+    Object.assign(a.inside, { floor: -1, indoor: true, sit: 0, turn: 0, lean: 0 });
+  }
+  function summon(a) {
+    const r = a.inside;
+    if (!a.indoors || r.goal === "outside") return;
+    r.resume = r.goal;
+    home.send(r, "outside");
+  }
+  function request() {
+    if (adults.some(onDuty) || adults.some(a => a.inside.goal === "outside")) return;
+    summon(b.indoors ? b : e);
+  }
+  function call(a, food = false) {
+    if (food) peanuts = true;
+    if (!onDuty(a) && outside()) handoff = adults.find(onDuty);
+    if (a.leaving) a.recalled = true;
+    if (a.indoors) summon(a);
+    if (a.indoors || a.leaving) say(residentName(a) + " will be out shortly.", "", 3);
+  }
+  function enterYard(a) {
+    const r = a.inside;
+    r.floor = -1;
+    r.goal = null;
+    a.p = door.slice();
+    a.yaw = Math.PI;
+    a.sit = a.turn = a.lean = 0;
+    if (a === e) a.mode = "return";
+    paths(a, seat(a));
+    pose(a, "walk");
+    shift = 0;
+    gap = 0;
+  }
+  function freeToLeave(a) {
+    const id = a === e ? "chairs" : "brian";
+    return a.sit === 1 && s.task?.a.id !== id && s.target?.id !== id &&
+      (a === e ? a.mode === "chair" && !peanuts && !s.risk && !s.cats.some(c => c.action === "lap")
+               : s.t - Math.max(a.sipAt, a.pointAt) > 2);
+  }
+  function headIn(a) {
+    a.leaving = true;
+    if (a === e) a.mode = "inside";
+    a.path = [];
+    pose(a, "rest");
+  }
+  function returnHome(a, dt) {
+    if (a.sit) {
+      a.sit = clamp(a.sit - 1.5 * dt);
+      a.p = blend(seat(a), a === e ? nav.supervisor.origin : b.chair, a.sit);
+      if (!a.sit) paths(a, door);
+      return;
+    }
+    stroll(a, dt, 1.52);
+    if (a.path.length || dist(a.p, door) > 0.25) return;
+    a.leaving = false;
+    const r = a.inside;
+    Object.assign(r, { floor: 0, p: home.exit.p.slice(), sit: 0, phase: "walk" });
+    home.send(r, r.resume || normal(a));
+    r.resume = null;
+    gap = 2.4;
+    if (a.recalled) {
+      a.recalled = false;
+      summon(a);
+    }
+  }
+  function indoors(a, dt) {
+    const r = a.inside;
+    if (r.phase === "threshold") {
+      r.delay -= dt;
+      if (r.delay <= 0) enterYard(a);
+      return;
+    }
+    if (r.goal !== "outside" && home.searching && home.task?.roll?.who !== r) {
+      const visit = a === e ? "inspectEylem" : "inspectBrian";
+      if (r.goal !== visit) home.send(r, visit);
+    }
+    home.updateResident(r, dt, normal(a));
+    if (r.phase === "threshold") {
+      gap = r.delay = 2.2;
+      if (home.waiting) say("The slider’s open! Tap Slip out to bolt.", "", 2);
+    }
+  }
+  let caughtUp = 0;
+  function supervise(dt) {
+    const lead = adults.find(onDuty);
+    if (!outside()) {
+      missing = handoff = null;
+      panic = shift = 0;
+      escaped = peanuts = false;
+      if (!home.waiting && home.target?.a !== home.exit && home.after !== home.exit)
+        for (const a of adults) if (onDuty(a) && freeToLeave(a)) headIn(a);
+      return;
+    }
+    if (!lead) {
+      caughtUp = s.t + 2;
+      escaped = true;
+      request();
+      return;
+    }
+    if (s.t >= checkAt || escaped) {
+      checkAt = s.t + (lead === e ? 3 : 6);
+      missing = s.cats.find(c => !c.indoors && (c.p[0] < -4 || (c === s.player && s.hiding)));
+      if (escaped && !missing && s.t > caughtUp) {
+        escaped = false;
+        say(residentName(lead) + " caught up. Nice try.", "", 2);
+      }
+    }
+    panic = missing ? clamp(panic + dt / (lead === e ? 10 : 16)) : 0;
+    if (panic === 1 && e.indoors) summon(e);
+    if (panic === 1 && onDuty(e) && freeToLeave(e)) {
+      e.mode = "lookout";
+      e.path = [];
+      play("noticed");
+      say("“" + missing.name + "? Where are you?”", "danger", 3);
+    }
+    if (peanuts && onDuty(e) && e.mode === "chair") {
+      peanuts = false;
+      feed();
+    }
+    shift += dt;
+    if (!handoff && shift > 60 && !missing) {
+      handoff = lead;
+      summon(lead === e ? b : e);
+    }
+    if (!handoff && adults.every(onDuty) && shift > 48) handoff = b;
+    if (handoff && adults.every(onDuty) && freeToLeave(handoff) && !missing) {
+      headIn(handoff);
+      handoff = null;
+      shift = 0;
+    }
+  }
+  function tick(dt) {
+    clock += dt;
+    gap = Math.max(0, gap - dt);
+    home.slider = mix(home.slider || 0, gap > 0 ? 1 : 0, 1 - Math.exp(-9 * dt));
+    for (const a of adults) {
+      if (a.indoors) indoors(a, dt);
+      else if (a.leaving) returnHome(a, dt);
+    }
+    supervise(dt);
+  }
+  function reset(data) {
+    const saved = data.household;
+    clock = Number.isFinite(saved?.clock) && saved.clock >= 0 ? saved.clock : 0;
+    for (const a of adults) {
+      const r = a.inside, entry = saved?.[a.name];
+      const floor = [-1, 0, 1].includes(entry?.floor) ? entry.floor : outside() ? -1 : 1;
+      r.floor = floor;
+      r.resume = Object.hasOwn(houseJobs, entry?.resume) ? entry.resume : null;
+      if (floor < 0) {
+        if (a === e && a.mode === "inside") a.mode = "chair";
+        continue;
+      }
+      a.path = [];
+      if (a === e) a.mode = "inside";
+      const id = entry?.goal;
+      const fallback = floor ? upstairs(a) : a === e ? "coffee" : "read";
+      const valid = Object.hasOwn(houseJobs, id);
+      home.send(r, valid && homeRooms[houseJobs[id][0]][0] === floor ? id : fallback, true);
+      if (id === "outside" || (valid && id !== r.goal)) home.send(r, id);
+    }
+  }
+  function summary() {
+    return [period()[0], ...adults.map(a => {
+      const r = a.inside;
+      const place = a.leaving ? "heading in" : !a.indoors ? "yard" :
+        r.phase === "stairs" ? "stairs" : r.goal === "outside" ? "coming out" :
+        r.phase === "busy" ? houseJobs[r.goal][5] : "walking";
+      return residentName(a) + " · " + place;
+    })].join("　");
+  }
+  return {
+    tick, reset, request, call, summary, onDuty,
+    save: () => ({ clock, ...Object.fromEntries(adults.map(a =>
+      [a.name, { floor: a.inside.floor, goal: a.inside.goal, resume: a.inside.resume }])) }),
+    get searching() { return missing && panic === 1; },
+    get open() { return gap > 0; },
+    get supervised() { return adults.some(onDuty); },
+    get emergency() { return escaped || panic === 1; },
+    get panic() { return escaped ? 1 : panic; },
+    get alert() {
+      if (escaped) return "Cat loose!";
+      if (missing) return "Where’s " + missing.name + "?";
+      if (!onDuty(e) && onDuty(b)) return "Brian’s watching";
+    },
+    slip() {
+      escaped = true;
+      caughtUp = s.t + 2;
+      if (e.indoors) summon(e);
+      play("noticed");
+      say("Someone slipped out! All hands on deck!", "danger", 3);
+      request();
+    },
+  };
+}
+
 const waterBowl = { x: 2.257, z: 0.823 };
 const chairTreads = [homePoint("living", 2.584, 0.467, 0.1945), homePoint("living", 2.242, 0.467, 0.3755)];
 // Add a cat activity here. The room-relative floor point [x,z] must be
@@ -12100,9 +12314,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       return p.name === "Epsilon" && home.cooking &&
         s.hearts + (s.done.grayChair ? 0 : 1) >= goalById.fuss.need;
     },
-    exit, stairs, people: [], grids,
+    exit, stairs, grids,
+    get people() { return this.peopleOn(p.floor); },
+    peopleOn(f) { return f < 0 ? [] : [s.human.inside, s.brian.inside].filter(a => a.floor === f); },
   };
-  const residents = [];
   const roomsOn = (f) => available.filter((a) => a.floor === f && !["litter", "grayChair", "water"].includes(a.id));
   let nextCat = 0,
     stepMeters = 0;
@@ -12116,7 +12331,6 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     p.job = null;
     stop();
     if (home.active) setFloor(p.floor);
-    else home.people = [];
   }
   selectCat();
   function enter() {
@@ -12149,25 +12363,29 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     home.doorOpen = 0.95;
     home.closetDoor = 0;
     p.path = [];
-    home.people = residents[f] ??= f
-      ? [resident("Supervisor", ["work", "dinner"]), resident("Brian", ["tv", "book"])]
-      : [resident("Supervisor", ["coffee", "wash"]), resident("Brian", ["read", "coffee"])];
     nextCat = f ? 2 : 0;
   }
-  function resident(name, list) {
-    const a = P(name, [0, 0, 0]);
-    Object.assign(a, { list, index: 0, indoor: true, sit: 0, turn: 0, lean: 0 });
-    job(a, list[0], true);
-    return a;
-  }
-  function job(a, id, immediate = false) {
+  function send(a, id, immediate = false) {
+    if (!immediate && a.phase === "stairs") {
+      a.goal = id;
+      return;
+    }
+    a.goal = id;
+    const floor = id === "outside" ? 0 : homeRooms[houseJobs[id][0]][0];
+    const via = floor !== a.floor ? stairs[a.floor] : id === "outside" ? exit : null;
+    if (via) return schedule(a, { id: via.id, feet: via.p, dest: via.p, sit: 0, yaw: Math.PI });
     const [room, x, z, yaw, anim, , approach] = houseJobs[id];
     const dest = homePoint(room, x, z);
     const feet = approach ? homePoint(room, ...approach) : dest;
-    const start = a.job?.feet || feet;
-    a.job = { id, dest, feet, yaw, anim, sit: approach ? 1 : 0 };
+    schedule(a, { id, dest, feet, yaw, anim, sit: approach ? 1 : 0 }, immediate);
+  }
+  function schedule(a, job, immediate) {
+    const start = a.sit ? a.stand : a.p;
+    a.job = job;
+    const { dest, feet, yaw, anim } = job;
     a.wait = immediate ? (a.name === "Brian" ? 19 : 11) : 14 + Math.random() * 10;
     if (immediate) {
+      a.stand = feet;
       a.p = dest;
       a.yaw = yaw;
       a.sit = a.job.sit;
@@ -12175,7 +12393,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       a.phase = "busy";
       return;
     }
-    a.path = grids[home.floor].route(start, feet) || [];
+    a.path = grids[a.floor].route(start, feet) || [];
     a.start = a.p;
     a.startSit = a.sit;
     a.stand = start;
@@ -12185,29 +12403,56 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   }
   function changeJob(a, requested) {
     if (!a || a.phase !== "busy" || home.task?.roll?.who === a) return;
-    const id = requested || a.list[(a.index + 1) % a.list.length];
-    if (home.people.some((b) => b.job.id === id)) return;
-    a.index = a.list.indexOf(id);
-    job(a, id);
+    const choices = a.name === "Brian" ? ["tv", "book", "read", "coffee"] : ["work", "dinner", "coffee", "wash"];
+    const id = requested || choices[(choices.indexOf(a.goal) + 1) % choices.length];
+    if (id === a.goal || [s.human.inside, s.brian.inside].some(b => b.goal === id))
+      return a.wait = 5;
+    send(a, id);
   }
-  function updateResident(a, dt) {
+  function updateResident(a, dt, routine) {
     if (home.task?.roll?.who === a) return;
     a.age += dt;
     a.t = s.t;
     a.speed = 0;
     const j = a.job;
-    if (a.phase === "busy") {
+    if (a.phase === "stairs") {
+      const u = clamp((a.elapsed += dt) / 2.5);
+      const step = stairStep(a.from, u);
+      a.p = step.p;
+      a.floor = step.floor;
+      a.yaw = a.from ? 0 : Math.PI;
+      a.stride += dt * 11;
+      a.speed = 1.52;
+      pose(a, "walk");
+      if (u === 1) {
+        a.phase = "walk";
+        send(a, a.goal);
+      }
+    } else if (a.phase === "busy") {
       // If Epsilon set out while dinner was cooking, let him finish his climb.
       const climbing = home.target?.id === "grayChair" || home.task?.a.id === "grayChair";
-      if ((a.wait -= dt) <= 0 && !(j.id === "dinner" && climbing)) changeJob(a);
+      if (home.searching && j.id.startsWith("inspect")) return;
+      if ((a.wait -= dt) <= 0 && !(j.id === "dinner" && climbing)) changeJob(a, routine);
     } else if (a.phase === "rise") {
       const u = clamp((a.elapsed += dt * 1.54));
       a.sit = a.startSit * (1 - u);
       a.p = blend(a.start, a.stand, u);
       if (u === 1) a.phase = "walk";
     } else if (a.phase === "walk") {
-      follow(a, dt, a.job.id.startsWith("inspect") ? 1.9 : 1.15, true);
+      follow(a, dt, a.goal === "outside" ? 2.15 : a.job.id.startsWith("inspect") ? 1.9 : 1.15, true);
       if (!a.path.length) {
+        if (j.id === "outside") {
+          a.phase = "threshold";
+          a.yaw = Math.PI;
+          pose(a, "watch");
+          return;
+        }
+        if (j.id === "up" || j.id === "down") {
+          a.phase = "stairs";
+          a.from = a.floor;
+          a.elapsed = 0;
+          return;
+        }
         a.phase = "settle";
         a.elapsed = 0;
         pose(a, "rest");
@@ -12219,6 +12464,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       aim(a, j.yaw, dt);
       if (u === 1) {
         a.yaw = j.yaw;
+        a.stand = j.feet;
         a.phase = "busy";
         pose(a, j.anim);
         if (j.id === "dinner" && home.dinnerReady && !s.goals.fuss && !home.task && !home.target)
@@ -12280,6 +12526,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   }
   function stop() {
     p.spot = null;
+    home.waiting = false;
     home.target = null;
     home.task = null;
     home.after = null;
@@ -12290,7 +12537,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   }
   function go(a, run = false) {
     if (home.travel) return;
+    const slip = a === exit && home.waiting && s.household.open;
     stop();
+    if (a === exit) s.household.request();
     if (a.floor !== home.floor) {
       home.after = a;
       a = stairs[home.floor];
@@ -12301,7 +12550,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       return;
     }
     p.path = path;
-    home.target = { a, run, p: path.at(-1) || p.p, id: a.id };
+    home.target = { a, run, p: path.at(-1) || p.p, id: a.id, slip };
     if (a.id && dist(p.p, a.p) > 2.45)
       say(a.label + " · " + (a === stairs[home.floor] ? "Stairs" : homeRooms[a.room][5]), "", 1.75);
   }
@@ -12323,17 +12572,26 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     else cat.job = visit;
     poseChore(visit, cat, 0);
   }
-  function arrive(a) {
+  function arrive(a, slip = false) {
     home.target = null;
     pose(p, "idle");
     if (!a.id) return;
     if (a === exit) {
+      if (!s.household.supervised && !(slip && s.household.open)) {
+        home.waiting = true;
+        play(p.name);
+        pose(p, "meow");
+        say(s.household.open ? "Tap Slip out to bolt!" : "Waiting for someone to open the slider…", "", 3);
+        return;
+      }
+      home.waiting = false;
       p.floor = -1;
       s.player.p = [1.25, 0, 5.18];
       if (q.floor === -1 && dist(s.player.p, s.cats[1].p) < 0.57) s.player.p[0] += 0.8;
       s.player.yaw = Math.PI;
       signal("rooms", false);
-      say("Back in the yard.", "", 2);
+      if (!s.household.supervised) s.household.slip();
+      else say("Back in the yard.", "", 2);
     } else if (a === stairs[home.floor]) {
       home.travel = { time: 0, from: home.floor };
       play("zoom");
@@ -12668,37 +12926,26 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       }
     }
   }
+  function stairStep(from, u) {
+    const v = from ? 1 - u : u, floor = v >= 0.932 ? 1 : 0;
+    const z = mix(11.97, 8.17, v), height = clamp((11.5 - z) / 2.99);
+    return { floor, p: [0.95, Math.max(0, (Math.ceil(height * 14) - 14 * floor) * 0.18), z] };
+  }
   function tick(dt, input) {
     p.age += dt;
     p.t = s.t;
     p.speed = 0;
     p.spot = null;
     s.cool = Math.max(0, s.cool - dt);
-    for (const a of home.people) updateResident(a, dt);
-    // The first visitor waits until the other has reached the sofa.
-    if (home.searching && home.floor === 1 && !home.travel) {
-      let arrived = 0;
-      for (const a of home.people) {
-        if (a === home.task?.roll?.who) continue;
-        const visit = a.name === "Brian" ? "inspectBrian" : "inspectEylem";
-        if (a.job.id !== visit && a.phase === "walk") {
-          // Turn around in the hall instead of finishing a long walk away.
-          a.job.feet = a.p;
-          a.index = -1;
-          job(a, visit);
-          a.phase = "walk";
-        }
-        if (a.phase === "busy" && a.job.id !== visit) changeJob(a, visit);
-        if (a.job.id === visit && a.phase === "busy") {
-          a.wait = 6;
-          arrived++;
-        }
-      }
-      if (arrived === 2) {
-        home.searching = false;
-        s.achieve("pest");
-        say("Eylem: “Please tell me it’s a toy.”", "", 3.8);
-      }
+    if (home.waiting) {
+      if (input.x || input.z) stop();
+      else if (s.household.supervised) return arrive(exit);
+    }
+    if (home.searching && [s.human, s.brian].every(a => a.indoors &&
+        a.inside.phase === "busy" && a.inside.goal.startsWith("inspect"))) {
+      home.searching = false;
+      s.achieve("pest");
+      say("Eylem: “Please tell me it’s a toy.”", "", 3.8);
     }
     companion(dt);
     if (!home.floor) {
@@ -12711,13 +12958,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     if (home.travel) {
       const m = home.travel,
         u = clamp((m.time += dt) / 2.5);
-      const v = m.from ? 1 - u : u;
-      const f = v >= 0.932 ? 1 : 0;
+      const { floor: f, p: point } = stairStep(m.from, u);
       if (home.floor !== f) setFloor(f);
-      // Reveal each tread while the camera crosses the landing.
-      const z = mix(11.97, 8.17, v),
-        height = clamp((11.5 - z) / 2.99);
-      p.p = [0.95, Math.max(0, (Math.ceil(height * 14) - 14 * f) * 0.18), z];
+      p.p = point;
       p.yaw = m.from ? 0 : Math.PI;
       p.speed = 1.8;
       p.stride += dt * 20;
@@ -12747,7 +12990,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       if (!p.speed) pose(p, "idle");
     } else if (home.target) {
       follow(p, dt, speed);
-      if (!p.path.length) arrive(home.target.a);
+      if (!p.path.length) arrive(home.target.a, home.target.slip);
     } else if (home.task) {
       if (chore(home.task, p, dt)) home.task = null;
     } else if ((home.restTime = Math.max(0, home.restTime - dt)) <= 0) pose(p, "idle");
@@ -12772,7 +13015,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     home.restTime = voice ? 0.78 : 2.4;
   }
   return Object.assign(home, {
-    selectCat, resumeWindow, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
+    send, updateResident, selectCat, resumeWindow, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
   });
 }
 
@@ -12928,7 +13171,7 @@ function createGame(name, audio, signal) {
     (a.yaw += wrap(dir(a.p, b) - a.yaw) * Math.min(1, dt * 10));
   const aim = (a, ang, dt) =>
     (a.yaw += wrap(ang - a.yaw) * Math.min(1, dt * 10));
-  // Both laps fulfill the same wish. Only Eylem supervises the yard.
+  // Both laps fulfill the same wish. Either person can supervise the yard.
   by("brian").wish = by("chairs");
   const nextChair = ([x, y, z]) => [x, y, z - 1.35];
   const b = s.brian = Object.assign(P("Brian", vec(-0.22, -4.56), -1.35), {
@@ -13217,6 +13460,8 @@ function createGame(name, audio, signal) {
     s.innocent = 0;
     s.meow = 0;
     const steal = a.id === "chairs" && chairFree();
+    if (a.id === "brian" && !s.household.onDuty(b)) return s.household.call(b);
+    if (a.id === "chairs" && !s.household.onDuty(h)) return s.household.call(h);
     if (a.id === "chairs" && h.mode !== "chair" && !steal) {
       say(h.job || onErrand()
         ? "Give her a second to stand up."
@@ -13523,7 +13768,21 @@ function createGame(name, audio, signal) {
       divert > 0 || h.cool > 0 || away() || jumps.high() || s.task?.cross;
     const watching =
       !lookout && (s.t % 16 > 9 || s.risk > 20 || distance < 1.9);
-    if (h.mode === "peanuts") flock.serve(dt);
+    if (h.mode === "lookout") {
+      if (h.sit) {
+        h.sit = clamp(h.sit - dt * 1.5);
+        h.p = blend(stand, chair, h.sit);
+        if (!h.sit) paths(h, loc.panel);
+      } else if (!s.household.searching) goBack();
+      else if (h.path.length) stroll(h, dt, 1.65);
+      else {
+        pose(h, "call");
+        if (h.age > 2) {
+          paths(h, dist(h.p, loc.panel) < 0.4 ? loc.grass : loc.panel);
+          pose(h, "look");
+        }
+      }
+    } else if (h.mode === "peanuts") flock.serve(dt);
     else if (h.mode === "search") heist.tick(dt);
     else if (h.mode === "cleanup") cleanup.tick(dt);
     else if (h.mode === "chair") {
@@ -13882,7 +14141,18 @@ function createGame(name, audio, signal) {
     p.watchingNova = q.watchingNova = false;
     q.cool = Math.max(0, (q.cool ?? 0) - dt);
     q.energy = Math.min(100, (q.energy ?? 100) + 8 * dt);
+    for (const a of [h, b]) {
+      a.age += dt;
+      a.t = s.t;
+      a.speed = 0;
+    }
+    s.household.tick(dt);
+    if (s.household.onDuty(b)) tickBrian(dt);
     if (s.house.active) {
+      if (s.household.onDuty(h) && h.mode !== "chair") {
+        if (pursued()) goBack();
+        brain(dt);
+      }
       if (!q.indoors) sibling(dt);
       // Animate the view without starting new feeding or chase events indoors.
       if (s.house.floor === 1 && roomAt(1, s.house.p.p) === "office") {
@@ -13903,7 +14173,7 @@ function createGame(name, audio, signal) {
     )
       s.feedFocus = 0;
     for (let c of [p, q]) c.silly = Math.max(0, c.silly - dt);
-    for (let a of [p, h, b, q, ...s.birds]) {
+    for (let a of [p, q, ...s.birds]) {
       a.age += dt;
       a.speed = 0;
       a.t = s.t;
@@ -13912,7 +14182,6 @@ function createGame(name, audio, signal) {
     }
     for (let k of ["innocent", "meow", "cool", "alarm"])
       s[k] = Math.max(0, s[k] - dt);
-    tickBrian(dt);
     s.cover = mix(s.cover, s.push, 1 - Math.exp(-9 * dt));
     if (s.task?.a.id !== "sun") {
       s.sun[0] = 1.32 + 0.58 * Math.sin(s.t * 0.114);
@@ -13940,7 +14209,8 @@ function createGame(name, audio, signal) {
     if (!q.indoors && !together && !exploring) sibling(dt);
     // A movement on the last tick of inspection still breaks the bluff.
     if (input.x || input.z || s.alarm) s.innocent = 0;
-    brain(dt);
+    if (s.household.onDuty(h)) brain(dt);
+    else s.risk = 0;
     if (h.pickup || together || jumps.tick(dt, input) || twig.tick(dt, input)) {
       s.sprinting = false;
       s.near = null;
@@ -14054,6 +14324,7 @@ function createGame(name, audio, signal) {
     return c.p;
   }
   s.house=createHouse(s,{P,pose,aim,play,stepSound:x=>audio.step(x),say,signal,cancel});
+  s.household = createHousehold(s, { P, paths, stroll, stand, footrest, door: loc.home, pose, say, play, feed: () => flock.start(true) });
   // Save walkable positions, never halfway through a wall, a jump or a
   // stair tread. The perches are valid positions with their own navigation.
   function catPositions() {
@@ -14088,11 +14359,11 @@ function createGame(name, audio, signal) {
         d.p = vec(d.p[0] < -4 ? -4.82 : -3.16, -5.41);
       return d;
     }
-    return { active: p.name, [p.name]: locate(p), [q.name]: locate(q) };
+    return { household: s.household.save(), active: p.name, [p.name]: locate(p), [q.name]: locate(q) };
   }
   // Switching and loading use the same handoff. Cat identities, the people,
   // toys and shared progress survive it. Input and routes belong to one turn.
-  function restoreCats(data) {
+  function restoreCats(data, switching = false) {
     if (!data || !s.cats.some(c => c.name === data.active)) return false;
     for (const c of s.cats) {
       const d = data[c.name];
@@ -14150,6 +14421,7 @@ function createGame(name, audio, signal) {
       }
     }
     jumps.selectCat();
+    if (!switching) s.household.reset(data);
     s.house.selectCat();
     for (const c of s.cats)
       if (data[c.name].windowBox) s.house.resumeWindow(c.inside);
@@ -14170,7 +14442,7 @@ function createGame(name, audio, signal) {
   function switchCat() {
     const positions = catPositions();
     positions.active = q.name;
-    return restoreCats(positions);
+    return restoreCats(positions, true);
   }
   function startUpstairs() {
     return restoreCats({
@@ -14191,6 +14463,7 @@ function createGame(name, audio, signal) {
     landings: jumps.landings,
     high: jumps.high,
     feedBirds() {
+      if (!s.household.onDuty(h) || h.mode === "return") return s.household.call(h, true);
       if (flock.start(true) && s.hiding) cancel();
     },
     dispose: twig.dispose,
@@ -15410,7 +15683,7 @@ function doorstep(brush) {
 function houseScene(brush, home, f, overview, eye, time) {
   const atPost = !overview && !f && home.task?.a.id === "scratchpost" && cam.angle > 0.94;
   homeShell(brush, f, overview, {
-    eye,
+    eye, slider: home.slider,
     raised: home.task?.a.id === "windowBox" && Math.cos(cam.angle) > 0,
     lowView: home.task?.a.id === "table",
     fullBay: !overview && home.task?.a.id === "bay" && cam.angle > 2.2,
@@ -16087,12 +16360,13 @@ function houseFrame(dt, dreamSeconds = 0) {
     houseScene(brush, h, f, s.map, h.p.p, s.t);
     houseDetails(brush, h, f);
     if (f !== h.floor) {
+      for (const a of h.peopleOn(f)) drawHuman(brush(a.p, a.yaw), a);
       if (h.q.floor === f) drawCat(brush(h.q.spot || h.q.p, h.q.yaw, 1.19), h.q);
       return;
     }
     const lookingOutside = !s.map && h.task?.a.id === "bay";
     const insideCloset = !s.map && h.task?.a.room === "closet";
-    for (const person of h.people) {
+    for (const person of h.peopleOn(f)) {
       if (insideCloset) continue;
       if (roll?.who === person) {
         if (!stare) {
@@ -16246,7 +16520,7 @@ function housePointer(e) {
         if (h.task?.roll?.who === person) return;
         const who = residentName(person);
         if (person.phase === "busy") h.changeJob(person);
-        const title = houseJobs[person.job.id][5];
+        const title = houseJobs[person.job.id]?.[5] || (person.goal === "outside" ? "Going outside" : "Taking the stairs");
         signal("text", { message: who + " · " + title, time: 2.3 });
         return;
       }
@@ -16387,7 +16661,7 @@ function roomList() {
   const h = s.house;
   if (h.travel) return;
   let html =
-    '<h2 id="heading">House wishes</h2><p>Pick a wish to walk there, even on another floor. New wishes earn shared hearts.</p>';
+    '<h2 id="heading">House wishes</h2><p>' + s.household.summary() + '</p>';
   const buttons = {};
   if (h.mouseFound && h.p.name === "Nova") {
     html += '<div class="row"><button id="mouseReplay">'+icon("play")+' Investigate the squeaking</button></div>';
@@ -16479,7 +16753,7 @@ function houseHud() {
         ? h.task.a.label
         : h.target
           ? "Stop walking"
-          : a?.label,
+          : h.waiting && s.household.open && !s.household.supervised ? "Slip out!" : h.waiting ? "Waiting…" : a?.label,
   );
   const glyph = qsel("#act i"), symbol = ready || roll ? "heart" : "paw";
   if (glyph.dataset.i !== symbol) {
@@ -16569,8 +16843,7 @@ function houseHud() {
 }
 
 function yardResidents(brush) {
-  drawHuman(brush(s.human.p, s.human.yaw), s.human);
-  drawHuman(brush(s.brian.p, s.brian.yaw), s.brian);
+  for (const a of [s.human, s.brian]) if (!a.indoors) drawHuman(brush(a.p, a.yaw), a);
   for (const b of s.birds) {
     const draw = b.name === "Bluebird" ? drawBlueBird : drawCrow;
     const g = brush(b.p, b.yaw);
@@ -16995,12 +17268,12 @@ function updateHud() {
   jumpHud(hop);
   $("wishes").disabled = $("map").disabled = !!h.pickup;
   progressHud();
-  text("#watch span", s.attention);
-  $("watch").classList.toggle("danger", s.risk >= 56 || h.mode === "chase");
+  text("#watch span", s.household.alert || s.attention);
+  $("watch").classList.toggle("danger", s.household.emergency || s.risk >= 56 || h.mode === "chase");
   const watch = h.action === "skeptical"
     ? 1 - clamp(h.age / bluffTiming.stare)
     : s.risk / 100;
-  qsel("#watch>div>div").style.transform = "scaleX(" + watch + ")";
+  qsel("#watch>div>div").style.transform = "scaleX(" + Math.max(watch, s.household.panic) + ")";
   qsel("#power>div").style.transform = "scaleX(" + s.energy / 100 + ")";
   $("power").classList.toggle("low", s.exhausted || s.energy < 25);
   $("progress").style.transform =
@@ -17067,7 +17340,7 @@ function updateHud() {
     !!s.social ||
     playingStick() ||
     s.player.loot || s.feedAge < 24 ||
-    s.human.mode !== "chair" ||
+    (!s.human.indoors && s.human.mode !== "chair") ||
     !!s.task ||
     tx < 16 ||
     ty < 18 ||
@@ -17389,7 +17662,7 @@ function pointAtGame(e) {
       return s.feedBirds();
     const brian = s.brian.p.slice();
     brian[1] += 1.37 - s.brian.sit * 0.43;
-    if (hits(brian, Math.max(23, (0.38 * innerHeight) / cam.span)))
+    if (!s.brian.indoors && hits(brian, Math.max(23, (0.38 * innerHeight) / cam.span)))
       return choose(s.by("brian"));
   }
   if (!s.player.loot && !s.map && !s.task && !s.social && !s.leap) {
@@ -17449,7 +17722,7 @@ function tutorial() {
       ) +
       tip(
         "home",
-        "Start upstairs. Use the slider by the patio to go inside. Choose a room from the wish list to walk there. Tap a person to change their activity."+(touch?"":" H for the door, U for the stairs."),
+        "Start upstairs. Use the slider by the patio to go inside. Choose a room from the wish list to walk there. Tap a person to change their activity. At the slider, wait for company or tap Slip out when it opens."+(touch?"":" H for the door, U for the stairs."),
       ) +
       tip(
         "map",
@@ -17536,7 +17809,7 @@ function wishlist() {
 function wishPage(tricks) {
   const { wishes, completed, halfway } = s.mischief;
   const all = Object.values(wishes);
-  let html = `<h2 id="heading">Wish list</h2>
+  let html = `<h2 id="heading">Wish list</h2><p>${s.household.summary()}</p>
     <div class="wishTabs">
       <button id="ordinary" aria-pressed="${!tricks}">${icon("paw")} Cat wishes</button>
       <button id="tricks" aria-pressed="${tricks}">Mischief ${completed.length}/${all.length}</button>
