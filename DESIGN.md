@@ -8,25 +8,27 @@ That change of perspective gives *Supervised Outdoor Time* room for both a quiet
 
 ## What you can play today
 
-Epsilon and Nova can grant four distinct wishes across the house and yard, then collect their treats. A player can take five minutes or leave the timer off. A perfectly good afternoon might involve a sunny patch of floor, a lap, a window and a snack.
+Both cats start upstairs and share one open-ended adventure. **Goals** lists eight accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse and get both humans to investigate. The last checkmark brings the family together for a celebration. Play continues.
+
+New wishes earn one heart each unless the activity specifies a larger reward. The first grooming session the player initiates earns two. Both cats share each first visit. Switching cats changes the camera, available actions and stamina while leaving the checklist and heart balance intact. Hearts unlock experiences and are never spent.
 
 ### A drink by the gray chair
 
-The living room’s two padded steps lead to Epsilon’s perch by the kitchen. **Climb the gray chair** takes him up both steps, onto the blanket and back down the same way. The first climb earns 20 points and one wish.
+The living room’s two padded steps lead to Epsilon’s perch by the kitchen. **Climb the gray chair** takes him up both steps, onto the blanket and back down the same way. The first climb earns one heart.
 
-The water bowl sits beside the upper step. **Drink water** earns either cat 15 points and one wish on the first visit. Nova laps directly from the bowl. Epsilon dips one paw, lifts it over the rim, licks twice and goes back for a second dip. The ripples, falling drop and licking sounds follow the same timing as his paw.
+The water bowl sits beside the upper step. **Drink water** earns either cat one shared heart on the first visit. Nova laps directly from the bowl. Epsilon dips one paw, lifts it over the rim, licks twice and goes back for a second dip. The ripples, falling drop and licking sounds follow the same timing as his paw.
 
 ### Nova’s belly rubs
 
 Choose **Ask for belly rubs** and Nova waits on the plaid cushion. She can also **Roll over** during **Claim the sofa**. The heart button names the closest human in the living room within 1.65 metres of her cushion. The house clock keeps running while she waits.
 
-On the button press, Nova rolls onto her back. If someone is close, they lean in and meet her gaze. For a moment you see those big blue eyes from their point of view. Then the hand reaches her belly, she slow-blinks and the purr starts. The first rub earns 25 points and one wish. **Claim the sofa** keeps its usual reward and mouse encounter.
+On the button press, Nova rolls onto her back. If someone is close, they lean in and meet her gaze. For a moment you see those big blue eyes from their point of view. Then the hand reaches her belly, she slow-blinks and the purr starts. The first rub earns three hearts and a checkmark. **Claim the sofa** keeps its usual reward and mouse encounter.
 
 If nobody is close, Nova rolls anyway and waits for another try. Someone who walks up afterward has to see a fresh roll. Choose **Hop down** to leave the cushion.
 
 ### Epsilon’s 3 AM Breakfast Club
 
-Epsilon curls up on the duvet and the bedroom darkens as the clock runs from 9 PM to 3 AM. The house timer pauses during the dream. The first nap earns one wish and 20 points even if Epsilon chooses **Go back to sleep**. When the dream ends, the nap resumes and Epsilon hops down. Nova sleeps normally.
+The first duvet nap earns one heart. If the household has at least five hearts after that reward, Epsilon can dream about breakfast. The bedroom darkens as the clock runs from 9 PM to 3 AM. When the dream ends, the nap resumes and Epsilon hops down. Nova sleeps normally.
 
 Epsilon has 90 seconds to wake Brian on the right. A meow, footsteps, a pounce, a purr or a crash on either nightstand can stir him. Repeat a sound and Brian starts to ignore it. Purr for too long and he pulls up the covers. His wake meter drifts down between attempts.
 
@@ -34,7 +36,7 @@ Only Brian gets up to serve breakfast. Epsilon turns toward the sound of the can
 
 Eylem’s breathing on the left gives away her next turn. She rolls periodically in her sleep, and stepping on her or knocking things off her nightstand can bring the next roll closer. Epsilon has a moment to get to Brian’s side or the red throw. If the roll knocks him onto the rug, the attempt ends. He also loses if Brian sleeps until 4 AM.
 
-The first breakfast earns 40 points per house round. Every ending has one **Back to house** button. Arcade replays return to the title screen and award no house points.
+Every ending has one **Back to house** button. Return with breakfast to check off the goal. Arcade replays return to the title screen and leave the shared goals alone.
 
 ### One tiny ant
 
@@ -48,7 +50,7 @@ In the upstairs office, choose **Crunch kibble**. The camera follows the cat to 
 | Resolve | One race decides who gets breakfast | Each race ends with somebody eating. Epsilon licks his nose or watches his breakfast disappear, ears drooping. Even a loss has a payoff. |
 | Come back | The same cat is still beside the same dish. One ant scurries away. | The whole epic struggle cost the household one crumb. Nobody else noticed. |
 
-The first **Crunch kibble** grants one wish and 15 points. The first race win adds **25 points once per household round**. A loss, a skipped race or an early exit costs nothing. Repeat visits let you race again. After either ending, **Back to house** returns the player to the dish. Arcade keeps the first-to-two format and lets the player replay the ending. The invitation and the race pause the house clock, including in the five-minute game.
+The first **Crunch kibble** grants one heart. Win the race and return to the house to check off the goal. A loss, a skipped race or an early exit costs nothing. Repeat visits let you race again. Arcade keeps the first-to-two format and lets the player replay the ending.
 
 The downstairs kitchenette bowl still means **Check the bowl**. The upstairs fridge still means **Ask for a snack**. Both are useful activities in their own right.
 
@@ -68,15 +70,15 @@ Both ramps and all three bumpers open the sofa. The center bumper retracts for a
 
 On a catch, Nova lifts her paw for a look. The mouse runs away. She checks the other paw. Back in the living room, both humans come to investigate. On a miss, Nova reaches under the sofa again. She knows it’s still in there.
 
-**Claim the sofa** is still worth one wish and 20 points for either cat. Walking up to the sofa can reveal the mouse without granting that wish. The first catch adds **40 points once per round** when you return to the house. It grants no extra wish. Get both humans to the sofa for **Pest Control** and finish the round with treats after a catch to earn **Licensed Exterminator**.
+**Claim the sofa** earns one heart for the household. With ten hearts, Nova can also discover the mouse by walking up to the sofa. Her first catch checks off one goal. A second checkmark comes when both humans arrive to look under the sofa. If the player leaves early, the investigation can finish the next time either cat is upstairs.
 
-The invitation, animation and table pause the house clock. A loss or an early exit costs nothing. Try again through **House wishes → Investigate the squeaking**. Once the player discovers an encounter, its replay is available from **Arcade** on the title screen. The browser remembers discoveries when local storage is available. Menu replays cannot change a household score.
+A loss or an early exit costs nothing. Try again through **House wishes → Investigate the squeaking**. Discovered encounters also appear in **Arcade** on the title screen. Menu replays leave the household checklist unchanged.
 
 ### Mind the rim
 
 The two litter boxes sit against the upstairs office wall. **Use the litter box** brings the camera down to the nearer tray. Nova sniffs the mat and decides where to poop. If she chooses the mat, she still scratches at it afterward. Epsilon hops into the tray first. Press **Space** or tap **Pee now** while the paw is in the green to keep his pee inside. A mistimed press sends it over the rim.
 
-The clock pauses at the prompt. Close it to walk away, or finish the visit for one wish and 15 points regardless of the outcome. Messes on the mat stay visible for the rest of the round. The player can revisit the boxes without earning the same wish twice.
+Close the prompt to walk away, or finish the visit for one heart regardless of the outcome. Messes on the mat persist. The player can revisit the boxes without earning the same reward twice.
 
 ### How to design another encounter
 
@@ -88,7 +90,7 @@ The clock pauses at the prompt. Close it to walk away, or finish the visit for o
 6. **Return to a small consequence.** A crumb is gone. A human has looked up. A tail is sticking out from under the sofa. The household can carry the story forward.
 
 ## Where the larger game could go
-
+The ideas below are proposals for future play. The shared checklist and the three encounters above can be played today.
 The ideas below are proposals for future play. The four-wish game and the three encounters above can be played today.
 
 ### Give each cat an agenda
@@ -133,7 +135,7 @@ Start with a few visible routines and one remembered fact per human. Later, let 
 
 ### Keep the best stories
 
-Use the existing score for clear, bounded bonuses. A side game should be worth discovering once without becoming the most profitable thing to repeat all afternoon. Track **contentment** through comfort and affection, **mischief** through schemes and escapes, and **achievement** through completed plans. These can shape the end-of-day verdict without putting three more meters on screen.
+Give each discovery a clear first-time reward. Let the player repeat an activity because they like it. A familiar room can keep offering surprises as new goals arrive.
 
 Over time, a household album could remember firsts, unlikely combinations and personal records. A photograph of both humans looking for the same cat is a better souvenir than a higher-level meow.
 
@@ -141,10 +143,12 @@ When playtesting, ask what the player thought the human saw, what the cat believ
 
 ## Integration notes
 
-The player’s completed `kibble` action in [the house](index.html) sends `officeBowl`. The house owns the invitation, time, selected cat, score and once-per-round reward. [The race](arcade/ants.js) owns the course, controls, artwork, sound and endings. It returns the race result when the player leaves. The public site needs only static files.
+The player’s completed `kibble` action in [the house](index.html) sends `officeBowl`. The house owns the invitation, selected cat and shared progress. [The race](arcade/ants.js) owns the course, controls, artwork, sound and endings. It returns the race result when the player leaves. The public site needs only static files.
 
 The sofa scene uses the house renderer, the player’s selected art style and Nova’s existing model. [The table](arcade/nova/table.js) owns the physics, [the artwork](arcade/nova/art.js) draws the playfield and [the controller](arcade/nova/nova.js) returns a result when the player leaves. The house controls the reward and the two residents’ trips to the sofa.
 
-[Breakfast Club](arcade/breakfast.js) uses the house renderer and cat models with separate scene state, input handlers and audio cues. The player’s duvet task sends its signal while Epsilon sleeps. Its per-nap flag keeps the wish and dream from triggering twice when the house resumes. The house retains the score and tracks the bonus once per run.
+[Breakfast Club](arcade/breakfast.js) uses the house renderer and cat models with separate scene state, input handlers and audio cues. The player’s duvet task sends its signal while Epsilon sleeps. Its per-nap flag keeps the wish and dream from triggering twice when the house resumes. The house marks the goal when the player returns with a win.
 
-For a future encounter, check both cats, both timer settings, a canceled action, a declined invitation, an interrupted download, a loss, a win, a repeat win and a fresh round. Confirm that a companion acting independently cannot open a game, that returning restores the same place, and that ordinary wishes and treat collection still work.
+Add future goals to the `goals` array with a stable ID, a title, a character, a hint and an optional heart requirement. Check `canAttempt(id)` at entry. Call `s.achieve(id)` only on success. The browser saves the completed IDs and the hearts earned per activity in `sot.adventure.v1`. Growing the list preserves old checkmarks, and completing a new batch can trigger the celebration again.
+
+Test both cats, switches during activities, locked and unlocked encounters, cancellations, a declined invitation, an interrupted download, a loss, a win, a repeat win and a reload. Confirm that an independent companion cannot open an encounter and that progress survives a return to the main menu.

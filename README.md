@@ -2,9 +2,15 @@
 
 [Play in your browser](https://purpleshoelace.github.io/supervised-outdoor-time/)
 
-Spend an afternoon as Epsilon or Nova. Explore the two floors of the house and the backyard, grant four different cat wishes, then collect your treats. Choose **5 minutes** for a deadline or **No timer** to take your time.
+Epsilon and Nova start together in the upstairs living room. Tap the cat portrait to switch between them anywhere in the house or yard. Each cat has a location and stamina of their own. The other cat can wander off or take a nap while you explore.
 
-Tap a paw or open the wish list to walk to an activity. On a keyboard, use **WASD** or the arrow keys to move, **Space** to interact, **Q** for wishes, and **Tab** for the map. Indoors, **U** takes the stairs.
+Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, grooming earns two and Nova’s belly rubs earn three. Hearts unlock breakfast at five and the mouse hunt at ten. You keep every heart.
+
+Brian, Eylem, Nova or Epsilon checks off each goal. Complete the list for a family celebration, then keep exploring. The main adventure has no deadline or score.
+
+**Continue** resumes the adventure in the same browser on the same device. Progress, both cats’ positions and the current cat save automatically in local storage. If you close the page during a minigame, you return to the house. Choose **Back to house** after a win to register it.
+
+On a keyboard, use **WASD** or the arrow keys to move, **Space** to interact, **C** to switch cats, **L** for goals, **Q** for wishes, **Tab** for the map and **P** to pause. **U** takes the stairs and **H** heads for the door.
 
 In the living room by the kitchen, open **House wishes** or tap a paw. As Epsilon, choose **Climb the gray chair** to take the two padded steps up to the seat. Both cats can **Drink water** beside the steps. Nova laps from the bowl. Epsilon dips a paw and licks it dry.
 
@@ -15,15 +21,15 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 <details>
 <summary>Where can I find the minigames?</summary>
 
-As **Epsilon**, choose **Indoors → House wishes → Nest in the duvet** in the main bedroom. The clock advances while Epsilon sleeps. At 3 AM, choose **Demand breakfast**. Wake Brian on the right before 4 AM by mixing meows, purrs, pounces and noisy objects. Eylem stays asleep. When she stirs, tap Brian’s side or the red throw to avoid getting knocked off the bed.
+With five hearts, play as **Epsilon** and choose **House wishes → Nest in the duvet** in the main bedroom. The clock advances while Epsilon sleeps. At 3 AM, choose **Demand breakfast**. Wake Brian on the right before 4 AM by mixing meows, purrs, pounces and noisy objects. Eylem stays asleep. When she stirs, tap Brian’s side or the red throw to avoid getting knocked off the bed.
 
 Brian gets up to open a can of soft food for Epsilon. Make enough noise and Nova joins him for a bowl of crunchy kibble.
 
 Tap the duvet to walk, swipe a bedside object to swat it, release **Meow** on mint, or tap Brian’s paw when it turns mint. Release **Purr** before Brian tunes you out. On a keyboard, move with WASD or arrows, hold Space to meow or R to purr, use K to swat and F to pounce. P opens the pause screen and controls.
 
-Choose **Indoors**, open **House wishes**, and select **Crunch kibble** in the upstairs office. Wait for your cat to notice a visitor. Either cat can discover the encounter. Race the ants once, then choose **Back to house** to pick up where you left off. The full best-of-three match is available in **Arcade**.
+Open **House wishes** and select **Crunch kibble** in the upstairs office. Wait for your cat to notice a visitor. Either cat can discover the encounter. Race the ants once, then choose **Back to house** to pick up where you left off. The full best-of-three match is available in **Arcade**.
 
-As **Nova**, choose **Claim the sofa** in the upstairs living room, or walk over and stop beside it. Choose **Investigate the squeaking** to play [Nova’s Mouse Trap](arcade/nova/index.html). Press **P** for pause and rules.
+With ten hearts, play as **Nova** and choose **Claim the sofa** in the upstairs living room, or walk over and stop beside it. Choose **Investigate the squeaking** to play [Nova’s Mouse Trap](arcade/nova/index.html). Press **P** for pause and rules.
 
 1. Hold **Launch ball** or **Space**. Release when the pointer reaches the gold letter for a skill shot. Tap for a quick launch.
 2. Tap either half of the table or use **←** and **→** or **A** and **D**. Hold a paw up to trap a returning ball. Release it, then flip early to aim up the middle or later to hit the opposite ramp.

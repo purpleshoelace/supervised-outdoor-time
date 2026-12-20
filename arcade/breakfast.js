@@ -1,6 +1,6 @@
 // Epsilon's 3 AM Breakfast Club. Loaded only on discovery or Arcade replay.
 window.BreakfastClub = {
-  open({ render, project, drawNap, drawCat, icon, audio, muted, inHouse, bonus, onMute, onReturn }) {
+  open({ render, project, drawNap, drawCat, icon, audio, muted, inHouse, onMute, onReturn }) {
     const host = document.createElement("div");
     host.id = "breakfastClub";
     const root = host.attachShadow({ mode: "open" }),
@@ -629,7 +629,7 @@ h1 {
 <div id="scene" role="dialog" aria-label="Epsilon’s 3 AM Breakfast Club" aria-modal="true">
 <canvas aria-hidden="true"></canvas>
 <div id="banner" hidden><span id="kicker">Epsilon’s 3 AM</span><h1>Breakfast Club</h1><p id="sub">“I have never been fed in my entire life.”</p></div>
-<div id="offer" hidden><p>Wake Brian by 4&nbsp;AM. Dodge Eylem’s roll.${bonus ? " Earn 40 points for breakfast." : ""}</p>
+<div id="offer" hidden><p>Wake Brian by 4&nbsp;AM. Dodge Eylem’s roll.</p>
  <div class="row"><button id="later">${inHouse ? "Go back to sleep" : back}</button><button id="demand" class="primary">${icon("paw")} Demand breakfast</button></div></div>
 <div id="meters" hidden>
   <div class="sleeper" id="leftSide"><div>${bedside[0]} <small id="rest">Asleep</small></div>
@@ -804,7 +804,7 @@ h1 {
           cue("snore");
         } else act("sit", 1000);
       }
-      $("kicker").textContent = clock() + "  ·  " + (won && bonus ? "+40 points" : "Breakfast Club");
+      $("kicker").textContent = clock() + "  ·  Breakfast Club";
       root.querySelector("h1").textContent = result[0];
       $("sub").textContent = result[1];
       $("result").querySelector("p").textContent =
@@ -821,7 +821,7 @@ h1 {
       act("sit", 2);
       change("wake");
       brian.cover = 0;
-      cue("points");
+      cue("chime");
       mumble("Okay, buddy. Breakfast.", 1.65);
     }
 

@@ -269,7 +269,6 @@ h1 i {
   font-size: 0.87em;
   text-align: center;
 }
-#mode,
 #skins {
   display: flex;
   border-radius: 3em;
@@ -278,14 +277,12 @@ h1 i {
   margin: 1.3em 0 1.2em;
   font-size: 0.93em;
 }
-#mode button,
 #skins button {
   flex: 1;
   background: none;
   min-height: 2.38em;
   color: #6a664e;
 }
-#mode [aria-pressed="true"],
 #skins [aria-pressed="true"] {
   background: #fffef3;
   box-shadow: 0 1px 4px #74532936;
@@ -329,7 +326,6 @@ h1 i {
   z-index: 3;
 }
 .round,
-#clock,
 #stats,
 #watch,
 #actions button,
@@ -344,13 +340,6 @@ h1 i {
   width: 45px;
   height: 45px;
 }
-#clock {
-  min-width: 92px;
-  height: 44px;
-  border-radius: 30px;
-  font-size: 17px;
-}
-#clock.late,
 #watch.danger,
 #notice.danger {
   background: #ac3f23;
@@ -409,20 +398,6 @@ h1 i {
 }
 #power.low > div {
   background: #c76137;
-}
-#wishes {
-  padding: 0 14px;
-  height: 100%;
-  background: var(--ink);
-  color: var(--cream);
-  font-size: 15px;
-}
-#wishes i:first-child {
-  color: #ffd37f;
-}
-#wishes i:last-child {
-  margin-left: 4px;
-  font-size: 0.88em;
 }
 #watch {
   position: absolute;
@@ -943,6 +918,7 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   color: var(--leaf);
 }
 .list button b {
+  white-space: nowrap;
   color: var(--orange);
   font-size: 0.87em;
 }
@@ -952,26 +928,6 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
 #dialog .cat {
   width: 94px;
   margin: 0 auto 10px;
-}
-#dialog .total {
-  font:
-    900 41px Story,
-    serif;
-  color: var(--orange);
-  margin: 12px 0 0;
-}
-#dialog .metrics {
-  border-block: 1px solid #dfceaa;
-  padding: 13px 0;
-  display: flex;
-  justify-content: space-around;
-}
-.metrics b {
-  font-size: 23px;
-  display: block;
-}
-.metrics span {
-  font-size: 13px;
 }
 #failure {
   position: fixed;
@@ -1032,12 +988,6 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   .legend {
     margin: 1.37em 0 0.82em;
   }
-  #mode {
-    margin: 1em 0;
-  }
-  #mode button {
-    min-height: 2.7em;
-  }
   #watch {
     top: calc(var(--top) + 62px);
   }
@@ -1076,26 +1026,11 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
     font-size: 14px;
     gap: 1px;
   }
-  #player .ico {
-    font-size: 10px;
-  }
   #power {
     width: 37px;
   }
-  #wishes {
-    font-size: 13px;
-    padding: 0 10px;
-    gap: 4px;
-  }
-  #wishes i:last-child,
-  #clock i,
   body.playing #sound {
     display: none;
-  }
-  #clock {
-    min-width: 57px;
-    height: 39px;
-    font-size: 15px;
   }
   #watch {
     padding: 8px 11px;
@@ -1168,12 +1103,6 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   .pick button {
     padding: 0.47em;
   }
-  #mode {
-    margin: 0.8em 0;
-  }
-  #mode button {
-    min-height: 2.55em;
-  }
   #watch {
     top: var(--top);
   }
@@ -1192,9 +1121,6 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   }
 }
 @media (max-width: 370px) {
-  #avatar {
-    display: none;
-  }
   #tools {
     gap: 4px;
   }
@@ -1284,9 +1210,6 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   display: block;
 }
 @media (max-width: 720px), (max-height: 500px) {
-  #clock > .ico {
-    display: none;
-  }
 }
 @media (max-aspect-ratio: 6/5) and (max-height: 750px) {
   #front {
@@ -1306,9 +1229,6 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   }
   .pick small {
     font-size: 0.81em;
-  }
-  #mode {
-    font-size: 1em;
   }
 }
 .mark.twig i {
@@ -1462,16 +1382,6 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   min-width: 0;
   font-size: 1.12em;
 }
-#goInside {
-  background: var(--ink);
-  color: var(--cream);
-  border-radius: 4em;
-  padding: 0 1.12em;
-  font-size: 1em;
-  box-shadow:
-    0 5px #0d2b26,
-    0 9px 17px #244d3624;
-}
 #roomPins {
   position: fixed;
   inset: 0;
@@ -1502,7 +1412,6 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   display: none;
 }
 #floorSwitch,
-#collect,
 #floorPick {
   position: absolute;
   left: var(--left);
@@ -1517,11 +1426,6 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   background: var(--cream);
   font-size: 14px;
   box-shadow: var(--shadow);
-}
-#collect {
-  bottom: calc(var(--bottom) + 164px);
-  background: #bc4926;
-  color: white;
 }
 #floorPick {
   left: 50%;
@@ -1566,21 +1470,14 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
 .touch #floorSwitch {
   bottom: calc(var(--bottom) + 52px);
 }
-.touch #collect {
-  bottom: calc(var(--bottom) + 103px);
-}
 @media (max-width: 720px), (max-height: 500px) {
-  #floorSwitch,
-  #collect {
+  #floorSwitch {
     font-size: 12px;
     min-height: 38px;
     padding: 5px 10px;
   }
   .touch #floorSwitch {
     bottom: calc(var(--bottom) + 45px);
-  }
-  .touch #collect {
-    bottom: calc(var(--bottom) + 90px);
   }
   .indoors #watch {
     min-height: 32px;
@@ -1635,7 +1532,7 @@ body:not(.mapping) .planLabel {
   }
 }
 
-.playing #arcade, .sofaMovie :is(#hud, #roomPins, #effects, #tools, #return, #floorSwitch, #collect) {display:none}
+.playing #arcade, .sofaMovie :is(#hud, #roomPins, #effects, #tools, #return, #floorSwitch) {display:none}
 #arcade {background:var(--glass);box-shadow:var(--shadow);padding:0 15px;min-height:40px;gap:6px}
 #arcade svg {width:19px;height:19px}
 body.nightGame > :not(#yard, #breakfastClub) { display:none !important }
@@ -1662,6 +1559,84 @@ body.nightGame { background:#14172d }
  .sofaMovie #dialog h2 {margin-bottom:9px}
  .sofaMovie #dialog #close {top:5px;right:9px;width:30px;height:30px}
 }
+#startPlaces { margin-top: 1.3em }
+#stats { gap: 8px }
+#avatar { display: grid; overflow: visible; flex-shrink: 0 }
+#avatar i {
+  position: absolute; right: -3px; bottom: -2px; display: grid; place-items: center;
+  background: var(--leaf); color: white; border: 2px solid var(--cream);
+  border-radius: 100%; width: 21px; height: 21px; font-size: 11px;
+}
+#player .ico, .ledger b, .need, .list button b.reward { color: #bd402f }
+#player .ico { font-size: .92em }
+#goals, #wishes { height: 100%; padding: 0 14px; font-size: 15px }
+#goals { color: var(--cream); background: var(--ink); gap: 6px }
+#goals i { color: #ffcf78 }
+#goals span { font-size: .86em; font-variant-numeric: tabular-nums }
+#wishes { background: var(--mint); color: var(--ink) }
+#wishes i:first-child { color: var(--leaf) }
+#power { width: 48px }
+#profile { gap: 10px }
+#dialog:has(#journal) { width: min(500px,100%); padding: 24px 26px; }
+#journal { text-align: left }
+#journal h2 { display: flex; align-items: center; gap: 12px }
+#journal h2 span {
+  font: 800 14px Round, sans-serif; padding: 5px 11px; border-radius: 20px;
+  background: var(--mint); color: var(--leaf); letter-spacing: 0;
+}
+.ledger {
+  display: flex; border-radius: 15px; gap: 13px; align-items: center;
+  background: #f7e7cc; padding: 10px 14px; font-size: 13px;
+}
+.ledger b, .need, .reward { display: inline-flex; gap: 4px; align-items: center }
+.ledger b { font-size: 18px }
+#journal ul { list-style: none; margin: 6px 0 0; padding: 0 }
+#journal li { padding: 10px 0; display: flex; gap: 12px; align-items: flex-start; line-height: 1.23; }
+#journal li + li { border-top: 1px dashed #d7cba9 }
+#journal li i {
+  display: grid; flex: 0 0 23px; height: 23px; border-radius: 8px; margin-top: 1px;
+  place-items: center; border: 2px solid #b3b79b; color: #756248; font-size: 13px;
+}
+#journal .finished i { background: var(--leaf); color: white; border-color: var(--leaf) }
+#journal .locked i { background: #eddfbf; border-color: transparent }
+#journal .finished b { text-decoration: line-through; color: var(--leaf) }
+#journal small { font-size: 13px; color: #52654d; display: block; margin-top: 3px; font-weight: 600 }
+#journal .finished small { display: none }
+#journal .need { margin-left: 6px; font-size: 13px }
+#journal .main { margin-top: 8px }
+@media (max-width: 980px), (max-height: 500px) {
+  #wishes span { display: none }
+  #wishes, #goals { padding: 0 10px; font-size: 14px }
+  #stats { gap: 5px }
+  #power { width: 38px }
+  #profile { gap: 7px }
+  #avatar i { width: 18px; height: 18px; font-size: 9px }
+}
+@media (max-width: 720px) {
+  #goals, #wishes { padding: 0 9px; font-size: 13px; gap: 4px }
+  #wishes { width: 37px }
+  #goals i { display: none }
+  #dialog:has(#journal) { padding: 17px 16px }
+  #journal li { padding: 8px 0; font-size: 15px; gap: 8px }
+  #journal small { font-size: 12px }
+}
+@media (max-width: 370px) {
+  #stats { gap: 3px }
+  #profile { gap: 5px }
+  #power { width: 32px }
+  #goals { padding: 0 6px }
+  #wishes { width: 32px }
+  .playing #tools .round { width: 36px; height: 36px }
+}
+@media (min-width: 721px) and (max-width: 980px) and (min-height: 501px),
+       (max-width: 610px) {
+  #watch { top: calc(var(--top) + 59px) }
+  #messages { top: calc(var(--top) + 104px) }
+}
+@media (max-width: 610px) {
+  #watch { top: calc(var(--top) + 50px) }
+  #messages { top: calc(var(--top) + 90px) }
+}
 </style>
 </head>
 <body>
@@ -1674,29 +1649,31 @@ body.nightGame { background:#14172d }
  <div id="paper"></div>
  <div id="front">
   <h1>Supervised<br><span>Outdoor Time</span><i data-i="paw"></i></h1>
-  <p class="pitch">Explore the house and yard, grant four cat<br class="wide"> wishes and collect your treats.</p>
+  <p class="pitch">Explore the house and yard together.<br>Earn hearts and check off cat goals.</p>
   <div class="legend">Pick your cat</div>
   <div class="pick"><button id="Epsilon"><i></i><b>Epsilon</b><small>Panel pusher</small></button>
    <button id="Nova"><i></i><b>Nova</b><small>Quick &amp; sneaky</small></button></div>
   <div class="legend">Pick your style</div>
   <div id="skins" role="group" aria-label="Art style"></div>
-  <div id="mode"><button id="timed"><i data-i="clock"></i>5 minutes</button><button id="relax"><i data-i="infinity"></i>No timer</button></div>
-  <div id="startPlaces">
-   <button class="main" id="go">Play as Epsilon</button>
-   <button id="goInside" title="Start in the house"><i data-i="home"></i>Indoors</button>
-  </div>
+  <div id="startPlaces"><button class="main" id="go">Play as Epsilon</button></div>
  </div>
 </main>
 <div id="tools">
  <button hidden id="arcade"><i data-i="play"></i>Arcade</button>
- <button id="clock" hidden aria-label="Pause game"></button>
  <button class="round" id="map" hidden title="Yard map (Tab)" aria-label="Toggle yard map"><i data-i="map"></i></button>
  <button class="round" id="sound" aria-label="Mute sound"></button>
  <button class="round" id="help" title="How to play" aria-label="How to play"><i data-i="help"></i></button>
  <button class="round" id="pause" title="Pause (P)" hidden aria-label="Pause"><i data-i="pause"></i></button>
 </div>
 <section id="hud" hidden>
- <div id="stats"><div id="profile"><div id="avatar"></div><div><span id="player"></span><div id="power"><div></div></div></div></div><button id="wishes" aria-label="Open wish list"><i data-i="paw"></i><span></span><i data-i="list"></i></button></div>
+ <div id="stats">
+  <div id="profile">
+   <button id="avatar" aria-keyshortcuts="C"></button>
+   <div><span id="player" title="Shared hearts"><i data-i="heart"></i><span>0</span></span><div id="power" title="Energy"><div></div></div></div>
+  </div>
+  <button id="goals" title="Cat goals (L)" aria-keyshortcuts="L"><i data-i="list"></i>Goals <span></span></button>
+  <button id="wishes" title="Wishes (Q)" aria-label="Open wish list" aria-keyshortcuts="Q"><i data-i="paw"></i><span>Wishes</span></button>
+ </div>
  <div id="watch"><i data-i="eye"></i><span></span><div><div></div></div></div>
  <div id="zoom" role="group" aria-label="Camera zoom">
   <button id="closer" aria-label="Zoom in" title="Zoom in (+)">+</button>
@@ -1715,7 +1692,6 @@ body.nightGame { background:#14172d }
  <div id="movement"><kbd>WASD</kbd> Move or click the yard</div>
  <button id="return" hidden><i data-i="home"></i>Head home</button>
  <button id="floorSwitch" hidden title="Take the stairs (U)"><i data-i="jump"></i><span>Upstairs</span></button>
- <button id="collect" hidden><i data-i="star"></i>Collect treats</button>
  <div id="floorPick" hidden><button id="loPlan">Downstairs</button><button id="hiPlan">Upstairs</button></div>
  <div id="yards" hidden><span>Next door</span><span>Home turf</span></div>
  <div id="maplabel" hidden>Select a paw to walk there</div>
@@ -1723,6 +1699,232 @@ body.nightGame { background:#14172d }
 <div id="modal" hidden><section role="dialog" aria-modal="true" aria-labelledby="heading" id="dialog"></section></div>
 <div id="failure" hidden>This game needs WebGL 2. Open the game in a recent browser with graphics acceleration turned on.</div>
 <noscript>Please enable JavaScript to play.</noscript>
+<style>
+#achievements {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* Wait for the return from a cutscene, an encounter or a menu. */
+#modal:not([hidden]) ~ #achievements,
+.nightGame #achievements, .sofaMovie #achievements { display: none }
+body:has(#achievements > div) #messages { visibility: hidden }
+#achievements > div {
+  position: absolute;
+  top: calc(var(--top) + 76px);
+  left: 50%;
+  width: min(410px, 92%);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(110deg, #ffedb9, var(--cream) 45%);
+  border: 3px solid #fff9e6;
+  border-radius: 24px;
+  box-shadow: 0 4px 0 #d09c54, 0 9px 24px #22190c52;
+  padding: 6px 18px 6px 8px;
+  animation: noteIn 3.4s both;
+}
+#achievements svg { flex: 0 0 34%; min-width: 0; width: 34%; overflow: visible }
+#achievements small {
+  display: block;
+  color: #ac401e;
+  margin-bottom: 4px;
+  font: 800 clamp(12px, 3.4vw, 15px)/1.15 Round, sans-serif;
+}
+#achievements b {
+  display: block;
+  font: 900 clamp(17px, 4.8vw, 22px)/1.04 Story, Georgia, serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+#achievements .family {
+  background: linear-gradient(110deg, #37724c, #173e35);
+  color: var(--cream);
+  border-color: #ffe69c;
+  animation-duration: 4.6s;
+}
+#achievements .family small { color: #ffdc80 }
+#achievements .family b { font-size: clamp(20px, 5vw, 26px) }
+@media (max-aspect-ratio: 6/5) {
+  #achievements > div { top: calc(var(--top) + 110px) }
+}
+@media (max-height: 500px) {
+  #achievements > div { top: calc(var(--top) + 54px); width: min(342px, 88%); padding-block: 2px }
+  #achievements b { font-size: 17px }
+  #achievements small { font-size: 12px }
+}
+@keyframes noteIn {
+  0%, 100% { opacity: 0; transform: translate(-50%, -14px) scale(.93) }
+  8%, 91% { opacity: 1; transform: translate(-50%, 0) }
+}
+/* The pen tip follows both segments of the tick at the same speed as the ink. */
+#achievements .writer { animation: signGoal 1.55s both }
+#achievements .sleeve { transform-origin: 41px 69px; animation: reachGoal 1.55s both }
+#achievements .tick {
+  stroke-dasharray: 41;
+  animation: drawTick .5s .62s linear both;
+}
+#achievements .nod { transform-origin: 37px 54px; animation: nodGoal 1.6s both }
+#achievements .gleam { transform-origin: 112px 27px; animation: twinkleGoal 1.3s 1.05s both }
+@keyframes signGoal {
+  0%, 20%, 100% { transform: translate(68px, 69px) rotate(-30deg) }
+  40% { transform: translate(85px, 54px); animation-timing-function: linear }
+  49% { transform: translate(92px, 62px); animation-timing-function: linear }
+  72% { transform: translate(109px, 40px) rotate(-30deg) }
+  79% { transform: translate(107px, 34px) rotate(-30deg) }
+}
+/* Pivot the sleeve at the shoulder, ending at the moving hand or paw. */
+@keyframes reachGoal {
+  0%, 20%, 100% { transform: rotate(0) scaleX(.16) }
+  40% { transform: rotate(-46deg) scaleX(1.13); animation-timing-function: linear }
+  49% { transform: rotate(-29deg) scaleX(1.15); animation-timing-function: linear }
+  72% { transform: rotate(-32deg) scaleX(1.70) }
+  79% { transform: rotate(-38deg) scaleX(1.76) }
+}
+@keyframes drawTick { from { stroke-dashoffset: 41 } to { stroke-dashoffset: 0 } }
+@keyframes nodGoal { 43% { transform: rotate(9deg) } 76% { transform: translateY(-4px) rotate(-7deg) } }
+@keyframes twinkleGoal {
+  0%, 100% { opacity: 0; transform: scale(.3) rotate(-15deg) }
+  30%, 74% { opacity: 1; transform: scale(1) }
+}
+#achievements .cheer { animation: bounceGoal .74s ease-in-out 4 alternate }
+#achievements .cheer + .cheer { animation-delay: -.37s }
+@keyframes bounceGoal { 50% { transform: translateY(-7px) } }
+#achievements .confetti {
+  position: absolute;
+  height: 12px;
+  width: 7px;
+  top: 30%;
+  border-radius: 2px;
+  animation: tossGoal 2.6s cubic-bezier(.16,.7,.42,1) both;
+}
+@keyframes tossGoal {
+  0% { opacity: 0 }
+  8%, 60% { opacity: 1 }
+  35% { transform: translate(var(--dx), var(--dy)) rotate(215deg) }
+  100% { opacity: 0; transform: translate(calc(1.5 * var(--dx)), 45vh) rotate(650deg) }
+}
+@media (prefers-reduced-motion: reduce) {
+  #achievements > div { animation-name: holdNote }
+  #achievements svg * { animation: none !important }
+  #achievements .writer { transform: translate(68px, 69px) rotate(-30deg) }
+  #achievements .sleeve { display: none }
+  #achievements .confetti { display: none }
+}
+@keyframes holdNote { from, to { opacity: 1 } }
+</style>
+<div id="achievements" role="status" aria-live="polite" aria-atomic="true"></div>
+<script>
+(() => {
+  "use strict";
+  const stage = document.getElementById("achievements"), notes = [];
+  const cat = name => name === "Nova" || name === "Epsilon";
+  const coat = name => ({ Epsilon: "#ee933d", Nova: "#ead2aa", Brian: "#343d3c", Eylem: "#fff6dc" })[name];
+  function head(name) {
+    const nova = name === "Nova", brian = name === "Brian";
+    const face = cat(name)
+      ? `<path fill="${nova ? "#563737" : "#c96128"}" d="M10 33 8 11Q8 6 13 9L30 20H47L62 9Q67 6 67 12L65 33Z"/>
+         <path fill="#f19c86" d="M13 27V15L25 23H51L62 15 61 30Z"/>
+         <ellipse cx="37.5" cy="39" rx="29" ry="23" fill="${coat(name)}"/>
+         ${nova
+           ? '<path fill="#5c3c39" d="M37 21C30 21 28 28 19 29C4 37 18 62 38 62C58 62 71 37 56 29C47 28 45 21 37 21"/>'
+           : '<path fill="#b75428" d="M32 16 38 30 43 16Q37 15 32 16M23 20 32 29 28 17M52 20 44 29 47 17M9 37 21 42 9 43M66 37 54 42 66 43"/><ellipse cx="38" cy="51" rx="15" ry="9" fill="#ffe6bc"/>'}
+         <path d="M35 45H41L38 48Z" fill="#e57f76" stroke="#e57f76" stroke-width="2"/>
+         <path d="M38 49q-3 5-6 2m6-2q3 5 6 2" stroke="${nova ? "#210f16" : "#6b3628"}" stroke-width="2" fill="none"/>
+         <path d="m21 46-16-2m17 6L9 54m46-8 16-2m-17 6 14 4" stroke="${nova ? "#dbbf99" : "#a35931"}" stroke-width="1.5"/>
+         ${[27,49].map(x => `<g transform="translate(${x} 38)">
+           <ellipse rx="5.6" ry="6.6" fill="${nova ? "#8de6fc" : "#86a253"}"/>
+           <ellipse cx="1" rx="3.8" ry="5.2" fill="#282322"/><circle cy="-2" r="1.8" fill="white"/>
+         </g>`).join("")}`
+      : `<ellipse cx="37" cy="33" rx="26" ry="27" fill="#34232a"/>
+         <ellipse cx="37" cy="39" rx="22" ry="24" fill="#f4b88f"/>
+         <path d="M32 52q6 6 13 0" stroke="#883838" stroke-width="2.6" fill="none"/>
+         <path d="M36 46q5 2 5-1" fill="none" stroke="#d88a60" stroke-width="2"/>
+         ${brian
+           ? '<circle cx="36" cy="5" r="4" fill="#d9ceb4"/><path fill="#fffbee" stroke="#ddc9a3" stroke-width="1.5" d="M10 25C12 -3 62 -4 63 25Z"/><path d="M37 6Q47 9 48 23" fill="none" stroke="#ebdcc0" stroke-width="2"/><ellipse cx="42" cy="25" rx="30" ry="4.5" fill="#d9ceb4"/><ellipse cx="42" cy="23" rx="30" ry="4.2" fill="#fffbee"/>'
+           : '<ellipse cx="26" cy="11" rx="15" ry="11" fill="#4b3030"/><path d="M17 17Q27 8 42 13" stroke="#d7543b" stroke-width="4" fill="none"/><path d="M13 35C9 10 50 -1 60 30Q53 29 41 19Q31 30 13 35" fill="#34232a"/><path d="M18 30Q22 15 41 16Q32 26 18 30" fill="#523536"/>'}
+         <path d="M33 35h10" stroke="#221d2b" stroke-width="3.5"/>
+         ${[-1,1].map(d => `<g transform="translate(${37+d*23} 0)">
+           <ellipse cy="41" rx="4" ry="6" fill="#f4b88f"/>
+           ${brian ? "" : `<circle cy="47" r="2.8" fill="#ffbc38"/><ellipse cx="${-d*9}" cy="46" rx="4" ry="2" fill="#e69178"/>`}
+           <ellipse cx="${-d*11 + 1}" cy="36" rx="10.4" ry="7.7" fill="${brian ? "#123568" : "#42394d"}" stroke="${brian ? "#091932" : "#221d2b"}" stroke-width="3"/>
+           <path d="M${-d*11-3} 37l6-4" stroke="${brian ? "#9ddfff" : "#92819d"}" stroke-width="2.6"/>
+         </g>`).join("")}`;
+    return `<path fill="${coat(name)}" stroke="#6e4220" stroke-opacity=".16" d="M12 75Q13 55 35 54Q59 53 62 75Q35 88 12 75"/>
+      <g class="nod">${face}</g>`;
+  }
+  function signing(name) {
+    const hand = cat(name) ? (name === "Epsilon" ? "#ffb65d" : "#74504a") : "#ffbe93";
+    return `${head(name)}
+      <rect x="72" y="30" width="43" height="46" rx="10" fill="#ead39e"/>
+      <rect x="72" y="27" width="43" height="46" rx="10" fill="#fffef6" stroke="#b69e6b" stroke-width="2.5"/>
+      <path class="tick" d="M85 54 92 62 109 40" stroke="#298854" stroke-width="6.5" fill="none"/>
+      <g class="sleeve" stroke-linecap="butt">
+        <path d="M41 69h32" stroke="#6e4220" stroke-opacity=".2" stroke-width="17"/>
+        <path d="M41 69h32" stroke="${coat(name)}" stroke-width="14"/>
+      </g>
+      <g class="writer">
+        <path d="M-12-3 0 0 -5-11" fill="#dfaa66"/><path d="M-6-1.5 0 0 -2.5-5" fill="#145133"/>
+        <path d="M-9-7 -31-24" stroke="#226e50" stroke-width="9"/>
+        <path d="M-8-9 -28-24" stroke="#80cf80" stroke-width="2.8"/>
+        <path d="M-30-23 -33-25" stroke="#e7917a" stroke-width="9"/>
+        <path d="M-29-19 -24-25" stroke="#ffda85" stroke-width="4"/>
+        <g transform="translate(-19 -11)" fill="${hand}" stroke="#623221" stroke-opacity=".22" stroke-width="1.5">
+          <ellipse rx="10" ry="9"/><path d="M3-8q-4 1-4 4M8-4Q4-3 4 0" fill="none"/>
+        </g>
+      </g>
+      <path class="gleam" fill="#f5a622" d="M111 13Q112 24 122 25Q112 26 111 37Q109 26 100 25Q109 24 111 13 M94 12L96 17 101 19 96 21 94 26 92 21 87 19 92 17Z"/>`;
+  }
+  function finale() {
+    return `<g transform="translate(7 -8) scale(.75)">${head("Brian")}</g>
+      <g transform="translate(56 -8) scale(.75)">${head("Eylem")}</g>
+      <g class="cheer"><g transform="translate(-2 26) scale(.8)">${head("Epsilon")}</g></g>
+      <g class="cheer"><g transform="translate(57 26) scale(.8)">${head("Nova")}</g></g>
+      <path fill="#fa715a" stroke="#ffdda6" stroke-width="2" d="M57 64C25 43 49 31 57 42C65 31 89 43 57 64"/>`;
+  }
+  function present() {
+    if (stage.firstChild || !notes.length) return;
+    const { title, character, party } = notes.shift();
+    const card = document.createElement("div");
+    card.innerHTML = `<svg aria-hidden="true" viewBox="0 0 122 88" stroke-linejoin="round" stroke-linecap="round">
+      ${party ? finale() : signing(character)}</svg><div><small></small><b></b></div>`;
+    card.querySelector("small").textContent = party ? "Every goal checked off!" : character + " checked off";
+    card.querySelector("b").textContent = party ? "Two very good cats!" : title;
+    if (party) {
+      card.className = "family";
+      const colors = ["#ffdb6b", "#ff8978", "#70e8bb", "#fff6d2", "#89d3ff"];
+      for (let i = 0; i < 32; i++) {
+        const bit = document.createElement("span");
+        bit.className = "confetti";
+        bit.style.left = (i % 2 ? 95 : 5) + "%";
+        bit.style.setProperty("--dx", (i % 2 ? 1 : -1) * (Math.random() * 52 - 20) + "vw");
+        bit.style.setProperty("--dy", -Math.random() * 180 - 50 + "px");
+        bit.style.animationDelay = (.2 + Math.random() * 1.2) + "s";
+        bit.style.background = colors[i % colors.length];
+        card.append(bit);
+      }
+    }
+    card.addEventListener("animationend", event => {
+      if (event.target !== card) return;
+      card.remove();
+      present();
+    });
+    stage.append(card);
+  }
+  window.showAchievement = ({title, character, complete}) => {
+    notes.push({title, character: ["Brian", "Eylem", "Nova", "Epsilon"].includes(character) ? character : "Nova"});
+    if (complete) notes.push({party: true});
+    present();
+  };
+  window.clearAchievements = () => {
+    notes.length = 0;
+    stage.replaceChildren();
+  };
+})();
+</script>
 <script type="text/plain" id="licences">Google Inc.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -3088,7 +3290,7 @@ function makeAudio() {
   // Note offsets, semitone intervals from D5, relative strengths.
   const tunes = {
     click: [[0, 7, 1]],
-    points: [
+    chime: [
       [0, 0, 0.77],
       [0.095, 7, 1],
     ],
@@ -3421,7 +3623,7 @@ function makeAudio() {
     treats: 0.082,
     noticed: 0.074,
     caught: 0.13,
-    points: 0.082,
+    chime: 0.082,
     complete: 0.095,
     escape: 0.103,
     home: 0.124,
@@ -6342,8 +6544,9 @@ void main(){
     const { scene, actor } = active;
     if (indoor) {
       common(actor);
-      actor.v("cat",state.house.p.spot||state.house.p.p);
-      actor.v("other",state.house.q.spot||state.house.q.p);
+      const floor = state.map ? state.house.view : state.house.floor;
+      for (const [key, c] of [["cat", state.house.p], ["other", state.house.q]])
+        actor.v(key, c.floor === floor ? c.spot || c.p : [-100, -100, -100]);
       paint(brush);
       for(const form of Object.values(forms))form.draw();
       return;
@@ -6353,7 +6556,7 @@ void main(){
     // Ease out the contact shadow and let the stems close as the cat settles.
     const contact = catContact(state.cats[0]);
     scene.v("cat", state.hiding ? [contact[0], contact[1] - state.cloverDepth, contact[2]] : contact);
-    scene.v("other", catContact(state.cats[1]));
+    scene.v("other", state.cats[1].indoors ? [-100, -100, -100] : catContact(state.cats[1]));
     scene.v("person", state.human.p);
     scene.v("sunspot", state.sun);
     scene.v("wireStart", nav.wireEnds[0]);
@@ -6406,6 +6609,8 @@ void main(){
 
 // Original inline icons keep the offline build independent of system emoji fonts.
 const symbols = {
+  lock: '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/>',
+  swap: '<path d="M3 8h17l-4-4M21 16H4l4 4" stroke-width="3"/>',
   jump: '<path stroke-width="2.75" d="m5 11 7-7 7 7M5 19l7-7 7 7"/>',
   down: '<path stroke-width="2.75" d="m5 6 7 7 7-7M5 14l7 7 7-7"/>',
   stick: '<path stroke-width="3.5" d="M4 20l8-10 8-6m-8 6 .5-6M7 16l8-1"/><path stroke="#e8a85b" stroke-width="1.25" d="m4 20 8-10 8-6"/>',
@@ -6490,10 +6695,8 @@ function createEncounters(
   s,
   { pose, aim, stroll, play, say, signal, blocked, resetSibling },
 ) {
-  const [player, sibling] = s.cats;
-  const orange = player.name === "Epsilon";
-  const eps = orange ? player : sibling,
-    nova = orange ? sibling : player;
+  const eps = s.cats.find(c => c.name === "Epsilon"),
+    nova = s.cats.find(c => c.name === "Nova");
   const cool = () => 22 + Math.random() * 15;
   const ease = (t) => {
     const u = clamp(t);
@@ -6509,6 +6712,7 @@ function createEncounters(
   // On a spontaneous visit the player's feet stay put until the interaction.
   // For a requested visit, pick an open spot between them on lawn or deck.
   function plan(kind, auto) {
+    const [player, sibling] = s.cats;
     const e = eps.p,
       n = nova.p,
       gap = kind === "groom" ? 0.78 : 1.78;
@@ -6592,7 +6796,7 @@ function createEncounters(
       if (!floor(player.p[1]) || Math.abs(player.p[1] - sibling.p[1]) > 0.05)
         return;
       for (const d of [sign, -sign])
-        candidate(offset(player.p, (d * (orange ? 1 : -1) * gap) / 2, 0), d);
+        candidate(offset(player.p, (d * (player === eps ? 1 : -1) * gap) / 2, 0), d);
     } else {
       const mid = blend(e, n, 0.5);
       const deck = player.p[2] > -0.55 && sibling.p[2] > -0.55;
@@ -6616,14 +6820,15 @@ function createEncounters(
     }
   }
   function begin(kind, auto = false) {
+    const [player, sibling] = s.cats;
     if (
+      player.indoors ||
       s.social ||
-      s.ended ||
       s.task?.cross ||
       !["groom", "pounce"].includes(kind)
     )
       return false;
-    if (!auto && !orange && kind === "pounce") return false;
+    if (!auto && player !== eps && kind === "pounce") return false;
     const reject = (msg) => {
       if (!auto) say(msg);
       return false;
@@ -6643,8 +6848,23 @@ function createEncounters(
       ["lap", "catnip", "roll", "meow"].includes(sibling.action)
     )
       return reject(sibling.name + " is busy. Try again in a moment.");
-    const space = plan(kind, auto);
+    if (sibling.perch || sibling.loot || sibling.peanut || (!sibling.indoors && sibling.p[0] < -4))
+      return reject("Bring " + sibling.name + " back to the lawn first.");
+    if (sibling.indoors && auto) return false;
+    // A deliberate invitation can bring the other cat through the slider.
+    // Try both sides of the door to leave room on the narrow deck stairs.
+    let space;
+    if (sibling.indoors) {
+      for (const x of [0.58, 1.92]) {
+        sibling.p = xyz(x, 5.18);
+        if (dist(sibling.p, player.p) >= 0.55 && (space = plan(kind, auto))) break;
+      }
+    } else space = plan(kind, auto);
     if (!space) return reject("Try meeting on the lawn.");
+    if (sibling.indoors) {
+      sibling.inside.floor = -1;
+      play(sibling.name);
+    }
     resetSibling();
     s.feedFocus = 0;
     s.innocent = 0;
@@ -6701,7 +6921,7 @@ function createEncounters(
       pose(eps, "stalk");
       pose(nova, "idle");
       say(
-        orange ? "That little tail wiggle…" : "Epsilon’s tail is twitching…",
+        s.player === eps ? "That little tail wiggle…" : "Epsilon’s tail is twitching…",
         "",
         1.2,
       );
@@ -6709,6 +6929,7 @@ function createEncounters(
       pose(eps, "pounce");
       play("pounce");
       s.visits.pounces++;
+      if (!m.auto) s.earn("pounce", 1);
       if (m.dodge) {
         pose(nova, "dodge");
         s.visits.dodges++;
@@ -6772,6 +6993,7 @@ function createEncounters(
         if (m.phase === "wash" && m.second) beat(m, "return");
         else {
           s.visits.grooms++;
+          if (!m.auto) s.earn("groom", 2);
           s.energy = Math.min(100, s.energy + 24);
           play("purr");
           say(m.second ? "Both ears spotless." : "That’s better.", "win", 1.9);
@@ -6813,7 +7035,6 @@ function createEncounters(
       !s.social &&
       s.t >= next &&
       quiet > 0.9 &&
-      s.time > 25 &&
       s.risk < 25 &&
       s.feedAge > 7.5
     ) {
@@ -6841,7 +7062,8 @@ function createEncounters(
 // A partly shifted panel already gives Nova room. Only her own route and
 // pose change here. Epsilon keeps control of the panel and his own crossing.
 function createSneak(s, { pose, aim, stroll, paths, play, say, loc }) {
-  const [p, q] = s.cats;
+  const p = s.cats.find(c => c.name === "Epsilon"),
+    q = s.cats.find(c => c.name === "Nova");
   s.sneak = null;
   s.sneaks = 0;
   let pending = false;
@@ -6862,7 +7084,7 @@ function createSneak(s, { pose, aim, stroll, paths, play, say, loc }) {
   const tour = [loc.path, loc.stones, xyz(-5.04, -2.96)];
 
   function offer() {
-    if (q.name === "Nova" && s.push >= 0.6 && !pending && !s.sneak)
+    if (!q.indoors && s.push >= 0.6 && !pending && !s.sneak)
       pending = Math.random() < 0.62;
   }
   function headBack() {
@@ -6952,7 +7174,7 @@ function createSneak(s, { pose, aim, stroll, paths, play, say, loc }) {
     }
     return true;
   }
-  return { offer, tick, recall };
+  return { offer, tick, recall, reset() { pending = false; s.sneak = null; } };
 }
 
 
@@ -6962,7 +7184,7 @@ function createJumps(
   s,
   { pose, paths, stroll, stop, cancel, audio, say, frozen },
 ) {
-  const p = s.player;
+  let p = s.player;
   const tracks = {
     fence: { axis: 2, lo: -4.85, hi: 3.86, at: (z) => [-4, 2.704, z] },
     left: { axis: 0, lo: -3.63, hi: 0.055, at: (x) => [x, 2.1105, 4.13] },
@@ -7072,7 +7294,6 @@ function createJumps(
   }
   function jump(id, along) {
     if (
-      s.ended ||
       s.task?.cross ||
       frozen() ||
       (s.leap && s.leap.phase !== "approach")
@@ -7184,7 +7405,7 @@ function createJumps(
       } else {
         pose(p, "idle");
         if (away()) {
-          s.trip = true;
+          s.achieve("neighbor");
           audio.play("escape");
           say("Next door! Jump on the fence to come back.", "win", 3);
         } else if (fromNext) say("Back in your own backyard.");
@@ -7193,7 +7414,13 @@ function createJumps(
     }
     return true;
   }
-  return { tracks, entries, landings, jump, high, away, tick, cancelApproach };
+  function selectCat() {
+    p = s.player;
+    s.leap = null;
+    s.perch = p.perch || null;
+    fromNext = !!p.fromNext;
+  }
+  return { tracks, entries, landings, jump, high, away, tick, cancelApproach, selectCat };
 }
 
 
@@ -7273,7 +7500,7 @@ function createBirds(
     pose(lookout, "call");
     // Remember the sound source even if the lookout changes posts next.
     const cat = s.cats.find(c => c.name === "Epsilon");
-    if (!s.stickPlay && (cat.action === "idle" || cat.action === "sit")) {
+    if (!cat.indoors && !s.stickPlay && (cat.action === "idle" || cat.action === "sit")) {
       const height = lookout.p[1] - cat.p[1] - 0.36;
       cat.listen = {
         start: s.t + 0.11,
@@ -7287,7 +7514,7 @@ function createBirds(
   function watch(dt) {
     if (lookout.flight) return fly(lookout, dt);
     const [a, b] = s.cats;
-    const target = dist(a.p, lookout.p) < dist(b.p, lookout.p) ? a : b;
+    const target = b.indoors || dist(a.p, lookout.p) < dist(b.p, lookout.p) ? a : b;
     const angle = clamp(wrap(dir(lookout.p, target.p) - lookout.yaw), -1.35, 1.35);
     lookout.look = mix(lookout.look, angle, Math.min(1, dt * 14));
     if (lookout.action === "call" && lookout.age >= lookout.callLength)
@@ -7296,7 +7523,7 @@ function createBirds(
   let stop = 0,
     place = 0;
   function start(manual) {
-    if (s.ended || s.task?.cross) return;
+    if (s.task?.cross) return;
     if (s.feedAge < 24) {
       if (manual)
         say("More peanuts in " + Math.ceil(24 - s.feedAge) + " seconds.");
@@ -7326,6 +7553,7 @@ function createBirds(
     s.feedAge = 0;
     s.railReadyAt = Infinity;
     s.feedings++;
+    if (manual) s.earn("feed", 1);
     s.nextFeed = s.t + 60;
     h.mode = "peanuts";
     place = 0;
@@ -7442,7 +7670,7 @@ function createBirds(
     }
   }
   const catNear = (pt) =>
-    s.cats.some((c) => Math.abs(pt[1] - c.p[1]) < 0.64 && dist(c.p, pt) < 0.84);
+    s.cats.some((c) => !c.indoors && Math.abs(pt[1] - c.p[1]) < 0.64 && dist(c.p, pt) < 0.84);
   function leave(b) {
     if (b === blue) {
       // Pick a different place to explore, even when neither crow moves.
@@ -7603,7 +7831,6 @@ function createStick(
   { pose, aim, paths, stroll, cancel, play, say, frozen },
 ) {
   const eps = s.cats.find((c) => c.name === "Epsilon");
-  const player = eps === s.player;
   function makeToy(kind, p, yaw, mass) {
     return { kind, p, yaw, mass, swats: 0, roll: false, vertical: 0, lift: 0, watch: 0, v: [0, 0], spin: 0 };
   }
@@ -7616,7 +7843,7 @@ function createStick(
   const pawReach = 0.396;
   const batDuration = 0.68;
   function reachableSnack() {
-    if (!player || s.ended || frozen() || eps.peanut || s.leap ||
+    if (eps !== s.player || frozen() || eps.peanut || s.leap ||
         s.perch !== "left" || s.toys.filter(t => t.kind === "peanut").length >= 3) return;
     return s.snacks.find((pile) => pile.count && dist(eps.p, pile.p) < 0.46);
   }
@@ -7677,7 +7904,7 @@ function createStick(
   const sameYard = toy => (toy.p[0] < -4) === s.away();
   s.localToys = () => s.toys.filter(sameYard);
   function start(target = s.stick) {
-    if (!player || s.ended || frozen() || s.alarm || s.task?.cross) return;
+    if (eps !== s.player || frozen() || s.alarm || s.task?.cross) return;
     if (s.high() || !sameYard(target)) {
       say(s.away() ? "Look for a fallen fig in the far corner." : "Jump down on our side to play.");
       return;
@@ -7729,7 +7956,7 @@ function createStick(
       pose(eps, "idle");
       return true;
     }
-    if (player && !m.ready) {
+    if (eps === s.player && !m.ready) {
       pose(eps, "stalk");
       if (eps.age < 0.87) return true;
       m.ready = true;
@@ -7741,11 +7968,12 @@ function createStick(
       const speed = 2.1 + Math.random() * 1.4;
       strike(toy, angle, speed, eps.paw);
       toy.swats++;
+      if (eps === s.player) s.earn("bat", 1);
     }
     if (eps.age < batDuration) return true;
     eps.swipe = null;
     pose(eps, "idle");
-    return player && --remaining > 0;
+    return eps === s.player && --remaining > 0;
   }
   function finishReturn(nova, nut, dt) {
     if (nova.age >= batDuration) {
@@ -7773,7 +8001,7 @@ function createStick(
   }
   // Pause Nova's stroll for a passing shell. Never take over a player's paws.
   function returnPeanut(dt) {
-    if (!player) return false;
+    if (eps !== s.player) return false;
     const nova = s.cats[1], nut = s.toy;
     if (nova.action === "bat") return finishReturn(nova, nut, dt);
     if (nut.kind !== "peanut" || !nut.roll || (!s.stickPlay && !nut.watch) ||
@@ -7956,7 +8184,7 @@ function createCleanup(s, { loc, paths, stroll, aim, pose, play, say, goBack }) 
   function clear(id) {
     if (id === "panel" && (s.sneak || s.task?.cross)) return false;
     const space = h.job ? 0.5 : 1;
-    return s.task?.a.id !== id && s.cats.every((c) => dist(c.p, loc[id]) > space);
+    return s.task?.a.id !== id && s.cats.every((c) => c.indoors || dist(c.p, loc[id]) > space);
   }
   function notice() {
     if (s.push && clear("panel")) h.job = "panel";
@@ -8009,19 +8237,9 @@ function createCleanup(s, { loc, paths, stroll, aim, pose, play, say, goBack }) 
 }
 
 
-// One shared checklist per outing. Judge the result, whoever caused the distraction.
+// Optional yard tricks pay one heart apiece, independently of the main checklist.
 function createMischief(s, signal) {
   const wishes = {
-    ...(s.player.name === "Nova" ? { pest: {
-      icon: "paw", title: "Pest Control",
-      hint: "Get both humans to check under the sofa.",
-      joke: "I found it. You two can take it from here.",
-    }} : {}),
-    seat: {
-      icon: "heart", title: "Seat thief",
-      hint: "Get her up and sit in her warm spot. Try feeding the birds.",
-      joke: "She was keeping it warm for me.",
-    },
     garden: {
       icon: "fence", title: "Garden getaway",
       hint: "Slip through the panel before she gets back from tidying the flower bed.",
@@ -8040,32 +8258,33 @@ function createMischief(s, signal) {
   };
   const pranks = new Set();
   let job = null, bluffUntil = 0;
-  function earn(wish) {
-    if (wish.done) return;
-    wish.done = true;
-    signal("mischief", wish);
+  function earn(id) {
+    if (s.done["prank-" + id]) return;
+    s.earn("prank-" + id, 1);
+    signal("mischief", wishes[id]);
   }
+  for (const [id, wish] of Object.entries(wishes))
+    Object.defineProperty(wish, "done", { get: () => !!s.done["prank-" + id] });
   function cleanup(id) {
     job = id;
     pranks.clear();
   }
   function prank(id) {
-    if (id === "seat") earn(wishes.seat);
+    if (id === "seat") s.achieve("seat");
     if (!job) return;
     pranks.add(id);
-    if (pranks.size === 2) earn(wishes.double);
+    if (pranks.size === 2) earn("double");
   }
   // Lock in the opportunity at the gap, but wait for a successful crossing.
   function escape() {
     const garden = job === "bed", fooled = s.t < bluffUntil;
     return () => {
-      if (garden) earn(wishes.garden);
-      if (fooled) earn(wishes.bluff);
+      if (garden) earn("garden");
+      if (fooled) earn("bluff");
     };
   }
   return {
     wishes, cleanup, prank, escape,
-    pest() { if (wishes.pest) earn(wishes.pest); },
     fooled() { bluffUntil = s.t + 5; },
     get halfway() { return pranks.size === 1 && !wishes.double.done; },
     get completed() { return Object.values(wishes).filter((w) => w.done); },
@@ -8076,7 +8295,7 @@ function createMischief(s, signal) {
 // Epsilon can carry one thing. Each stash keeps its contents until Eylem
 // actually looks there. She remembers her last find and trusts Brian once.
 function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, play }) {
-  const p = s.player, h = s.human;
+  const p = s.cats.find(c => c.name === "Epsilon"), h = s.human;
   const items = {
     book: { id: "book", name: "book", p: xyz(-2, -2.83), home: [-2.92, 2.20, -3.10] },
     bag: { id: "bag", name: "peanut bag", p: xyz(-1.83, -3.66), home: [-2.95, 2.28, -3.34] },
@@ -8088,12 +8307,12 @@ function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, p
   ];
   const [recliner, pots] = spots;
   const all = Object.values(items);
-  const actions = p.name !== "Epsilon" ? [] : [
+  const actions = [
     ...all.map((item) => ({ item, label: "Steal " + item.name })),
     ...spots.map((spot) => ({ spot, label: (spot === recliner ? "Hide under " : "Hide by ") + spot.name })),
   ].map((action) => {
     const { id, p } = action.item || action.spot;
-    return { ...action, id, p, pts: 0, anim: "eat", duration: 0.75, range: 0.55, sound: "grass" };
+    return { ...action, id, p, hearts: 0, anim: "eat", duration: 0.75, range: 0.55, sound: "grass" };
   });
 
   function atHome(item) {
@@ -8103,6 +8322,7 @@ function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, p
     return atHome(item) && (item === items.book ? h.action !== "read" : h.mode !== "peanuts");
   }
   function available(a) {
+    if (s.player !== p) return !a.item && !a.spot;
     if (p.peanut) return false;
     if (p.loot) return !!a.spot && !all.some((item) => item.hidden === a.spot);
     if (a.spot) return false;
@@ -8117,6 +8337,7 @@ function createHeist(s, { paths, stroll, pose, aim, stand, chair, goBack, say, p
       item.hidden = a.spot;
       item.since = s.t;
       p.loot = null;
+      s.earn("hide-" + item.id, 1);
       if (a.spot === recliner && !s.brian.covered) {
         s.brian.sipAt = s.t;
         say("Brian saw absolutely nothing.", "win");
@@ -11018,7 +11239,7 @@ const houseWishes = [
     Math.PI / 2,
     "bat",
     "pawWood",
-    20,
+    1,
     "It was much too close to the edge.",
     [4.68, 0.765, 1.3],
   ],
@@ -11030,7 +11251,7 @@ const houseWishes = [
     -Math.PI / 2,
     "eat",
     "grass",
-    15,
+    1,
     "Just checking for leftovers.",
   ],
   [
@@ -11041,7 +11262,7 @@ const houseWishes = [
     Math.PI / 2,
     "sleep",
     "purr",
-    20,
+    1,
     "A small dent in a very big bed.",
     [3.49, 0.59, 1.5],
   ],
@@ -11053,7 +11274,7 @@ const houseWishes = [
     Math.PI,
     "rub",
     "rub",
-    15,
+    1,
     "A secret scratching post, all to yourself.",
   ],
   [
@@ -11064,10 +11285,10 @@ const houseWishes = [
     0.73,
     "sleep",
     "purr",
-    20,
+    1,
     "Nobody checks behind the coats.",
   ],
-  ["mat", "shower", "Roll on the mat", [0.89, 2.16], 0, "roll", "rub", 20, "Fresh towel smell!"],
+  ["mat", "shower", "Roll on the mat", [0.89, 2.16], 0, "roll", "rub", 1, "Fresh towel smell!"],
   [
     "laundry",
     "garage",
@@ -11076,7 +11297,7 @@ const houseWishes = [
     -Math.PI / 2,
     "eat",
     "grass",
-    15,
+    1,
     "One warm sock. No sign of the other.",
   ],
   [
@@ -11087,7 +11308,7 @@ const houseWishes = [
     -Math.PI / 2,
     "rub",
     "rub",
-    15,
+    1,
     "The orange bike smells like you now.",
   ],
   [
@@ -11098,7 +11319,7 @@ const houseWishes = [
     Math.PI / 2,
     "sleep",
     "purr",
-    20,
+    1,
     "You’ve claimed the warm side.",
     [2.62, 0.63, 2.1],
   ],
@@ -11110,7 +11331,7 @@ const houseWishes = [
     Math.PI,
     "sit",
     "chirp",
-    25,
+    1,
     "There’s that blue bird again!",
     [4.6, 1.33, 0.65],
   ],
@@ -11122,7 +11343,7 @@ const houseWishes = [
     Math.PI,
     "sit",
     "chirp",
-    20,
+    1,
     "Five little steps to a garden view.",
     [0.68, 0.95, 0.48],
   ],
@@ -11134,13 +11355,13 @@ const houseWishes = [
     -2.49,
     "sleep",
     "purr",
-    20,
+    1,
     "A little sunshine behind the screen.",
     [2.65, 1.54, 0.51],
   ],
-  ["litter", "office", "Use the litter box", [1.58, 3.31], -1.29, "squat", "dig", 15, "All done."],
-  ["kibble", "office", "Crunch kibble", [4.6, 2.55], Math.PI / 2, "eat", "grass", 15, "Excellent crunch."],
-  ["tub", "bath", "Hunt a drip", [1.53, 1.27], -Math.PI / 2, "bat", "pawStone", 20, "Wet paw. Worth it."],
+  ["litter", "office", "Use the litter box", [1.58, 3.31], -1.29, "squat", "dig", 1, "All done."],
+  ["kibble", "office", "Crunch kibble", [4.6, 2.55], Math.PI / 2, "eat", "grass", 1, "Excellent crunch."],
+  ["tub", "bath", "Hunt a drip", [1.53, 1.27], -Math.PI / 2, "bat", "pawStone", 1, "Wet paw. Worth it."],
   [
     "table",
     "dining",
@@ -11149,7 +11370,7 @@ const houseWishes = [
     Math.PI / 2,
     "sit",
     "purr",
-    20,
+    1,
     "You can see ankles. Nobody can see you.",
     [2.62, 0, 2.02],
   ],
@@ -11161,16 +11382,16 @@ const houseWishes = [
     Math.PI,
     "meow",
     "voice",
-    15,
+    1,
     "Dinner was only five minutes ago.",
   ],
   [
     "grayChair", "living", "Climb the gray chair", [3.065, 0.467], -Math.PI / 2,
-    "sit", "purr", 20, "Two steps and a hop. Best seat in the house.", [1.809, 0.8, 0.32],
+    "sit", "purr", 1, "Two steps and a hop. Best seat in the house.", [1.809, 0.8, 0.32],
   ],
   [
     "water", "living", "Drink water", [waterBowl.x, waterBowl.z + 0.375], Math.PI,
-    "drink", "lick", 15, "A cool drink by the steps.",
+    "drink", "lick", 1, "A cool drink by the steps.",
   ],
   [
     "sofa",
@@ -11180,7 +11401,7 @@ const houseWishes = [
     Math.PI / 2,
     "sleep",
     "purr",
-    20,
+    1,
     "A whole cushion to yourself.",
     [chaise.foot + 0.423, 0.522, chaise.seatZ],
   ],
@@ -11192,7 +11413,7 @@ const houseWishes = [
     0,
     "sit",
     "chirp",
-    25,
+    1,
     "The best seat between the armchairs.",
     [4.85, 1.39, 3.3],
   ],
@@ -11210,10 +11431,9 @@ const houseJobs = {
   tv: ["living", 9.04, 2.15, -Math.PI / 2, "watchTV", "Watch TV", [8.22, 2.15]],
 };
 const residentName = (a) => a.name === "Brian" ? "Brian" : "Eylem";
-function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, cancel }) {
+function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) {
   const grids = [homeGrid(0), homeGrid(1)];
-  const available = houseWishes.filter(([id]) => id !== "grayChair" || s.player.name === "Epsilon");
-  const actions = available.map(([id, room, label, point, yaw, anim, sound, pts, message, land]) => ({
+  const available = houseWishes.map(([id, room, label, point, yaw, anim, sound, hearts, message, land]) => ({
     id,
     room,
     label,
@@ -11222,36 +11442,55 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     yaw,
     anim,
     sound,
-    pts,
+    hearts,
     message,
     leg: !land ? 0 : id === "windowBox" ? 1.34 : id === "grayChair" ? 2.46 : 0.81,
     to: land ? homePoint(room, land[0], land[2], land[1]) : null,
   }));
-  const water = actions.find(a => a.id === "water");
-  if (s.player.name === "Epsilon") {
-    water.p[0] -= 0.048;
-    water.message = "Epsilon prefers his water by the pawful.";
-  }
+  const water = available.find(a => a.id === "water");
+  const pawDrink = { ...water, p: water.p.slice(), message: "Epsilon prefers his water by the pawful." };
+  pawDrink.p[0] -= 0.048;
   const exit = { id: "outside", floor: 0, room: "study", p: [6.23, 0, 0.67], label: "Backyard" };
   const stairs = [
     { id: "up", floor: 0, room: "garage", p: [0.95, 0, 11.97], label: "Go upstairs" },
     { id: "down", floor: 1, room: "living", p: [0.95, 0, 8.17], label: "Go downstairs" },
   ];
   // Share the sofa's floor pin and jump with Nova’s extra wish below.
-  const all = [...actions, exit, ...stairs];
-  const p = P(s.player.name, [6.23, 0, 1.54], 0.47),
-    q = P(s.cats[1].name, [8.1, 0, 2.3], -1.75);
-  const sofa = actions.find(a => a.id === "sofa");
-  const belly = p.name === "Nova" && {
-    ...sofa, id: "belly", label: "Ask for belly rubs", anim: "sit", pts: 25,
+  const sofa = available.find(a => a.id === "sofa");
+  const belly = {
+    ...sofa, id: "belly", label: "Ask for belly rubs", anim: "sit", hearts: 3,
   };
-  if (belly) actions.splice(actions.indexOf(sofa) + 1, 0, belly);
-  const home = { floor: 0, active: false, all, actions, exit, stairs, p, q, people: [], grids, done: 0 };
-  const roomsOn = (f) => actions.filter((a) => a.floor === f && a !== belly && a.id !== "litter" && a.id !== "grayChair" && a.id !== "water");
+  // Indoor and outdoor rigs retain their own poses. A floor of -1 keeps the
+  // indoor rig offstage, even when the other cat goes up or down the stairs.
+  for (const c of s.cats) {
+    c.inside = P(c.name, [6.23, 0, 1.54], 0.47);
+    c.inside.floor = -1;
+  }
+  let p, q, all, actions;
+  const home = {
+    get active() { return p.floor >= 0; },
+    get floor() { return p.floor; },
+    exit, stairs, people: [], grids,
+  };
+  const residents = [];
+  const roomsOn = (f) => available.filter((a) => a.floor === f && !["litter", "grayChair", "water"].includes(a.id));
   let nextCat = 0,
     stepMeters = 0;
+  function selectCat() {
+    [p, q] = s.cats.map(c => c.inside);
+    actions = available.filter(a => a.id !== "grayChair" || p.name === "Epsilon");
+    if (p.name === "Nova") actions.splice(actions.indexOf(sofa) + 1, 0, belly);
+    else actions[actions.indexOf(water)] = pawDrink;
+    all = [...actions.filter(a => a !== belly), exit, ...stairs];
+    Object.assign(home, { p, q, actions, all, travel: null });
+    p.job = null;
+    stop();
+    if (home.active) setFloor(p.floor);
+    else home.people = [];
+  }
+  selectCat();
   function enter() {
-    if (s.ended || s.human.pickup || s.high() || s.away() || s.task?.cross) return;
+    if (s.human.pickup || s.high() || s.away() || s.task?.cross) return;
     if (s.player.peanut || s.player.loot) {
       say("Leave your treasure outside first.");
       return;
@@ -11263,11 +11502,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     pose(s.player, "idle");
     s.risk = 0;
     s.sprinting = false;
-    home.active = true;
     home.task = home.target = home.travel = null;
     setFloor(0);
-    p.spot = q.spot = null;
+    p.spot = null;
     p.p = [6.23, 0, 1.58];
+    if (q.floor === 0 && dist(p.p, q.p) < 0.57) p.p[2] += 0.8;
     p.yaw = 0;
     pose(p, "idle");
     home.restTime = 0;
@@ -11276,16 +11515,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
   }
   function setFloor(f) {
     home.quietSofa = false;
-    home.floor = home.view = f;
+    p.floor = home.view = f;
     home.doorOpen = 0.95;
     home.closetDoor = 0;
     p.path = [];
-    q.p = f ? [4.74, 0, 6.05] : [4.85, 0, 2.44];
-    q.path = [];
-    q.job = null;
-    q.wait = 1.75;
-    pose(q, "idle");
-    home.people = f
+    home.people = residents[f] ??= f
       ? [resident("Supervisor", ["work", "dinner"]), resident("Brian", ["tv", "book"])]
       : [resident("Supervisor", ["coffee", "wash"]), resident("Brian", ["read", "coffee"])];
     nextCat = f ? 2 : 0;
@@ -11421,7 +11655,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     pose(p, "idle");
   }
   function go(a, run = false) {
-    if (home.travel || s.ended) return;
+    if (home.travel) return;
     stop();
     if (a.floor !== home.floor) {
       home.after = a;
@@ -11445,7 +11679,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     pose(p, "idle");
     if (!a.id) return;
     if (a === exit) {
-      home.active = false;
+      p.floor = -1;
+      s.player.p = [1.25, 0, 5.18];
+      if (q.floor === -1 && dist(s.player.p, s.cats[1].p) < 0.57) s.player.p[0] += 0.8;
+      s.player.yaw = Math.PI;
       signal("rooms", false);
       say("Back in the yard.", "", 2);
     } else if (a === stairs[home.floor]) {
@@ -11453,9 +11690,6 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
       play("zoom");
     } else if (a.id === "mouseReplay") {
       signal("sofa");
-    } else if (a.id === "treats") {
-      play("treats");
-      finish(true);
     } else {
       // An explicit belly visit shouldn't launch the mouse scene on landing.
       home.quietSofa = a === belly;
@@ -11561,7 +11795,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
   // The two wishes share a cushion and a single approach pin. Nova can wait
   // on the plaid for a passerby, or roll while she is claiming the sofa.
   function canRoll(m = home.task) {
-    return !!belly && (m?.a === sofa || m?.a === belly) && !m.roll && !m.leaving &&
+    return p.name === "Nova" && (m?.a === sofa || m?.a === belly) && !m.roll && !m.leaving &&
       m.time >= sofa.leg && m.time < m.duration - sofa.leg;
   }
   function closeHuman() {
@@ -11595,13 +11829,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     m.roll = null;
   }
   function grant(a, point) {
-    if (s.done[a.id]) return;
-    s.done[a.id] = 1;
-    s.count++;
-    s.score += a.pts;
-    home.done++;
-    play(s.count === s.goal ? "complete" : "points");
-    signal("burst", { p: point.slice(), text: "+" + a.pts, big: s.count === s.goal });
+    s.earn(a.id, a.hearts, point);
+    if (a.id === "belly") s.achieve("belly");
   }
   function bellyVisit(m, dt) {
     const r = m.roll;
@@ -11704,17 +11933,15 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     }
     if (a === belly) {
       // The wish was earned at first contact, never just for hopping down.
-      if (s.count === s.goal) say("Four wishes! Collect treats or keep exploring.", "win", 2.65);
       return true;
     }
     if (c === p && !m.dreamed) {
       s.energy = Math.min(100, s.energy + (a.anim === "sleep" ? 65 : 15));
       grant(a, c.p);
-      if (s.count === s.goal) say("Four wishes! Collect treats or keep exploring.", "win", 2.65);
-      else if (!m.result) say(a.message, "win", 2.65);
+      if (!m.result) say(a.message, "win", 2.65);
       if (a.id === "sofa" && !home.mouseFound) {
         if (c.name === "Nova") signal("sofa");
-        else { home.mouseFound = true; say("Was that a mouse? Not worth getting up for.", "", 3); }
+        else say("Was that a mouse? Nova should take a look.", "", 3);
       }
       if (dreaming) {
         m.dreamed = true;
@@ -11726,12 +11953,15 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     return true;
   }
   function companion(dt) {
+    if (q.floor < 0) return;
+    const together = p.floor === q.floor;
+    const busy = a => together && (a.p === home.task?.a.p || a.p === home.target?.a.p);
     q.age += dt;
     q.t = s.t;
     q.speed = 0;
     q.spot = null;
     if (q.job) {
-      if (q.job.a.p === home.task?.a.p || q.job.a.p === home.target?.a.p) {
+      if (busy(q.job.a)) {
         q.job = null;
         q.path = [];
         q.wait = 0.35;
@@ -11742,11 +11972,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
         q.wait = 2.8;
       }
     } else if ((q.wait -= dt) <= 0) {
-      const list = roomsOn(home.floor);
+      const list = roomsOn(q.floor);
       const a = list[nextCat++ % list.length];
       q.wait = 0.62;
-      if (a.p === home.task?.a.p || a.p === home.target?.a.p || dist(a.p, p.p) < 1.12) return;
-      const path = grids[home.floor].route(q.p, a.p);
+      if (busy(a) || (together && dist(a.p, p.p) < 1.12)) return;
+      const path = grids[q.floor].route(q.p, a.p);
       if (path) {
         q.path = path;
         q.job = { a, time: 0, duration: a.to ? 5.2 : 2.55 };
@@ -11781,15 +12011,16 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
       }
       if (arrived === 2) {
         home.searching = false;
-        s.mischief.pest();
+        s.achieve("pest");
         say("Eylem: “Please tell me it’s a toy.”", "", 3.8);
       }
     }
     companion(dt);
     if (!home.floor) {
-      const inDoorway = [p, q].some((c) => onClosetFloor(c.p) || dist(c.p, [4.5, 0, 7.87]) < 1.53);
+      const here = q.floor === 0 ? [p, q] : [p];
+      const inDoorway = here.some((c) => onClosetFloor(c.p) || dist(c.p, [4.5, 0, 7.87]) < 1.53);
       home.closetDoor = mix(home.closetDoor, inDoorway ? 1 : 0, 1 - Math.exp(-8 * dt));
-      const atDoor = [p, q, ...home.people].some((c) => dist(c.p, [6.23, 0, 4.5]) < 1.64);
+      const atDoor = [...here, ...home.people].some((c) => dist(c.p, [6.23, 0, 4.5]) < 1.64);
       home.doorOpen = mix(home.doorOpen, atDoor ? 1 : 0.73, 1 - Math.exp(-7 * dt));
     }
     if (home.travel) {
@@ -11855,22 +12086,19 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     pose(p, voice ? "meow" : "sit");
     home.restTime = voice ? 0.78 : 2.4;
   }
-  function treats() {
-    if (s.count >= s.goal)
-      go({ ...actions.find((a) => a.id === "sniff"), id: "treats", label: "Collect treats" }, true);
-  }
   return Object.assign(home, {
-    enter, tick, nearby, go, stop, walk, rest, treats, changeJob, canRoll, closeHuman, rollOver, hopDown,
+    selectCat, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
   });
 }
 
-function createGame(name, untimed, audio, signal) {
-  const E = name === "Epsilon",
-    other = E ? "Nova" : "Epsilon",
+function createGame(name, audio, signal) {
+  let E = name === "Epsilon";
+  const other = E ? "Nova" : "Epsilon",
     vec = (x, z) => xyz(x, z),
     P = (n, p, yaw = 0) => ({
       name: n,
       p: p.slice(),
+      get indoors() { return this.inside?.floor >= 0; },
       silly: 0,
       stride: 0,
       yaw,
@@ -11880,9 +12108,9 @@ function createGame(name, untimed, audio, signal) {
       t: 0,
       path: [],
     });
-  const p = P(name, nav.spawns[name]),
-    q = P(other, nav.spawns[other], E ? -0.95 : 0.63),
-    chair = nav.supervisor.origin,
+  let p = P(name, nav.spawns[name]),
+    q = P(other, nav.spawns[other], E ? -0.95 : 0.63);
+  const chair = nav.supervisor.origin,
     stand = vec(-1.94, -2.13),
     h = Object.assign(P("Supervisor", chair, 1.17), {
       sit: 1,
@@ -11894,26 +12122,36 @@ function createGame(name, untimed, audio, signal) {
     });
   const s = {
     t: 0,
-    time: 300,
-    untimed,
     player: p,
-    // The wish finishes on its usual timer. The cat stays curled up until input.
+    // The wish finishes after the first stretch. The cat stays curled up until input.
     hiding: false,
     get cloverDepth() {
       return this.hiding ? clamp(p.age / 0.46) : 0;
     },
     cats: [p, q],
     human: h,
-    score: 0,
-    count: 0,
-    done: {},
+    hearts: 0,
+    done: Object.create(null),
+    goals: Object.create(null),
+    earn(id, amount, point = p.p) {
+      if (!amount || s.done[id]) return;
+      s.done[id] = amount;
+      s.hearts += amount;
+      play("chime");
+      signal("burst", { p: point.slice(), text: "+" + amount + " ♥" });
+      signal("save");
+    },
+    achieve(id) {
+      if (s.goals[id]) return;
+      s.goals[id] = true;
+      signal("achieved", id);
+    },
     push: 0,
     cover: 0,
     risk: 0,
     attention: "Relaxed",
     energy: 100,
     soil: { uncovered: false, buried: false, cover: 0, used: 0, tracks: 0 },
-    trip: false,
     open: false,
     meows: 0,
     caught: 0,
@@ -11924,11 +12162,9 @@ function createGame(name, untimed, audio, signal) {
     meow: 0,
     cool: 0,
     alarm: 0,
-    ended: false,
-    warm: 0,
+    warm: 0.22,
     sun: vec(1.23, -1.63),
     target: null,
-    goal: 4,
   };
   const loc = Object.fromEntries(
     nav.spots.map((o) => [o.id, o.position.slice()]),
@@ -11947,35 +12183,36 @@ function createGame(name, untimed, audio, signal) {
     gate: vec(2.415, -5.56),
     rail: vec(1.67, 2.36),
   });
-  // id • short label • animation • duration • first visit • reach • audio
-  const acts = [
-    ["steps", "Rub cheeks", "rub", 1.6, E ? 20 : 15, 0.72, "rub"],
-    ["grass", "Nibble grass", "eat", 1.55, E ? 20 : 15, 0.77, "grass"],
-    ["sun", "Sunbathe", "sleep", 2.9, 15, 0.87, "sun"],
-    ["chairs", "Lap time", "lap", 3.3, 25, 0.81, "purr"],
+  // id • short label • animation • duration • hearts • reach • audio
+  const yardActions = () => [
+    ["steps", "Rub cheeks", "rub", 1.6, 1, 0.72, "rub"],
+    ["grass", "Nibble grass", "eat", 1.55, 1, 0.77, "grass"],
+    ["sun", "Sunbathe", "sleep", 2.9, 1, 0.87, "sun"],
+    ["chairs", "Lap time", "lap", 3.3, 1, 0.81, "purr"],
     ["brian", "Nap on Brian", "lap", 4.5, 0, 0.54, "purr"],
-    ["gate", "Peek outside", "sit", 1.55, 20, 0.72, "purr"],
-    ["catnip", "Rub on catnip", "catnip", 5.55, 20, 0.71, "rub"],
+    ["gate", "Peek outside", "sit", 1.55, 1, 0.72, "purr"],
+    ["catnip", "Rub on catnip", "catnip", 5.55, 1, 0.71, "rub"],
     E
-      ? ["bed", "Dig in flowers", "dig", 2.75, 25, 0.81, "dig"]
-      : ["bed", "Pee & bury", "eat", 4.95, 35, 0.81, "grass"],
-    ["rail", "Stalk the crow", "sit", 2.2, 20, 0.87, "crow"],
-    ["panel", "Paw at panel", "push", E ? 1.22 : 1.59, 40, 0.86, "board"],
-    ["clover", "Hide in clover", "sleep", 2.4, 35, 1, "purr"],
-    ["path", "Follow the scent", "eat", 1.65, 20, 0.81, "grass"],
-    ["stones", "Sniff flowers", "eat", 1.55, 20, 0.85, "grass"],
+      ? ["bed", "Dig in flowers", "dig", 2.75, 1, 0.81, "dig"]
+      : ["bed", "Pee & bury", "eat", 4.95, 1, 0.81, "grass"],
+    ["rail", "Stalk the crow", "sit", 2.2, 1, 0.87, "crow"],
+    ["panel", "Paw at panel", "push", E ? 1.22 : 1.59, 1, 0.86, "board"],
+    ["clover", "Hide in clover", "sleep", 2.4, 1, 1, "purr"],
+    ["path", "Follow the scent", "eat", 1.65, 1, 0.81, "grass"],
+    ["stones", "Sniff flowers", "eat", 1.55, 1, 0.85, "grass"],
     ["back", "Slip back", "squeeze", 0.8, 0, 0.93, "board"],
     ["home", "Go inside", "meow", 0.75, 0, 0.84, "treats"],
-  ].map(([id, label, anim, duration, pts, range, sound]) => ({
+  ].map(([id, label, anim, duration, hearts, range, sound]) => ({
     id,
     label,
     anim,
     duration,
-    pts,
+    hearts,
     range,
     sound,
     p: loc[id],
   }));
+  const acts = yardActions();
   const by = (id) => acts.find((a) => a.id === id),
     fear = () => s.alarm > 0,
     away = () => jumps.away(),
@@ -11986,7 +12223,6 @@ function createGame(name, untimed, audio, signal) {
     divert = 0,
     diversion = "",
     lastStep = 0,
-    callout = false,
     chaseTime = 0,
     delay = 0,
     noticed = false,
@@ -12041,7 +12277,7 @@ function createGame(name, untimed, audio, signal) {
   const heist = s.heist = createHeist(s, {
     paths, stroll, pose, aim, stand, chair, goBack, say, play,
   });
-  acts.push(...heist.actions);
+  if (E) acts.push(...heist.actions);
   const frozen = () => !!h.pickup || !!p.loot;
   const jumps = createJumps(s, {
     pose,
@@ -12181,7 +12417,7 @@ function createGame(name, untimed, audio, signal) {
     return best;
   }
   function walk(to, id = null) {
-    if (s.ended || s.task?.cross || h.pickup || jumps.high()) return;
+    if (s.task?.cross || h.pickup || jumps.high()) return;
     visits.leave();
     if (s.task) cancel();
     s.innocent = 0;
@@ -12224,34 +12460,27 @@ function createGame(name, untimed, audio, signal) {
     } else say("Try a spot on the path.");
   }
   function prize(a) {
-    if (!a.pts || s.done[a.id]) return;
-    s.done[a.id] = 1;
-    s.count++;
-    s.score += a.pts;
-    const ready = s.count === s.goal;
-    play(ready ? "complete" : "points");
-    if (!s.hiding) signal("burst", { text: "+" + a.pts, p: p.p.slice(), big: ready });
-    if (ready) say("Four wishes! Head home or keep exploring.", "win", 4);
-    else
-      say(
-        {
-          grass: "Excellent grass.",
-          steps: "Both cheeks. Much better.",
-          catnip: "Zoomies! Dash while the stars are out.",
-          bed: E
-            ? "The gardener will never know."
-            : "Buried. Nobody saw a thing.",
-          sun: "Warm all the way through.",
-          clover: "+" + a.pts + " · Just a perfectly ordinary patch of clover.",
-          gate: "The other side smells interesting.",
-          rail: "That crow knows too much.",
-          panel: "Made it next door!",
-          chairs: "The human is now furniture.",
-          stones: "A bouquet, just for you.",
-          path: "Somebody’s been here.",
-        }[a.id],
-        "win",
-      );
+    if (!a.hearts || s.done[a.id]) return;
+    s.earn(a.id, a.hearts);
+    say(
+      {
+        grass: "Excellent grass.",
+        steps: "Both cheeks. Much better.",
+        catnip: "Zoomies! Dash while the stars are out.",
+        bed: E
+          ? "The gardener will never know."
+          : "Buried. Nobody saw a thing.",
+        sun: "Warm all the way through.",
+        clover: "Just a perfectly ordinary patch of clover.",
+        gate: "The other side smells interesting.",
+        rail: "That crow knows too much.",
+        panel: "Made it next door!",
+        chairs: "The human is now furniture.",
+        stones: "A bouquet, just for you.",
+        path: "Somebody’s been here.",
+      }[a.id],
+      "win",
+    );
   }
   function cancel() {
     if (s.task?.cross) return;
@@ -12268,16 +12497,6 @@ function createGame(name, untimed, audio, signal) {
     s.risk = 0;
     play("board");
   }
-  function finish(home) {
-    visits.leave();
-    s.ended = true;
-    s.home = home;
-    s.won = home && s.count >= s.goal;
-    if (home) s.score += 25;
-    audio.pause(true);
-    play(s.won ? "home" : "timeout");
-    signal("finish", s);
-  }
   const pursued = () => !h.job && (h.mode === "rise" || h.mode === "chase");
   const leavingMess = () =>
     (s.soil.tracks && inReach(by("bed"))) || (s.push && inReach(by("panel")));
@@ -12289,7 +12508,7 @@ function createGame(name, untimed, audio, signal) {
   );
   const warning = () => say("She’s coming! Act innocent, meow or run!", "danger");
   function use(a = near()) {
-    if (h.pickup || s.task || s.ended || jumps.high()) return;
+    if (h.pickup || s.task || jumps.high()) return;
     if (a?.id === "back" && !s.open) {
       jumps.jump("fence");
       return;
@@ -12319,7 +12538,7 @@ function createGame(name, untimed, audio, signal) {
         : "Wait for her to sit down again.");
       return;
     }
-    if (a.id === "home" && s.count < s.goal) return s.house.enter();
+    if (a.id === "home") return s.house.enter();
     if (a.id === "back" || (a.id === "panel" && s.open)) {
       cross(a);
       return;
@@ -12441,13 +12660,13 @@ function createGame(name, untimed, audio, signal) {
       if (f >= 1) {
         s.task = null;
         if (m.out) {
-          s.trip = true;
+          s.achieve("neighbor");
           play("escape");
           prize(by("panel"));
           m.onEscape();
         } else {
           say("Back in your own backyard.");
-          play("points");
+          play("chime");
         }
         h.cool = 5;
       }
@@ -12483,10 +12702,6 @@ function createGame(name, untimed, audio, signal) {
       s.energy = Math.min(100, s.energy + dt * 40);
     if (f < 1) return;
     s.task = null;
-    if (id === "home") {
-      finish(true);
-      return;
-    }
     if (a.item || a.spot) return heist.finish(a);
     if (illegal(id)) s.mischief.prank(id);
     if (id === "panel") {
@@ -12514,7 +12729,7 @@ function createGame(name, untimed, audio, signal) {
       return;
     }
     if (m.steal) {
-      if (s.mischief.wishes.seat.done) say("Still warm. Mine now.", "win");
+      if (s.goals.seat) say("Still warm. Mine now.", "win");
       s.mischief.prank("seat");
       return;
     }
@@ -12542,11 +12757,12 @@ function createGame(name, untimed, audio, signal) {
     say(excuses[p.alibi], "win");
     if (h.mode === "chase") {
       s.mischief.fooled();
+      s.achieve("bluff");
       goBack();
     }
   }
   function innocent() {
-    if (s.ended || h.pickup || s.task?.cross || jumps.high() || s.innocent || fear())
+    if (h.pickup || s.task?.cross || jumps.high() || s.innocent || fear())
       return;
     if (h.mode === "chase" && dist(h.p, p.p) <= 0.79) {
       say("Too close to bluff! Run!", "danger");
@@ -12567,7 +12783,7 @@ function createGame(name, untimed, audio, signal) {
     else say(excuses[p.alibi], "", s.innocent);
   }
   function meow() {
-    if (s.ended || s.cool > 0 || h.pickup || s.task?.cross || jumps.high())
+    if (s.cool > 0 || h.pickup || s.task?.cross || jumps.high())
       return;
     cancel();
     s.innocent = 0;
@@ -12582,7 +12798,8 @@ function createGame(name, untimed, audio, signal) {
       return;
     }
     distract("Sibling", E ? 5 : 6.5);
-    if (!called) {
+    const canReply = !q.indoors && !waitingOutside();
+    if (!called && canReply) {
       siblingTime = 0;
       aiTask = "reply";
       q.path = [];
@@ -12592,7 +12809,7 @@ function createGame(name, untimed, audio, signal) {
       say("Too close to distract! Run!", "danger");
       return;
     }
-    if (!called) say(other + " answers. The human looks away.", "win", 3);
+    if (!called) say(canReply ? q.name + " answers. The human looks away." : "A little meow gets Eylem’s attention.", "win", 3);
     if (h.mode === "chase") goBack();
   }
   function distract(reason, length) {
@@ -12634,7 +12851,7 @@ function createGame(name, untimed, audio, signal) {
       let focus = lookout
         ? diversion === "Crows"
           ? s.birds[0].p
-          : q.p
+          : q.indoors ? loc.sun : q.p
         : watching
           ? p.p
           : loc.sun;
@@ -12704,13 +12921,11 @@ function createGame(name, untimed, audio, signal) {
         goBack();
       else if (dist(p.p, h.p) < 0.68) {
         cancel();
-        const loss = Math.min(s.score, 5);
         s.caught++;
-        s.score -= loss;
         play("caught");
         s.risk = 0;
         say(
-          "Busted! Back to the patio." + (loss ? "  −" + loss : ""),
+          "Busted! Back to the patio.",
           "danger",
           2,
         );
@@ -12784,7 +12999,26 @@ function createGame(name, untimed, audio, signal) {
     if (h.job === "bed") s.attention = h.action === "tidy" ? "Tidying soil" : "To the garden";
     if (h.job === "panel") s.attention = h.action === "mend" ? "Fixing fence" : "To the fence";
   }
+  function waitingOutside() {
+    return q.perch || q.loot || q.peanut || q.p[0] < -4;
+  }
   function sibling(dt) {
+    if (waitingOutside()) return;
+    // Off camera, let the yard cat wander without triggering encounters,
+    // spending a snack, or doing mischief on the player's behalf.
+    if (p.indoors) {
+      if (q.garden || s.sneak || aiTask === "stick") return;
+      q.age += dt;
+      q.t = s.t;
+      q.speed = 0;
+      if (q.path.length) stroll(q, dt, 0.85);
+      else if ((wait -= dt) <= 0) {
+        aiTask = ["sun", "grass", "rail", "steps"][aiIndex++ % 4];
+        paths(q, loc[aiTask]);
+        wait = 6;
+      } else pose(q, aiTask === "sun" ? "sleep" : "sit");
+      return;
+    }
     if (s.alarm || aiTask !== "bed") q.garden = null;
     if (q.garden) {
       q.garden.elapsed += dt;
@@ -12839,7 +13073,7 @@ function createGame(name, untimed, audio, signal) {
             pose(q, "lap");
             play("purr");
             if (!away() && s.risk < 40 && !s.task)
-              say(other + " has her lap. Now’s your chance!", "win", 3);
+              say(q.name + " has her lap. Now’s your chance!", "win", 3);
           } else {
             pose(q, "sit");
             wait = 0.6;
@@ -12916,7 +13150,6 @@ function createGame(name, untimed, audio, signal) {
       s.t > dogAt &&
       !s.task?.cross &&
       !jumps.high() &&
-      s.time > 24 &&
       !h.pickup
     ) {
       dogAt += 63 + Math.random() * 30;
@@ -12932,24 +13165,13 @@ function createGame(name, untimed, audio, signal) {
         signal("dog", p);
       }
     }
-    if (!untimed && s.time < 33 && !callout) {
-      callout = true;
-      play("treats");
-      say("Treats! Time to head inside.", "danger", 4);
-    }
   }
   function tick(dt, input) {
-    if (s.ended) return;
     s.t += dt;
-    if (!untimed) s.time = Math.max(0, s.time - dt);
-    if (s.time < 1e-8) {
-      s.time = 0;
-      finish(false);
-      return;
-    }
-    s.warm = untimed ? 0.22 : 1 - s.time / 300;
+    q.cool = Math.max(0, (q.cool ?? 0) - dt);
+    q.energy = Math.min(100, (q.energy ?? 100) + 8 * dt);
     if (s.house.active) {
-      // The round clock keeps running, but outdoor events wait for the cat.
+      if (!q.indoors) sibling(dt);
       dogAt += dt;
       s.nextFeed += dt;
       return s.house.tick(dt,input);
@@ -12981,8 +13203,9 @@ function createGame(name, untimed, audio, signal) {
       s.sun[2] = -1.86 - 0.22 * Math.sin(s.t * 0.097);
     }
     events(dt);
+    if (q.indoors) s.house.companion(dt);
     const exploring =
-      E &&
+      E && !q.indoors &&
       sneak.tick(
         dt,
         !s.social &&
@@ -12997,8 +13220,8 @@ function createGame(name, untimed, audio, signal) {
       aiTask = "";
       wait = 1.65;
     }
-    const together = visits.tick(dt, Boolean(input.x || input.z));
-    if (!together && !exploring) sibling(dt);
+    const together = !q.indoors && visits.tick(dt, Boolean(input.x || input.z));
+    if (!q.indoors && !together && !exploring) sibling(dt);
     // A movement on the last tick of inspection still breaks the bluff.
     if (input.x || input.z || s.alarm) s.innocent = 0;
     brain(dt);
@@ -13042,7 +13265,6 @@ function createGame(name, untimed, audio, signal) {
       stroll(p, dt, speed);
       if (!p.path.length) stop();
     }
-    if (s.ended) return;
     if (!s.task && !p.speed && !s.hiding) {
       p.p[1] = mix(p.p[1], ground(p.p[0], p.p[2]), clamp(dt * 20));
       pose(
@@ -13111,9 +13333,131 @@ function createGame(name, untimed, audio, signal) {
     }
     return c.p;
   }
-  s.house=createHouse(s,{P,pose,aim,play,stepSound:x=>audio.step(x),say,signal,finish,cancel});
+  s.house=createHouse(s,{P,pose,aim,play,stepSound:x=>audio.step(x),say,signal,cancel});
+  // Save walkable positions, never halfway through a wall, a jump or a
+  // stair tread. The perches are valid positions with their own navigation.
+  function catPositions() {
+    function locate(c) {
+      const active = c === p, a = c.indoors ? c.inside : c;
+      const d = {
+        floor: c.inside.floor, p: a.p.slice(), yaw: a.yaw,
+        energy: active ? s.energy : c.energy ?? 100,
+        cool: active ? s.cool : c.cool ?? 0,
+      };
+      const home = s.house;
+      if (c.indoors) {
+        const work = active ? home.task : a.job;
+        if (active && home.travel) {
+          d.floor = home.travel.time < 1.25 ? home.travel.from : 1 - home.travel.from;
+          d.p = home.stairs[d.floor].p.slice();
+        } else if (work?.a.anim === "sleep" && a.action === "sleep") d.nap = work.a.id;
+        return d;
+      }
+      const perch = active ? s.perch : c.perch;
+      if (perch) {
+        d.perch = perch;
+        d.fromNext = active ? jumps.away() : c.fromNext;
+      }
+      if (c.peanut) d.peanut = true;
+      if (c.loot) d.loot = c.loot.id;
+      if (active && s.leap?.start) d.p = s.leap.start.slice();
+      if (active && s.task?.cross) d.p = s.task.start.slice();
+      if (active && h.pickup) d.p = vec(0.02, 0.22);
+      if (!active && s.sneak && !free(d.p[0], d.p[2]))
+        d.p = vec(d.p[0] < -4 ? -4.82 : -3.16, -5.41);
+      return d;
+    }
+    return { active: p.name, [p.name]: locate(p), [q.name]: locate(q) };
+  }
+  // Switching and loading use the same handoff. Cat identities, the people,
+  // toys and shared progress survive it. Input and routes belong to one turn.
+  function restoreCats(data) {
+    if (!data || !s.cats.some(c => c.name === data.active)) return false;
+    for (const c of s.cats) {
+      const d = data[c.name];
+      if (!d || ![-1, 0, 1].includes(d.floor) || !Array.isArray(d.p) ||
+          d.p.length !== 3 || !d.p.every(Number.isFinite) || !Number.isFinite(d.yaw)) return false;
+      const [x, , z] = d.p;
+      if (d.floor >= 0 ? x < 0 || x > 9.8 || z < 0 || z > 16.7
+          : x < -11.25 || x > 4 || z < -6 || z > 6) return false;
+    }
+    visits.leave();
+    sneak.reset();
+    stop();
+    if (h.pickup || pursued()) {
+      h.pickup = null;
+      goBack();
+    }
+    if (data.active !== p.name) s.cats.reverse();
+    [p, q] = s.cats;
+    s.player = p;
+    E = p.name === "Epsilon";
+    acts.splice(0, acts.length, ...yardActions());
+    if (E) acts.push(...heist.actions);
+    by("brian").wish = by("chairs");
+    for (const c of s.cats) {
+      const d = data[c.name], a = c.inside;
+      a.floor = d.floor;
+      Object.assign(a, { job: null, path: [], spot: null, speed: 0, wait: 4 });
+      Object.assign(c, { path: [], garden: null, swipe: null, listen: null, speed: 0,
+        energy: Number.isFinite(d.energy) ? clamp(d.energy, 0, 100) : 100,
+        cool: Number.isFinite(d.cool) ? clamp(d.cool, 0, 12) : 0,
+        perch: null, fromNext: false, peanut: false, loot: null,
+      });
+      pose(c, "idle");
+      pose(a, "idle");
+      const [x, , z] = d.p;
+      if (c.indoors) {
+        // A future furniture change may have covered a saved position.
+        const grid = s.house.grids[d.floor];
+        a.p = [x, 0, z];
+        if (!grid.free(x, z)) a.p = grid.route(a.p, a.p).at(-1);
+        a.yaw = d.yaw;
+        continue;
+      }
+      c.yaw = d.yaw;
+      const rail = typeof d.perch === "string" && Object.hasOwn(s.tracks, d.perch) && s.tracks[d.perch];
+      if (rail) {
+        c.perch = d.perch;
+        c.fromNext = !!d.fromNext;
+        c.p = rail.at(clamp(d.p[rail.axis], rail.lo, rail.hi));
+        pose(c, "balance");
+      } else c.p = free(x, z) ? vec(x, z) : nav.spawns[c.name].slice();
+      if (c.name === "Epsilon") {
+        c.peanut = !!d.peanut;
+        if (typeof d.loot === "string" && Object.hasOwn(heist.items, d.loot)) c.loot = heist.items[d.loot];
+      }
+    }
+    jumps.selectCat();
+    s.house.selectCat();
+    // A cat who was napping can finish dozing undisturbed after a switch.
+    const nap = s.house.actions.find(a => a.id === data[q.name].nap && a.anim === "sleep");
+    if (nap && q.inside.floor === nap.floor && dist(q.inside.p, nap.p) < 0.2)
+      q.inside.job = { a: nap, time: nap.leg + 0.5, duration: 14 + 2 * nap.leg, heard: true };
+    wait = 4;
+    aiTask = "";
+    s.task = s.near = null;
+    s.meow = s.innocent = s.feedFocus = s.alarm = s.risk = 0;
+    s.sprinting = s.map = false;
+    s.cool = p.cool;
+    s.energy = p.energy;
+    exhausted = s.exhausted = !s.energy;
+    return true;
+  }
+  function switchCat() {
+    const positions = catPositions();
+    positions.active = q.name;
+    return restoreCats(positions);
+  }
+  function startUpstairs() {
+    return restoreCats({
+      active: p.name,
+      [p.name]: { floor: 1, p: [4.42, 0, 14.28], yaw: -0.32 },
+      [q.name]: { floor: 1, p: [5.45, 0, 14.1], yaw: -0.88 },
+    });
+  }
   return Object.assign(s, {
-    tick,
+    tick, startUpstairs, switchCat, catPositions, restoreCats,
     pursued,
     stealSeat: () => !!(s.task?.steal || chairFree() ||
       onErrand() || h.job ||
@@ -13419,7 +13763,7 @@ function gardenProps(brush, s) {
   twig.ell(-0.235, y, 0.022, 0.005, 0.019, 0.019, 0xf1c47d);
   twig.ell(0.241, y + 0.01, 0.034, 0.004, 0.011, 0.011, 0xffdc9b);
   for (let c of s.cats)
-    if (c.silly > 0 && !s.map && ["idle", "walk", "roll"].includes(c.action)) {
+    if (!c.indoors && c.silly > 0 && !s.map && ["idle", "walk", "roll"].includes(c.action)) {
       const g = brush(c.p);
       for (let i = 0; i < 3; i++) {
         let a = s.t * 4 + 2.095 * i,
@@ -13545,9 +13889,119 @@ const touchMode = () =>
       innerWidth <= 720,
   );
 touchMode();
+// Stable IDs let new goals join the checklist without resetting an older save.
+const goals = [
+  { id: "belly", title: "Get belly rubs", character: "Nova",
+    hint: "As Nova, ask for belly rubs on the sofa. Roll over when Brian or Eylem is nearby." },
+  { id: "ants", title: "Beat the ants", character: "Epsilon",
+    hint: "Crunch kibble in the upstairs office, then win the race for breakfast." },
+  { id: "seat", title: "Steal Eylem’s warm seat", character: "Eylem",
+    hint: "Feed the birds in the yard. Hop onto her chair while she’s up." },
+  { id: "neighbor", title: "Visit the neighbor’s yard", character: "Nova",
+    hint: "Jump over the fence or push the loose panel and slip through." },
+  { id: "bluff", title: "Fool Eylem during a chase", character: "Eylem",
+    hint: "Make trouble in the garden. Once she gives chase, act innocent and hold still." },
+  { id: "breakfast", title: "Wake Brian for breakfast", character: "Brian", need: 5,
+    hint: "As Epsilon, nest in the duvet. Demand breakfast at 3 AM and wake Brian before 4." },
+  { id: "mouse", title: "Catch the mouse", character: "Nova", need: 10,
+    hint: "As Nova, claim the sofa and investigate the squeak. Catch the mouse in pinball." },
+  { id: "pest", title: "Get both humans to investigate", character: "Brian",
+    hint: "After the catch, stay upstairs until Brian and Eylem both look under the sofa." },
+];
+const goalCount = (done) => goals.filter(g => done[g.id]).length;
+const goalById = Object.fromEntries(goals.map(g => [g.id, g]));
+function canAttempt(id) {
+  const g = goalById[id];
+  if (!g.need || s.hearts >= g.need) return true;
+  const more = g.need - s.hearts;
+  signal("text", { message: g.title + " · Find " + more + " more " + (more === 1 ? "heart" : "hearts") + " and try again.", time: 4 });
+  return false;
+}
+function progressHud() {
+  set(qsel("#player span"), String(s.hearts));
+  set(qsel("#goals span"), goalCount(s.goals) + "/" + goals.length);
+}
+function goalList() {
+  if (!s || dialog) return;
+  const count = goalCount(s.goals);
+  const rows = goals.map(g => {
+    const checked = s.goals[g.id], locked = g.need > s.hearts;
+    const badge = locked ? '<span class="need">' + g.need + icon("heart") + '</span>' : "";
+    return `<li class="${checked ? "finished" : locked ? "locked" : ""}">
+      <i aria-label="${checked ? "Complete" : locked ? "Locked" : "Open"}">${checked ? icon("check") : locked ? icon("lock") : ""}</i>
+      <div><b>${g.title}</b>${badge}<small>${g.hint}</small></div></li>`;
+  }).join("");
+  const all = count === goals.length;
+  popup("goals", `<section id="journal">
+    <h2 id="heading">Cat goals <span>${count} / ${goals.length}</span></h2>
+    <div class="ledger"><b>${icon("heart")}${s.hearts}</b>
+      <span>${all ? "Every goal checked off! Keep exploring together." : "New wishes earn hearts for both cats. Unlocking a goal costs nothing."}</span></div>
+    <ul>${rows}</ul>
+    <button id="goalWishes" class="main">${icon("paw")} ${s.house.active ? "House" : "Yard"} wishes</button>
+    </section>`, { goalWishes: () => { dismiss(); wishlist(); } });
+}
+const adventureKey = "adventure.v1";
+function readAdventure() {
+  try {
+    const data = JSON.parse(saved(adventureKey, "null"));
+    if (!["Epsilon", "Nova"].includes(data?.cats?.active) || !data.done || !data.goals) return null;
+    const done = Object.create(null), achieved = Object.create(null);
+    for (const [id, n] of Object.entries(data.done))
+      if (Number.isSafeInteger(n) && n > 0 && n <= 100) done[id] = n;
+    for (const [id, value] of Object.entries(data.goals))
+      if (value === true) achieved[id] = true;
+    return { ...data, done, goals: achieved };
+  } catch { return null; }
+}
+let adventure = readAdventure(), lastSave = "", saveFailed = false, nextSave = 0;
+function saveAdventure() {
+  if (!s) return;
+  const h = s.house;
+  // Resume at the cat's safe walking position. Animations and arcade runs are transient.
+  adventure = {
+    cats: s.catPositions(), done: s.done, goals: s.goals,
+    push: s.push, open: s.open, soil: s.soil,
+    stashes: Object.fromEntries(Object.values(s.heist.items).map(item => [item.id, item.hidden?.id])),
+    mouseFound: !!h.mouseFound, matMess: h.matMess, usedBox: h.usedBox,
+  };
+  nextSave = s.t + 1;
+  const json = JSON.stringify(adventure);
+  if (json === lastSave) return;
+  try {
+    localStorage.setItem("sot." + adventureKey, json);
+    lastSave = json;
+    saveFailed = false;
+  } catch {
+    if (!saveFailed) signal("text", {message: "Storage unavailable. Progress will last only until you close this page.", time: 6});
+    saveFailed = true;
+  }
+}
+function restoreAdventure(data) {
+  if (!s.restoreCats(data.cats)) s.startUpstairs();
+  s.done = data.done;
+  s.goals = data.goals;
+  s.hearts = Object.values(s.done).reduce((sum, n) => sum + n, 0);
+  s.push = Number.isFinite(data.push) ? clamp(data.push) : 0;
+  s.open = !!data.open;
+  for (const key of Object.keys(s.soil)) {
+    const value = data.soil?.[key];
+    if (typeof value === typeof s.soil[key]) s.soil[key] = value;
+  }
+  s.house.mouseFound = !!(data.mouseFound || s.goals.mouse);
+  s.house.searching = !!(s.goals.mouse && !s.goals.pest);
+  s.house.matMess = ["pee","poop"].includes(data.matMess) ? data.matMess : null;
+  s.house.usedBox = !!data.usedBox;
+  for (const item of Object.values(s.heist.items)) {
+    const spot = s.heist.actions.find(a => a.spot && a.id === data.stashes?.[item.id]);
+    if (spot) {
+      item.hidden = spot.spot;
+      item.since = s.t;
+    }
+  }
+}
+
 let muted = saved("mute", "0") === "1",
-  choice = saved("cat", "Epsilon") === "Nova" ? "Nova" : "Epsilon",
-  untimed = saved("timer", "0") === "1";
+  choice = adventure?.cats.active || (saved("cat", "Epsilon") === "Nova" ? "Nova" : "Epsilon");
 let s = null,
   dialog = "",
   queued = null,
@@ -13607,9 +14061,11 @@ function options() {
     button.setAttribute("aria-pressed", skin === selectedSkin);
   for (let n of ["Epsilon", "Nova"])
     $(n).setAttribute("aria-pressed", n === choice);
-  $("timed").setAttribute("aria-pressed", !untimed);
-  $("relax").setAttribute("aria-pressed", untimed);
-  $("go").innerHTML = "Play as " + choice + icon("arrow");
+  $("go").innerHTML = (adventure ? "Continue as " : "Play as ") + choice + icon("arrow");
+  if (adventure) {
+    const count = goalCount(adventure.goals);
+    qsel(".pitch").innerHTML = "Welcome back! " + count + " of " + goals.length + " goals complete.<br>Pick a cat to continue.";
+  }
 }
 for (let n of ["Epsilon", "Nova"]) {
   $(n).firstElementChild.innerHTML = portrait(n);
@@ -13618,11 +14074,6 @@ for (let n of ["Epsilon", "Nova"]) {
     save("cat", choice);
   });
 }
-for (let id of ["timed", "relax"])
-  optionClick($(id), () => {
-    untimed = id === "relax";
-    save("timer", +untimed);
-  });
 options();
 
 // Tiny patches of lawn daisies, including a few in the opening foreground.
@@ -13762,7 +14213,7 @@ function setZoom(span, steps = 0) {
   $("wider").disabled = manualSpan != null && zoomSpan(manualSpan, 1, ratio) === manualSpan;
 }
 function canZoom() {
-  return s && cam && !dialog && !s.map && !s.ended;
+  return s && cam && !dialog && !s.map;
 }
 let zoomHold = null;
 const zoomDelay = 0.18;
@@ -13845,15 +14296,6 @@ function camera(dt) {
       -5.91 + Math.min(2.56, a.span * 0.27),
       5.92 - Math.min(1.98, a.span * 0.19),
     );
-  }
-  // Frame the walk to the recliner on wide screens until the cat moves.
-  if (manualSpan == null && ratio > 1.16 && h >= 530 && s.t < 3.4 &&
-      !s.map && !s.task && !s.target &&
-      !s.player.stride && !s.social && !s.high() && !s.feedFocus) {
-    a.z = -3.23;
-    a.y = 2.12;
-    a.x *= 0.4;
-    a.span = Math.max(a.span, 7.15);
   }
   // At the corner, turn just far enough to show the gap and the cover sliding aside.
   if (!s.map) {
@@ -14210,14 +14652,14 @@ async function playArcade(id) {
   } else popup("arcade", '<h2 id="heading">Opening the arcade…</h2>', {});
   try {
     if (night) {
-      await arcadeScript("breakfast.js?v=3");
+      await arcadeScript("breakfast.js?v=4");
       if (currentArcade !== token || s !== round || dialog !== "arcade") return;
       show("modal", false);
       audio.start();
       breakfast = window.BreakfastClub.open({
         render: (...args) => r.frame(...args), project: (...args) => r.project(...args),
         drawNap: inHouse ? houseFrame : null,
-        drawCat, icon, audio, muted, inHouse, bonus: inHouse && !round.house.fedAtNight,
+        drawCat, icon, audio, muted, inHouse,
         onMute(value) {
           muted = value;
           save("mute", +value);
@@ -14225,11 +14667,7 @@ async function playArcade(id) {
         },
         onReturn(won) {
           breakfast = null;
-          if (inHouse && won && !round.house.fedAtNight) {
-            round.house.fedAtNight = true;
-            round.score += 40;
-            signal("text", {message: "Breakfast at 3 AM! +40", kind: "win", time: 3});
-          }
+          if (inHouse && won) round.achieve("breakfast");
           dismiss();
           dirty = true;
         },
@@ -14266,13 +14704,10 @@ async function playArcade(id) {
           dismiss();
           return;
         }
-        const h = s.house,
-          won = result.status === "won",
-          fresh = won && !h.mouseCaught;
+        const won = result.status === "won", fresh = won && !s.goals.mouse;
         if (fresh) {
-          h.mouseCaught = true;
-          s.score += 40;
-          h.searching = true;
+          s.house.searching = true;
+          s.achieve("mouse");
         }
         sofaMovie = { phase: won ? "catch" : "miss", age: 0, fresh };
         dialog = "mouse";
@@ -14317,11 +14752,16 @@ function clearSofa() {
   dirty = true;
 }
 function sofaEncounter() {
-  if (dialog || s.map || s.ended || s.player.name !== "Nova") return;
+  if (dialog || s.map || s.player.name !== "Nova") return;
   const h = s.house;
   if (!h.active || h.floor !== 1 || h.travel) return;
+  if (!canAttempt("mouse")) {
+    h.quietSofa = true;
+    return;
+  }
   release();
   h.mouseFound = true;
+  saveAdventure();
   discoverArcade("nova");
   dialog = "mouse";
   audio.pause(true);
@@ -14335,7 +14775,6 @@ function offerMouse() {
     '<h2 id="heading">A suspicious squeak</h2>' +
       "<p>A tiny tail just slipped under the sofa.</p>" +
       '<div class="row"><button id="laterMouse">Ignore it</button><button id="investigate" class="main">Investigate the squeaking' +
-      (s.house.mouseCaught ? "" : "<small>" + icon("star") + "+40</small>") +
       "</button></div>",
     { laterMouse: dismiss, investigate: () => playArcade("nova") },
   );
@@ -14375,7 +14814,7 @@ function tinyMouse(brush, x, z, yaw, t, run = 1) {
   }
 }
 // A small cutaway uses Nova's actual model, the selected skin and the living room.
-// Run this on its own clock while the main simulation and its timer are paused.
+// Run this on its own clock while the main simulation is paused.
 function sofaFrame(dt) {
   const m = sofaMovie,
     h = s.house;
@@ -14486,14 +14925,13 @@ function sofaFrame(dt) {
     if (returning)
       caption.textContent = win
         ? m.fresh
-          ? "Mouse caught!  +40"
+          ? "Mouse caught!"
           : "Another flawless catch."
         : "“It’s still in there. I know it is.”";
     if (found && t > 2.42) offerMouse();
     if (returning && t > 2.65) {
       dismiss();
       if (m.fresh) {
-        audio.play("complete");
         signal("text", { message: "Brian: “What have you got there, Nova?”", time: 4 });
       } else if (lost) signal("text", { message: "Listen again from House wishes.", time: 3 });
     }
@@ -14525,7 +14963,7 @@ function litterDetails(brush, home) {
     g.ell(x - 0.33 * r, y + 0.009, -0.047, 0.27 * r, 0.002, 0.08 * r, 0xffecad);
   }
   const onMat = home.matMess ? 1 : miss ? scale : 0;
-  if (nova) poop(1.064, 0.028, onMat);
+  if (home.matMess ? home.matMess === "poop" : nova) poop(1.064, 0.028, onMat);
   else puddle(1.12, 0.035, 0.187 * onMat, 0xeba938);
   if (!miss && scale && !cover) {
     if (nova) poop(0.716, 0.297, scale * (1 - cover));
@@ -14829,7 +15267,10 @@ function houseFrame(dt, dreamSeconds = 0) {
   r.frame(view, s, (brush) => {
     houseScene(brush, h, f, s.map, h.p.p, s.t);
     houseDetails(brush, h, f);
-    if (f !== h.floor) return;
+    if (f !== h.floor) {
+      if (h.q.floor === f) drawCat(brush(h.q.spot || h.q.p, h.q.yaw, 1.19), h.q);
+      return;
+    }
     const lookingOutside = !s.map && h.task?.a.id === "bay";
     const insideCloset = !s.map && h.task?.a.room === "closet";
     for (const person of h.people) {
@@ -14847,6 +15288,7 @@ function houseFrame(dt, dreamSeconds = 0) {
     }
     const bowl = s.map ? 0 : bowlTime(h);
     for (const c of [h.q, h.p]) {
+      if (c.floor !== f) continue;
       const pos = c.spot || c.p;
       if (insideCloset && !onClosetFloor(pos)) continue;
       if (lookingOutside && roomAt(f, pos) !== "living") continue;
@@ -14913,7 +15355,7 @@ function roomTransition(on) {
     : "<kbd>WASD</kbd> Move or click the yard";
   show("markers", !on);
   show("roomPins", on);
-  for (const id of ["floorPick", "floorSwitch", "collect", "routes", "novatag", "yards", "maplabel"])
+  for (const id of ["floorPick", "floorSwitch", "routes", "novatag", "yards", "maplabel"])
     show(id, false);
   if (!on) return;
   $("roomPins").replaceChildren();
@@ -14935,7 +15377,7 @@ function roomTransition(on) {
   }
 }
 function enterHouse() {
-  if (!s || s.ended || s.task?.cross || s.human.pickup) return;
+  if (!s || s.task?.cross || s.human.pickup) return;
   if (s.map) map();
   if (s.house.active) return sendHomeCat(s.house.exit);
   if (s.high() || s.away())
@@ -14952,8 +15394,7 @@ function sendHomeCat(a) {
   if (s.map) map();
   if (dialog) dismiss();
   release();
-  if (a === "treats") s.house.treats();
-  else s.house.go(a);
+  s.house.go(a);
 }
 function houseAction() {
   if (s.map) map();
@@ -15007,7 +15448,7 @@ function housePointer(e) {
     if (!fromMap) groundTaps.remember(e, h.target);
   }
 }
-// The house owns the wish and the points. Only load the imagined race
+// Only load the imagined race
 // when the player has actually finished eating at the upstairs office bowl.
 let antGame;
 function loadAntGame() {
@@ -15071,17 +15512,15 @@ function offerLitter(m) {
 
 function offerAntRace() {
   discoverArcade("ants");
-  const house = s.house;
   const ready = loadAntGame();
   const line = choice === "Nova"
     ? "Nova spots an ant in the kibble. She calls in Epsilon."
     : "It takes one crumb. Epsilon takes it personally.";
-  const reward = house.antWin ? "" : "<small>" + icon("star") + "+25</small>";
   popup("ants",
     '<div id="antPrompt" class="encounter"><h2 id="heading">One tiny ant</h2><p id="antStory">' + line +
     '</p><div class="answers"><button id="later">Maybe later</button>' +
-    '<button class="main" id="defend">' + (house.antWin ? "Race again" : "Defend breakfast!") +
-    reward + '</button></div></div>',
+    '<button class="main" id="defend">' + (s.goals.ants ? "Race again" : "Defend breakfast!") +
+    '</button></div></div>',
     { later: dismiss, defend: async () => {
       const button = $("defend");
       button.disabled = true;
@@ -15106,18 +15545,14 @@ function offerAntRace() {
         },
         onReturn(result) {
           dismiss();
-          const bonus = result.status === "won" && !house.antWin;
-          if (bonus) {
-            house.antWin = true;
-            s.score += 25;
-            audio.play("complete");
-          }
-          const message = result.status === "won"
-            ? (bonus ? "Breakfast defended! +25" : "Breakfast defended again!") + " The ant retreats."
+          const won = result.status === "won";
+          if (won) s.achieve("ants");
+          const message = won
+            ? "Breakfast defended! The ant retreats."
             : result.status === "lost"
               ? "One crumb missing. Epsilon would like a refill."
               : "The ant can wait.";
-          signal("text", { message, kind: bonus ? "win" : "", time: 3.5 });
+          signal("text", { message, kind: won ? "win" : "", time: 3.5 });
         }
       });
     } }
@@ -15128,7 +15563,7 @@ function roomList() {
   const h = s.house;
   if (h.travel) return;
   let html =
-    '<h2 id="heading">House wishes</h2><p>Choose a wish to walk there, even on another floor. Tap Eylem or Brian in a room to change their activity.</p>';
+    '<h2 id="heading">House wishes</h2><p>Pick a wish to walk there, even on another floor. New wishes earn shared hearts.</p>';
   const buttons = {};
   if (h.mouseFound && h.p.name === "Nova") {
     html += '<div class="row"><button id="mouseReplay">'+icon("play")+' Investigate the squeaking</button></div>';
@@ -15150,7 +15585,7 @@ function roomList() {
         "</small>" +
         a.label +
         "</span><b>" +
-        (done ? icon("check") : "+" + a.pts) +
+        (done ? icon("check") : "+" + a.hearts + " ♥") +
         "</b></button>";
       buttons[key] = () => sendHomeCat(a);
     }
@@ -15167,10 +15602,6 @@ function roomList() {
     dismiss();
     if (!s.map) map();
   };
-  if (s.count >= s.goal) {
-    html += '<button id="getTreats" class="main">Collect treats</button>';
-    buttons.getTreats = () => sendHomeCat("treats");
-  }
   popup("list", html, buttons);
 }
 function expireJokes() {
@@ -15186,18 +15617,7 @@ function houseHud() {
   const name = h.travel ? "Stairs" : room ? homeRooms[room][5] : "Hall";
   set(qsel("#watch span"), name);
   $("watch").classList.remove("danger");
-  set(qsel("#player span"), String(s.score));
-  set(
-    qsel("#wishes span"),
-    (s.count >= s.goal ? "✓ " + s.count : s.count + "/" + s.goal) +
-      (innerWidth > 720 && innerHeight > 500 ? " wishes" : ""),
-  );
-  const secs = Math.ceil(s.time);
-  set(
-    qsel("#clock span"),
-    untimed ? "Free" : Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"),
-  );
-  $("clock").classList.toggle("late", secs < 33);
+  progressHud();
   set(qsel("#call span"), s.cool ? Math.ceil(s.cool) + "s" : "Meow");
   $("call").disabled = !!s.cool;
   $("sit").classList.toggle("held", p.action === "sit" && !h.task);
@@ -15241,7 +15661,6 @@ function houseHud() {
   const free = !s.map && !h.travel;
   show("floorSwitch", free);
   show("return", free);
-  show("collect", free && s.count >= s.goal);
   set($("return").lastChild, "Backyard");
   set(qsel("#floorSwitch span"), f ? "Downstairs" : "Upstairs");
   qsel("#floorSwitch i").style.transform = f ? "rotate(180deg)" : "";
@@ -15305,9 +15724,9 @@ function houseHud() {
       y < 17 ||
       y > innerHeight - 10;
     if (el.hidden) continue;
-    const key = !spot.pts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
+    const key = !spot.hearts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
     el.className =
-      "mark" + (active ? " active" : "") + (!spot.pts ? " door" : s.done[spot.id] ? " done" : "");
+      "mark" + (active ? " active" : "") + (!spot.hearts ? " door" : s.done[spot.id] ? " done" : "");
     if (el.dataset.kind !== key) {
       el.firstChild.innerHTML = icon(key);
       el.dataset.kind = key;
@@ -15332,7 +15751,7 @@ function gameFrame(dt) {
       draw(g, b);
     }
     for (let c of s.cats) {
-      if (c === s.player && s.cloverDepth === 1) continue;
+      if (c.indoors || (c === s.player && s.cloverDepth === 1)) continue;
       let stolen = c === s.player && s.task?.steal,
         lap = c.action === "lap",
         pos = s.modelPos(c);
@@ -15405,7 +15824,7 @@ function layout() {
 window.addEventListener("resize", layout);
 function playing(on) {
   if(document.body.classList.contains("indoors"))roomTransition(false);
-  for (let id of ["hud", "markers", "map", "pause", "clock"]) show(id, on);
+  for (let id of ["hud", "markers", "map", "pause"]) show(id, on);
   show("title", !on);
   show("help", !on);
   document.body.classList.toggle("playing", on);
@@ -15420,17 +15839,47 @@ function playing(on) {
   cam = null;
   queued = null;
 }
-function start(indoors = false) {
+function start() {
   dismiss();
   release();
   playing(true);
-  s = createGame(choice, untimed, audio, signal);
+  const selected = choice;
+  s = createGame(adventure?.cats.active || choice, audio, signal);
+  if (adventure) {
+    restoreAdventure(adventure);
+    if (s.player.name !== selected) s.switchCat();
+  } else s.startUpstairs();
   audio.start();
   audio.pause(false);
   audio.play("start");
-  $("avatar").innerHTML = portrait(choice);
-  $("player").innerHTML = icon("star") + "<span>0</span>";
-  $("clock").innerHTML = icon(untimed ? "infinity" : "clock") + "<span></span>";
+  followCat();
+  signal("text", {
+    message: adventure ? "Welcome back, " + choice + "!" : "Tap a paw for wishes. Tap your cat’s portrait to switch.",
+    time: 5,
+  });
+  saveAdventure();
+}
+function switchCat() {
+  if (!s || dialog) return;
+  release();
+  if (s.map) map();
+  if (!s.switchCat()) return;
+  followCat();
+  audio.play("click");
+  signal("text", { message: "Playing as " + choice, time: 1.8 });
+  saveAdventure();
+}
+function followCat() {
+  choice = s.player.name;
+  save("cat", choice);
+  $("avatar").innerHTML = portrait(choice) + "<i>" + icon("swap") + "</i>";
+  $("avatar").title = "Switch to " + s.cats[1].name + " (C)";
+  $("avatar").setAttribute("aria-label", "Playing as " + choice + ". Switch to " + s.cats[1].name);
+  progressHud();
+  document.body.classList.remove("mapping");
+  roomTransition(s.house.active);
+  marks = {};
+  $("markers").replaceChildren();
   for (let a of s.acts) {
     let el = document.createElement("button");
     el.className = "mark";
@@ -15474,34 +15923,41 @@ function start(indoors = false) {
     $("markers").append(el);
   }
   prev = performance.now();
-  signal("text", {
-    message: document.body.classList.contains("touch")
-      ? "Tap to walk. Double-tap to run. Tap a paw for a wish."
-      : "Space for a nearby wish. B to jump on the fence or railing.",
-    time: 5,
-  });
-  s.startedInside = indoors;
-  if (indoors) s.house.enter();
 }
 function title() {
+  saveAdventure();
+  window.clearAchievements();
+  options();
   dismiss();
   audio.pause(true);
   playing(false);
   s = null;
 }
 function signal(type, data) {
+  if (type === "save") {
+    progressHud();
+    return saveAdventure();
+  }
+  if (type === "achieved") {
+    progressHud();
+    saveAdventure();
+    audio.play("complete");
+    window.showAchievement({ ...goalById[data], complete: goalCount(s.goals) === goals.length });
+    return;
+  }
   if (type === "breakfast") {
+    if (!canAttempt("breakfast")) return;
     discoverArcade("breakfast");
     return playArcade("breakfast");
   }
   if (type === "sofa") return sofaEncounter();
-  if(type==="rooms")return roomTransition(data);
-  if (type === "litter") return offerLitter(data);
-  if (type === "officeBowl") return offerAntRace();
-  if (type === "finish") {
-    report();
+  if (type === "rooms") {
+    roomTransition(data);
+    saveAdventure();
     return;
   }
+  if (type === "litter") return offerLitter(data);
+  if (type === "officeBowl") return offerAntRace();
   if (type === "mischief") {
     const el = document.createElement("div");
     el.innerHTML = icon("check") + "<span><b>" + data.title + "</b> · " + data.joke + "</span>";
@@ -15543,10 +15999,9 @@ function stealing(a) {
   return a.id === "chairs" && s.stealSeat();
 }
 function wishDone(a) {
-  return stealing(a) ? s.mischief.wishes.seat.done : !!s.done[(a.wish || a).id];
+  return stealing(a) ? s.goals.seat : !!s.done[(a.wish || a).id];
 }
 function label(a) {
-  if (a.id === "home") return s.count >= s.goal ? "Collect treats" : "Go inside";
   if (a.id === "clover" && s.hiding) return s.task ? "Hiding…" : "Come out";
   if (stealing(a)) return "Steal her seat";
   if (a.id === "catnip" && s.task?.a === a && s.task.phase) return s.task.phase;
@@ -15558,7 +16013,7 @@ function label(a) {
   return a.id === "panel" && s.open ? "Slip through" : a.label;
 }
 function jump(id, along) {
-  if (!s || dialog || s.ended || (s.leap && s.leap.phase !== "approach"))
+  if (!s || dialog || (s.leap && s.leap.phase !== "approach"))
     return;
   if (s.map) map();
   queued = null;
@@ -15700,25 +16155,11 @@ function updateHud() {
     twig = nearbyToy(),
     hop = !twig && !near && closeJump(),
     current = s.task?.a || near || hop,
-    ready = s.count >= s.goal,
     h = s.human;
   const text = (sel, val) => set(qsel(sel), val);
   jumpHud(hop);
   $("wishes").disabled = $("map").disabled = !!h.pickup;
-  text("#player span", String(s.score));
-  text(
-    "#wishes span",
-    (s.count > 4 ? "✓ " + s.count : s.count + "/" + s.goal) +
-      (innerWidth > 720 && innerHeight > 500 ? " wishes" : ""),
-  );
-  let secs = Math.ceil(s.time);
-  text(
-    "#clock span",
-    untimed
-      ? "Free"
-      : Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"),
-  );
-  $("clock").classList.toggle("late", secs < 33);
+  progressHud();
   text("#watch span", s.attention);
   $("watch").classList.toggle("danger", s.risk >= 56 || h.mode === "chase");
   const watch = h.action === "skeptical"
@@ -15768,7 +16209,7 @@ function updateHud() {
   show("maplabel", !!s.map);
   set(
     $("return").lastChild,
-    s.away() ? (s.open ? "Slip back" : "Jump on fence") : ready ? "Head home" : "Go inside",
+    s.away() ? (s.open ? "Slip back" : "Jump on fence") : "Go inside",
   );
   if (s.map) {
     const [x, y] = r.project([-3.99, 1.6, -6]);
@@ -15921,14 +16362,14 @@ function drawEffects(){
   });
 }
 $("go").onclick = () => start();
-$("goInside").onclick=()=>start(true);
+$("goals").onclick = goalList;
+$("avatar").onclick = switchCat;
 $("floorSwitch").onclick=()=>sendHomeCat(s.house.stairs[s.house.floor]);
-$("collect").onclick=()=>sendHomeCat("treats");
 for(const [i,id] of ["loPlan","hiPlan"].entries())$(id).onclick=()=>{
   s.house.view=i;dirty=true;audio.play("click");
 };
 function map() {
-  if (!s || dialog || s.ended || s.task?.cross || s.human.pickup) return;
+  if (!s || dialog || s.task?.cross || s.human.pickup) return;
   release();
   if(s.house.travel)return;
   s.house.view=s.house.floor;
@@ -15939,7 +16380,7 @@ function map() {
   audio.play("click");
 }
 function choose(a) {
-  if (!s || s.ended) return;
+  if (!s) return;
   if (s.map) map();
   if (s.task?.cross) return;
   queued = null;
@@ -15953,7 +16394,7 @@ function choose(a) {
 }
 function action() {
   if(s?.house.active)return houseAction();
-  if (!s || s.ended || dialog || s.task || s.human.pickup) return;
+  if (!s || dialog || s.task || s.human.pickup) return;
   if (s.map) map();
   queued = null;
   if (s.social) {
@@ -16024,15 +16465,13 @@ $("sit").onclick = innocent;
 $("call").onclick = call;
 $("map").onclick = map;
 $("return").onclick = () =>
-  s.house.active || (!s.away() && s.count<s.goal) ? enterHouse() : s.away() && !s.open
-    ? jump("fence")
-    : choose(s.by(s.away() ? "back" : "home"));
+  s.house.active || !s.away() ? enterHouse() : s.open ? choose(s.by("back")) : jump("fence");
 window.addEventListener("pointerdown", (e) => {
   if (e.target !== $("yard")) groundTaps.clear();
 }, true);
 window.addEventListener("pointercancel", groundTaps.clear);
 $("yard").addEventListener("pointerdown", (e) => {
-  if (!s || dialog || e.button !== 0 || s.ended || !cam) return;
+  if (!s || dialog || e.button !== 0 || !cam) return;
   if (e.pointerType === "touch" && !e.isPrimary && dash == null) return;
   if(s.house.active)return housePointer(e);
   if (groundTaps.repeat(e, s.target)) return;
@@ -16087,7 +16526,7 @@ $("yard").addEventListener("pointerdown", (e) => {
     };
     const other = s.modelPos(s.cats[1]).slice();
     other[1] += 0.25;
-    if (!s.sneak && hits(other, Math.max(24, (innerHeight * 0.37) / cam.span)))
+    if (!s.sneak && !s.cats[1].indoors && hits(other, Math.max(24, (innerHeight * 0.37) / cam.span)))
       return hello();
     if (
       hits([-2.23, 2.12, -1.16], Math.max(21, (0.235 * innerHeight) / cam.span))
@@ -16124,7 +16563,7 @@ function dismiss() {
   dialog = "";
   show("modal", false);
   $("dialog").innerHTML = "";
-  if (s && !s.ended) {
+  if (s) {
     audio.start();
     audio.pause(false);
   }
@@ -16134,13 +16573,8 @@ function popup(kind, content, buttons) {
   release();
   dialog = kind;
   audio.pause(true);
-  $("dialog").innerHTML =
-    (kind === "report"
-      ? ""
-      : '<button id="close" aria-label="Close" class="round">' +
-        icon("x") +
-        "</button>") + content;
-  if ($("close")) $("close").onclick = dismiss;
+  $("dialog").innerHTML = '<button id="close" aria-label="Close" class="round">' + icon("x") + "</button>" + content;
+  $("close").onclick = dismiss;
   for (let id in buttons) $(id).onclick = buttons[id];
   show("modal", true);
   $("dialog").scrollTop = 0;
@@ -16154,11 +16588,12 @@ function tutorial() {
     '<h2 id="heading">How to play</h2>' +
       tip(
         "paw",
-        "Grant four wishes in the house or yard, then collect your treats.",
+        "Choose wishes to earn hearts together. Open Goals to see what to try next. Tap the cat portrait to switch." +
+          (touch ? "" : " Q for wishes, L for goals and C to switch."),
       ) +
       tip(
         "home",
-        "Start indoors or use the slider by the patio. Choose a room from the wish list to walk there. Tap a person to change their activity."+(touch?"":" H for the door, U for the stairs."),
+        "Start upstairs. Use the slider by the patio to go inside. Choose a room from the wish list to walk there. Tap a person to change their activity."+(touch?"":" H for the door, U for the stairs."),
       ) +
       tip(
         "map",
@@ -16171,7 +16606,7 @@ function tutorial() {
       tip(
         "heart",
         (touch ? "Tap" : "Click") +
-          " the other cat to groom each other" +
+          " the other cat in the yard to groom each other" +
           (touch ? "" : " (G)") +
           ". Epsilon can also pounce" +
           (touch ? "" : " (J)") +
@@ -16183,7 +16618,7 @@ function tutorial() {
           (touch ? "" : "(I) ") +
           "to lower suspicion. During a chase, stay still for one second or bolt. Meow " +
           (touch ? "" : "(M) ") +
-          "to distract the supervisor. Getting caught costs up to five points.",
+          "to distract the supervisor. Get caught and she carries you back to the patio.",
       ) +
       tip(
         "herb",
@@ -16208,7 +16643,7 @@ function tutorial() {
       ),
     tip(
       "fence",
-      "Push the panel at the back left corner to slip through for a bonus. Nova might sneak out after Epsilon’s second push. Meow to call her back. If the panel shuts behind you, jump home.",
+      "Push the panel at the back left corner to slip through to the next yard. Nova might sneak out after Epsilon’s second push. Meow to call her back. If the panel shuts behind you, jump home.",
     ) +
       '<button id="ok" class="main">' +
       (s ? "Keep playing" : "Got it") +
@@ -16217,47 +16652,24 @@ function tutorial() {
   );
 }
 function pause() {
-  if (!s || s.ended) return;
+  if (!s) return;
+  saveAdventure();
   popup(
     "pause",
     '<h2 id="heading">On a break</h2>' +
       portrait(choice) +
-      "<p>" +
-      choice +
-      " has granted " +
-      s.count +
-      " " +
-      (s.count === 1 ? "wish" : "wishes") +
-      ". " +
-      (s.count >= 4
-        ? "Collect your treats whenever you’re ready."
-        : "Try " + (4 - s.count) + " more to earn treats.") +
-      '</p><button class="main" id="resume">' +
-      icon("play") +
+      '<p>' + choice + " · " + s.hearts + " ♥ · " + goalCount(s.goals) + " of " + goals.length + " goals<br>" +
+      (saveFailed ? "Storage unavailable. Keep this page open." : "Saved on this device.") +
+      '</p><button class="main" id="resume">' + icon("play") +
       'Resume</button><div class="row"><button id="learn">How to play</button><button id="toggle">' +
       (muted ? "Sound off" : "Sound on") +
-      '</button></div><div class="row"><button id="exit">End this round</button></div>',
-    {
-      resume: dismiss,
-      learn: tutorial,
-      toggle: () => {
-        sound();
-        pause();
-      },
-      exit: confirmExit,
-    },
-  );
-}
-function confirmExit() {
-  popup(
-    "exit",
-    '<h2 id="heading">End this round?</h2><p>This round’s progress will be lost.</p><div class="row"><button id="keep">Keep playing</button><button id="leave">End round</button></div>',
-    { keep: dismiss, leave: title },
+      '</button></div><div class="row"><button id="exit">Main menu</button></div>',
+    { resume: dismiss, learn: tutorial, toggle: () => { sound(); pause(); }, exit: title },
   );
 }
 function wishlist() {
-  if(s?.house.active&&!dialog&&!s.ended)return roomList();
-  if (!s || s.ended || dialog || s.task?.cross || s.human.pickup) return;
+  if (s?.house.active && !dialog) return roomList();
+  if (!s || dialog || s.task?.cross || s.human.pickup) return;
   if (s.high()) {
     if (s.map) map();
     signal("text", { message: "Choose where to jump down first.", time: 2 });
@@ -16277,7 +16689,7 @@ function wishPage(tricks) {
     </div>`;
   const btn = { ordinary: () => wishPage(false), tricks: () => wishPage(true) };
   if (tricks) {
-    html += "<p>Just for laughs. No points, no treats, no witnesses.</p>";
+    html += "<p>Each extra trick earns one heart the first time.</p>";
     for (const w of all) {
       const progress = w === wishes.double && halfway ? " · 1 of 2" : "";
       html += `<div class="tips prank ${w.done ? "earned" : ""}">
@@ -16290,13 +16702,7 @@ function wishPage(tricks) {
   }
   const loot = s.player.loot;
   if (loot) html += `<p>Hide the <strong>${loot.name}</strong> before you get up to anything else.</p><div class="list">`;
-  else html += "<p>" +
-    s.count +
-    " granted · " +
-    (s.count >= 4
-      ? "You can head home for treats."
-      : "Grant any four, then go home.") +
-    '<br>Pick a wish to walk over and try it.</p><div class="list">';
+  else html += '<p>Pick a wish to walk there. New wishes earn shared hearts.</p><div class="list">';
   if(!loot&&!s.away()) {
     html+='<button class="climb" id="w-inside">'+icon("home")+'Explore house</button>';
     btn["w-inside"]=()=>{dismiss();enterHouse();};
@@ -16306,16 +16712,12 @@ function wishPage(tricks) {
       (!s.heist.available(a) && (!a.item || loot)) ||
       (a.id === "back" && !s.open) ||
       a.p[0] < -4 !== s.away() ||
-      (a.id === "home" && s.count < 4)
+      a.id === "home"
     )
       continue;
     const id = "w-" + a.id,
       done = wishDone(a),
-      points = (a.wish || a).pts,
-      favorite =
-        choice === "Epsilon"
-          ? ["steps", "grass"].includes(a.id)
-          : a.id === "bed";
+      hearts = a.spot && loot && !s.done["hide-" + loot.id] ? 1 : (a.wish || a).hearts;
     if (a.item && !s.heist.onTray(a.item)) {
       const status = a.item.hidden ? "Hidden" : "In use";
       html += `<button disabled class="missing">${a.item.name} · ${status}</button>`;
@@ -16328,10 +16730,9 @@ function wishPage(tricks) {
       id +
       '">' +
       label(a) +
-      (favorite && !done ? icon("heart") : "") +
       (done
         ? "<i>" + icon("check") + "</i>"
-        : "<b>" + (points && !stealing(a) ? "+" + points : "→") + "</b>") +
+        : "<b>" + (hearts && !stealing(a) ? "+" + hearts + " ♥" : "→") + "</b>") +
       "</button>";
     btn[id] = () => {
       dismiss();
@@ -16363,7 +16764,7 @@ function wishPage(tricks) {
       const id = stick ? "w-stick" : "w-" + toy.kind + "-" + number;
       const text = stick ? "Bat the stick" : "Play with " + toy.kind + " " + (number + 1);
       if (!stick) number++;
-      html += `<button class="friend" id="${id}">${icon(toy.kind)}${text}</button>`;
+      html += `<button class="friend" id="${id}">${icon(toy.kind)}${text}${s.done.bat ? " ✓" : " +1 ♥"}</button>`;
       btn[id] = () => bat(toy);
     }
   }
@@ -16374,7 +16775,7 @@ function wishPage(tricks) {
       (ready ? "" : "disabled") +
       ">" +
       icon("peanut") +
-      "Feed birds" +
+      "Feed birds" + (s.done.feed ? " ✓" : " +1 ♥") +
       (ready ? "" : " · " + Math.ceil(24 - s.feedAge) + "s") +
       "</button>";
     if (!s.social && !s.sneak) {
@@ -16382,14 +16783,14 @@ function wishPage(tricks) {
         '<button class="friend" id="w-groom">' +
         icon("heart") +
         "Groom " +
-        s.cats[1].name +
+        s.cats[1].name + (s.done.groom ? " ✓" : " +2 ♥") +
         "</button>";
       btn["w-groom"] = () => meet("groom");
       if (choice === "Epsilon") {
         html +=
           '<button class="friend" id="w-pounce">' +
           icon("paw") +
-          "Pounce on Nova</button>";
+          "Pounce on Nova" + (s.done.pounce ? " ✓" : " +1 ♥") + "</button>";
         btn["w-pounce"] = () => meet("pounce");
       }
     }
@@ -16405,9 +16806,7 @@ function wishPage(tricks) {
       ? s.open
         ? "Jump back over the fence or slip through the gap."
         : "Jump on the fence and choose Our yard to get back."
-      : "Hearts mark " +
-        choice +
-        "’s favorites. Jump the fence or slip through the gap for three more wishes.") +
+      : "Jump the fence or slip through the gap for three more wishes.") +
     '</p><button id="showmap" class="main">' +
     icon("map") +
     "Yard map</button>";
@@ -16417,101 +16816,11 @@ function wishPage(tricks) {
   };
   popup("list", html, btn);
 }
-function accolade() {
-  if (!s.won) return "";
-  if (s.house.mouseCaught) return "Licensed Exterminator";
-  const d = s.done;
-  if (s.acts.filter((a) => a.pts).every(wishDone) && s.house.done === s.house.actions.length)
-    return "Inspector of Absolutely Everything";
-  if (s.house.done === s.house.actions.length) return "Inspector of Every Room";
-  if (d.duvet && d.quilt && d.sofa) return "Chief Cushion Tester";
-  if (d.tree && d.pen) return "Office Manager";
-  if (s.house.done >= s.goal) return "Household Supervisor";
-  if (s.visits.grooms > 1) return "Official Ear Washer";
-  if (s.bluffs >= 2) return "The Picture of Innocence";
-  if (s.trip && d.clover && !s.caught) return "Undercover in the Clover";
-  if (s.trip) return "Neighborhood Explorer";
-  if (s.meows >= 3) return "Director of Complaints";
-  if (d.sun && d.chairs) return "Professional Napper";
-  if (choice === "Epsilon" && d.grass) return "No Thoughts, Just Grass";
-  if (choice === "Nova" && d.bed) return "Head Gardener";
-  if (d.catnip) return "Catnip Connoisseur";
-  if (s.dashes >= 3) return "Champion of the Zoomies";
-  return "Backyard Royalty";
-}
-function report() {
-  const bestKey = choice + (untimed ? ".free" : ".timed"),
-    oldBest = Number(saved(bestKey, "0"));
-  if (s.won && s.score > oldBest) save(bestKey, s.score);
-  let html =
-    portrait(choice) +
-    '<h2 id="heading">' +
-    (s.won ? "Home for treats!" : "Time for dinner") +
-    "</h2><p>" +
-    (s.won
-      ? choice +
-        (s.trip
-          ? " visited next door and still made it home."
-          : " earned an extra 25 points for collecting treats.")
-      : s.count >= 4
-        ? "Four wishes granted, but the treats went cold."
-        : "Next time, try four different wishes and collect your treats.") +
-    '</p><div class="metrics">' +
-    [
-      [s.count, "Wishes"],
-      [s.meows, "Meows"],
-      [s.bluffs, "Bluffs"],
-      [s.caught, "Caught"],
-    ]
-      .map(([v, k]) => "<span><b>" + v + "</b>" + k + "</span>")
-      .join("") +
-    "</div>" +
-    (s.house.done || s.visits.grooms || s.visits.pounces || s.jumps || s.sneaks || s.stick.swats
-      ? '<p class="moments">' +
-        [
-          [s.house.done, "indoor wish", "indoor wishes"],
-          [s.jumps, "jump", "jumps"],
-          [s.stick.swats, "stick swat", "stick swats"],
-          [s.sneaks, "escape by Nova", "escapes by Nova"],
-          [s.visits.grooms, "ear wash", "ear washes"],
-          [s.visits.pounces, "pounce", "pounces"],
-          [s.visits.dodges, "dodge", "dodges"],
-          [s.visits.growls, "growl", "growls"],
-        ]
-          .filter(([n]) => n)
-          .map(([n, one, many]) => n + " " + (n === 1 ? one : many))
-          .join(" · ") +
-        "</p>"
-      : "") +
-    (s.house.antWin ? '<p class="highlights">Breakfast defended · +25</p>' : "") +
-    (s.house.mouseCaught ? '<p class="highlights">Nova’s Mouse Trap · +40</p>' : "") +
-    (s.mischief.completed.length
-      ? '<p class="highlights">Mischief · ' +
-        s.mischief.completed.map((w) => w.title).join(" · ") + "</p>"
-      : "") +
-    (s.won
-      ? '<div class="badge">' + icon("star") + accolade() + "</div>"
-      : "") +
-    '<div class="total">' +
-    s.score +
-    " points</div><p>" +
-    (s.won && s.score > oldBest
-      ? "New best for " + choice + "!"
-      : oldBest
-        ? "Best for " + choice + " · " + oldBest
-        : choice + " is ready for another afternoon.") +
-    "</p>" +
-    '<button id="again" class="main">Play again ' +
-    icon("arrow") +
-    '</button><div class="row"><button id="menu">Choose a cat</button></div>';
-  popup("report", html, { again: () => start(s.startedInside), menu: title });
-}
 $("pause").onclick = pause;
-$("clock").onclick = pause;
 $("help").onclick = tutorial;
 $("wishes").onclick = wishlist;
 $("modal").onclick = (e) => {
-  if (e.target === $("modal") && dialog !== "report") dismiss();
+  if (e.target === $("modal")) dismiss();
 };
 function release() {
   stopZoom();
@@ -16549,7 +16858,9 @@ window.addEventListener("keydown", (e) => {
       return;
     }
     if (
-      (k === "escape" && dialog !== "report") ||
+      k === "escape" ||
+      (k === "l" && dialog === "goals") ||
+      (k === "q" && dialog === "list") ||
       (k === "p" && dialog === "pause")
     ) {
       e.preventDefault();
@@ -16587,6 +16898,8 @@ window.addEventListener("keydown", (e) => {
       "arrowup",
       "arrowdown",
       "q",
+      "c",
+      "l",
       "h",
       "u",
       "g",
@@ -16642,6 +16955,8 @@ window.addEventListener("keydown", (e) => {
     i: innocent,
     m: call,
     q: wishlist,
+    c: switchCat,
+    l: goalList,
     b: () => jump(),
     t: bat,
     g: () => meet("groom"),
@@ -16660,9 +16975,10 @@ window.addEventListener("keyup", (e) => {
   keys.delete(e.key.toLowerCase());
 });
 function leaveWindow() {
+  saveAdventure();
   breakfast?.pause();
   release();
-  if (s && !dialog && !s.ended) pause();
+  if (s && !dialog) pause();
 }
 window.addEventListener("blur", () => {
   // Mobile browser controls can take focus while the yard is still visible.
@@ -16702,17 +17018,17 @@ function step(dt) {
       input.z = v * Math.cos(a) - u * Math.sin(a);
     }
   }
-  for (let rem = dt; rem > 0 && !s.ended; rem -= 1 / 30) {
+  for (let rem = dt; rem > 0; rem -= 1 / 30) {
     s.tick(Math.min(rem, 1 / 30), input);
     if (dialog) break;
     const h=s.house;
     if (h.active && !h.quietSofa && !h.mouseFound && h.p.name==="Nova" && !h.travel && !h.task &&
-        !h.target && !x && !z && h.nearby()?.id==="sofa" && !s.ended) {
+        !h.target && !x && !z && h.nearby()?.id==="sofa") {
       sofaEncounter();
       break;
     }
     if (s.alarm || s.human.pickup) queued = null;
-    if (queued && !s.target && !s.task && !s.ended) {
+    if (queued && !s.target && !s.task) {
       let a = queued;
       queued = null;
       if(a.id==="inside"&&dist(s.player.p,a.p)<.84)s.house.enter();
@@ -16747,6 +17063,7 @@ function animate(now) {
       splash(titleTime);
     } else {
       if (!dialog && !s.map) step(dt);
+      if (s.t >= nextSave) saveAdventure();
       gameFrame(dt);
     }
     dirty = false;
