@@ -8,6 +8,8 @@ Tap a paw or open the wish list to walk to an activity. On a keyboard, use **WAS
 
 In the living room by the kitchen, open **House wishes** or tap a paw. As Epsilon, choose **Climb the gray chair** to take the two padded steps up to the seat. Both cats can **Drink water** beside the steps. Nova laps from the bowl. Epsilon dips a paw and licks it dry.
 
+As Nova, choose **House wishes → Ask for belly rubs** to hop onto the plaid couch cushion. When **Roll over** shows Brian or Eylem nearby, tap it or press **Space**. Nova can still roll when she’s alone. Wait for company and roll again, or choose **Hop down**. You can also roll during **Claim the sofa**.
+
 In the upstairs office, choose **Use the litter box** from **House wishes**. Nova can poop in the box or on the mat beside it. For Epsilon, tap **Pee now** or press **Space** as the paw crosses the green stripe. Miss the stripe and he pees over the rim.
 
 <details>

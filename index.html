@@ -571,6 +571,10 @@ h1 i {
     0 4px #92351c,
     0 4px 13px #4b3d3055;
 }
+#act b {font-weight:inherit;line-height:1.1}
+#rollHint {display:block;font-size:12px;margin-top:2px;color:inherit}
+#actions #act.rubReady {background:#a63847;box-shadow:0 4px #7e2534,0 4px 13px #4b3d3055}
+#act.rubReady i {color:#ffdb8d}
 #actions #act.idle {
   background: var(--ink);
   box-shadow: var(--shadow);
@@ -1701,7 +1705,7 @@ body.nightGame { background:#14172d }
  </div>
  <div id="messages" role="status"><div id="notice"></div><div id="jokes"></div></div>
  <div id="actions">
-  <button id="act"><div id="progress"></div><i data-i="paw"></i><span>Explore</span><kbd>Space</kbd></button>
+  <button id="act"><div id="progress"></div><i data-i="paw"></i><b><span>Explore</span><small id="rollHint" hidden></small></b><kbd>Space</kbd></button>
   <button id="sit"><i data-i="innocent"></i><span>Innocent</span><kbd>I</kbd></button>
   <button id="call"><i data-i="meow"></i><span>Meow</span><kbd>M</kbd></button>
   <button id="dash"><i data-i="run"></i><span>Dash</span><kbd>Shift</kbd></button>
@@ -3607,6 +3611,50 @@ function makeAudio() {
 }
 
 
+const bellyTiming = { stare: 1.78, cutBack: 2.86, touch: 3.34, rise: 5.95, alone: 2.35, recover: 1.19 };
+// Let a passerby lean in from the open side of the chaise. The resident's
+// original route, seat and remaining time are still there when they lean back.
+function sofaGuest(r, cat) {
+  const h = r.who;
+  const t = r.time, foot = r.foot, side = foot ? -1 : 1;
+  const reach = sofaEase((t - bellyTiming.touch + 0.63) / 0.63) - sofaEase((t - r.until + 0.32) / 0.56);
+  const approach = sofaEase((t - 0.12) / 1.14) - sofaEase((t - r.until) / 1.18);
+  const lean = sofaEase((t - 1.04) / 0.76) - sofaEase((t - r.until + 0.08) / 0.71);
+  const facing = foot ? Math.PI / 2 : 0;
+  const yaw = h.yaw + wrap(facing - h.yaw) * sofaEase(approach);
+  // A visitor on the TV side has to round the trunk first.
+  const corner = homePoint("living", 6.81, 2.71);
+  const p = foot && h.p[2] < corner[2] && h.p[0] < 7
+    ? approach < 0.53 ? blend(h.p, corner, approach / 0.53)
+      : blend(corner, r.stand, (approach - 0.53) / 0.47)
+    : blend(h.p, r.stand, approach);
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  const toLocal = ([x, y, z]) => [
+    (x - p[0]) * cos - (z - p[2]) * sin, y, (x - p[0]) * sin + (z - p[2]) * cos,
+  ];
+  const point = (length, height) => toLocal([
+    cat.spot[0] + Math.sin(cat.yaw) * length, cat.spot[1] + height,
+    cat.spot[2] + Math.cos(cat.yaw) * length,
+  ]);
+  const stroke = Math.sin((t - bellyTiming.touch) * 7.6);
+  const step = h.sit ? sofaEase((approach - 0.49) / 0.51) : approach;
+  const pet = {
+    lean, reach, side,
+    chin: point(0.233, 0.16),
+    palm: point(-0.021 + 0.064 * stroke, 0.312 - 0.009 * stroke * stroke),
+  };
+  return {
+    ...h, t: cat.t, p, yaw, pet,
+    action: approach ? "rest" : h.action, sit: h.sit * (1 - sofaEase(approach / 0.61)),
+    speed: (1 - approach) * h.speed + Math.sin(step * Math.PI),
+    stride: h.stride + step * dist(h.p, r.stand) * (h.sit ? 3.1 : 6),
+  };
+}
+function sofaEase(x) {
+  x = clamp(x);
+  return x * x * (3 - 2 * x);
+}
+
 // All poses are in chair- or perch-local metres with +Z forward.
 // The same two-link solve keeps a foot on its step and a wrist at its target.
 function drawHuman(g, h) {
@@ -3691,13 +3739,14 @@ function drawHuman(g, h) {
     wave = 0x4b3030,
     ink = 0x221d2b,
     glass = 0x42394d;
+  const rub = h.pet, crouch = rub?.lean || 0;
   const breath = 0.005 * sin(2.1 * t),
     lift = sin(PI * s);
   const ox = 0.022 * walk * pass,
     oy =
       mix(0.94, inside ? 0.55 : 0.536, s) +
       walk * (0.019 * pass * pass - 0.014) -
-      reach * 0.184,
+      reach * 0.184 - crouch * 0.194,
     oz = -0.12 * s;
   const hipYaw = 0.096 * walk * sw;
   g.ell(ox, oy, oz, 0.189, 0.107, 0.155, pants, 0, hipYaw);
@@ -3741,6 +3790,7 @@ function drawHuman(g, h) {
     lean * (0.32 * s + 0.1) * (1 - feed) +
     0.34 * doubtful +
     0.83 * reach +
+    0.747 * crouch +
     0.12 * pet +
     0.12 * feed +
     0.21 * place +
@@ -3787,7 +3837,7 @@ function drawHuman(g, h) {
       0.029,
     );
   }
-  const headPitch =
+  let headPitch =
     (typing ? 0.27 + 0.09 * cos(t * 2.4) : tv ? 0.052 :
       cooking || brewing ? 0.62 : folding ? 0.5 : 0.128) + 0.14 * doubtful +
     0.36 * reading + 0.27 * looking +
@@ -3798,7 +3848,7 @@ function drawHuman(g, h) {
     0.32 * feed +
     0.27 * place +
     0.025 * sin(2.8 * t);
-  const headYaw =
+  let headYaw =
     (book ? 0.085 * sin(3.3 * t) : cooking ? 0.09 * sin(3.9 * t) :
       brewing ? -0.085 : tv ? 0.072 * sin(t * 1.82) : 0) +
     0.16 * doubtful * sin(age * 8) +
@@ -3808,6 +3858,12 @@ function drawHuman(g, h) {
     0.024 * sin(1.23 * t) -
     0.032 * sw * walk;
   const neck = body(0, 0.52, 0.014);
+  if (rub) {
+    const [x, y, z] = rub.chin;
+    const dx = x - neck[0], dz = z - neck[2] - 0.042;
+    headYaw = mix(headYaw, Math.atan2(dx, dz), crouch);
+    headPitch = mix(headPitch, Math.atan2(neck[1] + 0.12 - y, hypot(dx, dz)), crouch);
+  }
   const head = basis(
     neck[0] + 0.021 * sin(headYaw),
     neck[1] + 0.12,
@@ -3815,6 +3871,11 @@ function drawHuman(g, h) {
     headPitch,
     headYaw,
   );
+  if (rub) {
+    const [x, y, z] = head(0, 0.009, brian ? 0.129 : 0.112);
+    rub.eyes = [h.p[0] + x * cos(h.yaw) + z * sin(h.yaw), y,
+      h.p[2] + z * cos(h.yaw) - x * sin(h.yaw)];
+  }
   line(body(0, 0.418, 0), head(0, -0.06, 0), 0.071, skin, 0.062);
   if (reading && !book) {
     for (const side of [-1, 1]) {
@@ -4031,12 +4092,19 @@ function drawHuman(g, h) {
     // Targets are palm centers, so the utensil and the fingers move together.
     const palm = palms && palms[sign > 0 ? 1 : 0];
     if (palm) wrist = [palm[0] + sign * 0.023, palm[1] - 0.001, palm[2] - 0.042];
+    const stroke = sign === rub?.side ? rub.reach : 0;
+    if (crouch) wrist = blend(wrist, [sign * 0.17, 0.59, 0.263], crouch);
+    if (stroke) {
+      const [x, y, z] = rub.palm;
+      wrist = blend(wrist, [x + sign * 0.023, y, z - 0.042], stroke);
+      wrist[1] += 0.134 * sin(PI * stroke);
+    }
     const elbow = bend(
       shoulder,
       wrist,
       0.304,
       0.268,
-      sign * (typing ? 1.38 : 0.325),
+      sign * (typing ? 1.38 : 0.325 + 1.4 * stroke),
       typing ? -0.05 : -0.86,
       -0.495,
     );
@@ -4046,7 +4114,7 @@ function drawHuman(g, h) {
     bead(elbow, brian ? 0.062 : 0.047, sleeve);
     line(elbow, wrist, brian ? 0.063 : 0.051, sleeve, brian ? 0.043 : 0.032);
     if (brian) line(blend(elbow, wrist, 0.88), wrist, 0.047, seam);
-    const folded = palm ? 1 : max(s, sign > 0 ? feed : 0, call, pet, h.pickup?.grip || 0);
+    const folded = palm ? 1 : max(s, sign > 0 ? feed : 0, call, pet, stroke, h.pickup?.grip || 0);
     const hand = blend(
       [wrist[0] - sign * 0.014, wrist[1] - 0.039, wrist[2] + 0.013],
       [wrist[0] - sign * 0.023, wrist[1] + 0.001, wrist[2] + 0.042],
@@ -4156,22 +4224,34 @@ function drawHuman(g, h) {
     g.ell(...head(x, y, z), w, h, d, c, headPitch, headYaw);
   function sunglasses() {
     const z = brian ? 0.129 : 0.112;
+    if (crouch > 0) {
+      for (const s of [-1, 1]) {
+        const x = s * 0.055;
+        oval(x, 0.009, z - 0.008, 0.016, 0.022, 0.012, ink);
+        oval(x - 0.003, 0.016, z + 0.002, 0.005, 0.006, 0.003, 0xfffbe1);
+        line(head(s * 0.032,0.05,z - 0.009), head(s * 0.075,0.043,z - 0.026),0.006,hair);
+      }
+    }
+    // Tip the frames down the nose to look over the lenses.
+    const peek = 0.064 * crouch;
+    const lens = (x,y,z) => head(x, y - peek, z);
+    const glassOval = (x,y,z,w,h,d,c) => oval(x, y - peek, z, w, h, d, c);
     const frame = brian ? 0x091932 : ink;
-    line(head(-0.018, 0.016, z + 0.022), head(0.018, 0.016, z + 0.022), 0.008, frame);
+    line(lens(-0.018, 0.016, z + 0.022), lens(0.018, 0.016, z + 0.022), 0.008, frame);
     for (const sign of [-1, 1]) {
-      line(head(0.115 * sign, 0.023, z - 0.011), head(0.132 * sign, 0.017, -0.014), 0.009, frame);
+      line(lens(0.115 * sign, 0.023, z - 0.011), head(0.132 * sign, 0.017, -0.014), 0.009, frame);
       const x = 0.061 * sign;
-      oval(x, 0.009, z, 0.062, 0.048, 0.019, frame);
-      oval(x, 0.01, z + 0.008, 0.052, 0.037, 0.016, brian ? 0x123568 : glass);
+      glassOval(x, 0.009, z, 0.062, 0.048, 0.019, frame);
+      glassOval(x, 0.01, z + 0.008, 0.052, 0.037, 0.016, brian ? 0x123568 : glass);
       if (brian) {
         // A streak of sky slides over the mirrored lenses as he turns.
         const glint = x - 0.018 * sin(headYaw);
-        line(head(glint - 0.023, 0.017, z + 0.022), head(glint + 0.019, 0.028, z + 0.021), 0.008, 0x417ab5);
-        line(head(glint - 0.012, 0.014, z + 0.026), head(glint + 0.009, 0.029, z + 0.024), 0.005, 0xb9eaff);
+        line(lens(glint - 0.023, 0.017, z + 0.022), lens(glint + 0.019, 0.028, z + 0.021), 0.008, 0x417ab5);
+        line(lens(glint - 0.012, 0.014, z + 0.026), lens(glint + 0.009, 0.029, z + 0.024), 0.005, 0xb9eaff);
       } else {
-        line(head(0.056 * sign, -0.005, 0.137), head(0.079 * sign, 0.022, 0.136), 0.0027, 0x92819d);
+        line(lens(0.056 * sign, -0.005, 0.137), lens(0.079 * sign, 0.022, 0.136), 0.0027, 0x92819d);
       }
-      bead(head(0.108 * sign, 0.026, z + 0.013), 0.0039, brian ? 0xb8cad7 : gold);
+      bead(lens(0.108 * sign, 0.026, z + 0.013), 0.0039, brian ? 0xb8cad7 : gold);
     }
   }
   if (brian) {
@@ -4721,12 +4801,16 @@ function drawCat(g, c, lifting) {
   const strokeY = tongue * sin(tau * (stroke - 0.44));
   const social = stalk + reach + land + dodge + growl + lick + groomed;
   // Flop onto one shoulder, rock on the back and tuck the feet in to rise.
-  const rolling = c.action === "roll" && age < 2.4;
-  const flop = rolling ? ease(age / 0.4) - ease((age - 1.98) / 0.42) : 0;
+  const cuddle = c.cuddle;
+  const rolling = c.action === "roll" && (cuddle || age < 2.4);
+  const flop = cuddle ? ease((age - 0.2) / 0.43) - ease((age - cuddle.until - 0.63) / 0.48)
+    : rolling ? ease(age / 0.4) - ease((age - 1.98) / 0.42) : 0;
   const { belly, tilt } = catRoll(c);
-  if (rolling) g = rollingCatBrush(g, tilt);
-  const rest = pose("sleep") + pose("lap");
-  const sit = pose("sit") + acting - sniff + (drink?.wash || 0),
+  const offered = cuddle ? belly : 0;
+  if (rolling) g = rollingCatBrush(g, tilt, cuddle ? 0 : 0.062);
+  const uncurl = cuddle ? 1 - ease(age / 0.39) : 0;
+  const rest = pose("sleep") + pose("lap") + (cuddle?.from === "sleep" ? uncurl : 0);
+  const sit = pose("sit") + acting - sniff + (drink?.wash || 0) + (cuddle?.from === "sit" ? uncurl : 0),
     curl = sit + rest;
   const squish = pose("squeeze"),
     alarm = pose("startle");
@@ -4880,6 +4964,9 @@ function drawCat(g, c, lifting) {
     pale,
     -0.25,
   );
+  if (offered) {
+    g.ell(0, bellyY - 0.077, bellyZ, 0.077, 0.045, 0.143, pale, pitch);
+  }
   // Colored saddle, with tabby bars curving down the flanks.
   const ridgeY = bellyY + 0.056 + 0.021 * growl,
     ridgeZ = bellyZ - 0.023;
@@ -4945,7 +5032,7 @@ function drawCat(g, c, lifting) {
       // Pull each forepaw back through the soil and lift it on the return.
       const pull = fore ? bury * s * cos(sweep) : 0;
       const lift = fore ? bury * max(0, -s * sin(sweep)) : 0;
-      const paddle = flop * sin(13 * age + s * 1.53 + k * 1.25);
+      const paddle = (flop - 0.87 * offered) * sin(13 * age + s * 1.53 + k * 1.25);
       const rise =
         step * (0.044 + 0.015 * pace + 0.006 * balance) * max(0, -sin(a));
       const inboard = (fore ? 0.046 : 0.057) * narrow;
@@ -4996,6 +5083,12 @@ function drawCat(g, c, lifting) {
         (fore
           ? 0.073 * push + 0.051 * (dig + push) * max(0, -sin(pawWave))
           : 0);
+      if (offered) {
+        const knead = 0.013 * sin(6 * age + s * 1.51);
+        x = mix(x, s * (fore ? 0.074 + knead : 0.108), offered);
+        footY = mix(footY, (fore ? 0.048 + 0.014 * s : 0.073) + knead, offered);
+        footZ = mix(footZ, (fore ? 0.087 : -0.191) + knead, offered);
+      }
       if (fore) {
         const swat = batting && s === side;
         const rootX = upperX + sway;
@@ -5117,6 +5210,12 @@ function drawCat(g, c, lifting) {
         0.046,
         paw,
       );
+      if (offered) {
+        g.ell(x, footY - 0.024, footZ + 0.005, 0.017, 0.005, 0.015, 0xc78279);
+        for (let j = -1; j <= 1; j++)
+          g.ell(x + j * 0.014, footY - 0.019, footZ + 0.035 - j*j*0.004,
+            0.006, 0.005, 0.008, 0xe39a8c);
+      }
     }
   }
 
@@ -5177,7 +5276,8 @@ function drawCat(g, c, lifting) {
       curl *
         (0.034 + 0.073 * (1 - u) ** 5 + 0.014 * u ** 3 * (1 + sin(t * 2))) +
       0.119 * squat * sin(PI * u) +
-      0.035 * u * flop * sin(13 * age - u * 4);
+      0.035 * u * flop * sin(13 * age - u * 4) * (1 - offered) +
+      offered * (0.14 * sin(PI * u) - 0.015 * u);
     const z =
       (1 - curl) * (hipZ - 0.072 - 0.24 * sin(u * 2.48) - 0.058 * u) +
       curl * (bellyZ - 0.163 * cos(arc)) +
@@ -5212,7 +5312,7 @@ function drawCat(g, c, lifting) {
     (1 - step) * (1 - acting) * (drink ? 0 : 1);
   const cycle = t * 1.18 + (E ? 0.12 : 2.24);
   const nibble = drink ? 0 : eat * sin(age * 13);
-  const yaw =
+  let yaw =
     (listen?.turn || 0) * listening +
     0.18 * washSide * wash +
     0.52 * sky * sin(age * 5.7) +
@@ -5238,7 +5338,7 @@ function drawCat(g, c, lifting) {
     0.24 * bank +
     rest * 0.35 * hand -
     0.075 * shift;
-  const nod =
+  let nod =
     0.42 * tracking - 0.1 -
     (listen?.rise || 0) * chin -
     0.07 * curious * sin(t * 1.83) * (1 - chin) -
@@ -5267,12 +5367,6 @@ function drawCat(g, c, lifting) {
     0.61 * bat -
     0.14 * swing +
     0.16 * balance;
-  const cosy = Math.cos(yaw),
-    siny = Math.sin(yaw),
-    cosx = Math.cos(nod),
-    sinx = Math.sin(nod);
-  const cosz = Math.cos(roll),
-    sinz = Math.sin(roll);
   const hx =
     sway +
     0.016 * curious * sin(cycle) +
@@ -5294,6 +5388,7 @@ function drawCat(g, c, lifting) {
     0.021 * squat -
     0.073 * bury -
     0.108 * flop -
+    0.039 * offered -
     0.069 * stalk -
     0.053 * reach -
     0.047 * land -
@@ -5318,6 +5413,26 @@ function drawCat(g, c, lifting) {
     0.032 * stalk +
     0.02 * growl -
     0.034 * bat;
+  if (offered) {
+    // Undo body and head roll before aiming. Nova is upside down, so a
+    // positive nod looks UP at the eyes of the person leaning over her.
+    const eyes = cuddle.eyes;
+    const dx = eyes ? eyes[0] - c.spot[0] : -0.6;
+    const dz = eyes ? eyes[2] - c.spot[2] : -0.57;
+    const x = dx * cos(c.yaw) - dz * sin(c.yaw);
+    const y = eyes ? eyes[1] - (c.spot[1] + 0.18) : 0.78;
+    const z = dx * sin(c.yaw) + dz * cos(c.yaw) - hz * 1.19;
+    const a = roll + tilt;
+    const u = x * cos(a) + y * sin(a), v = y * cos(a) - x * sin(a);
+    yaw = mix(yaw, Math.atan2(u, max(z, 0.022)), offered);
+    nod = mix(nod, Math.atan2(-v, Math.hypot(u,z)), offered);
+  }
+  const cosy = Math.cos(yaw),
+    siny = Math.sin(yaw),
+    cosx = Math.cos(nod),
+    sinx = Math.sin(nod);
+  const cosz = Math.cos(roll),
+    sinz = Math.sin(roll);
   const head = (x, y, z) => {
     let a = y * cosx - z * sinx,
       b = y * sinx + z * cosx,
@@ -5350,14 +5465,15 @@ function drawCat(g, c, lifting) {
     1 -
     max(
       rest,
-      blink * (1 - focus - bat - acting) * (1 - listening),
+      blink * (1 - focus - bat - acting) * (1 - listening) * (1 - offered),
       ease((release - 0.17) / 0.08) - ease((release - 0.35) / 0.21),
       0.96 * sniff,
       0.97 * pawLick,
       0.98 * rub,
       0.45 * eat,
       0.98 * catnip,
-      flop,
+      cuddle ? flop * (1 - offered) : flop,
+      cuddle?.rubbing ? ease((age - 3.85) / 0.26) - ease((age - 4.47) / 0.39) : 0,
       groomed,
       0.95 * lick,
       0.35 * growl,
@@ -5548,12 +5664,12 @@ function drawCat(g, c, lifting) {
 
 // Rotate the articulated cat around its spine. Find the lowest point of the
 // pose before drawing it so the floor supports the paws, flank or back.
-function rollingCatBrush(base, angle) {
+function rollingCatBrush(base, angle, travel) {
   const { sin, cos, min, hypot } = Math;
   const C = cos(angle),
     S = sin(angle);
   const rotate = (x, y, z) => [
-    C * x - S * (y - 0.205) - 0.062 * angle,
+    C * x - S * (y - 0.205) - travel * angle,
     S * x + C * (y - 0.205),
     z,
   ];
@@ -5605,6 +5721,12 @@ function rollingCatBrush(base, angle) {
 // The rolling body's sideways travel also moves its contact shadow.
 function catRoll(c) {
   const age = c.age;
+  if (c.cuddle) {
+    const t = c.cuddle.time, end = c.cuddle.until;
+    const side = sofaEase((t - 0.21) / 0.49) - sofaEase((t - end - 0.42) / 0.57);
+    const belly = sofaEase((t - 0.64) / 0.53) - sofaEase((t - end) / 0.51);
+    return { belly, tilt: -(side + belly) * Math.PI / 2 + 0.065 * belly * Math.sin(6.1 * t) };
+  }
   if (c.action !== "roll" || age >= 2.4) return { tilt: 0, belly: 0 };
   const ease = (n) => {
     let v = clamp(n);
@@ -11087,6 +11209,7 @@ const houseJobs = {
   dinner: ["kitchen", 2.42, 2.66, Math.PI / 2, "cook", "Cook dinner"],
   tv: ["living", 9.04, 2.15, -Math.PI / 2, "watchTV", "Watch TV", [8.22, 2.15]],
 };
+const residentName = (a) => a.name === "Brian" ? "Brian" : "Eylem";
 function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, cancel }) {
   const grids = [homeGrid(0), homeGrid(1)];
   const available = houseWishes.filter(([id]) => id !== "grayChair" || s.player.name === "Epsilon");
@@ -11114,11 +11237,17 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     { id: "up", floor: 0, room: "garage", p: [0.95, 0, 11.97], label: "Go upstairs" },
     { id: "down", floor: 1, room: "living", p: [0.95, 0, 8.17], label: "Go downstairs" },
   ];
+  // Share the sofa's floor pin and jump with Nova’s extra wish below.
   const all = [...actions, exit, ...stairs];
   const p = P(s.player.name, [6.23, 0, 1.54], 0.47),
     q = P(s.cats[1].name, [8.1, 0, 2.3], -1.75);
+  const sofa = actions.find(a => a.id === "sofa");
+  const belly = p.name === "Nova" && {
+    ...sofa, id: "belly", label: "Ask for belly rubs", anim: "sit", pts: 25,
+  };
+  if (belly) actions.splice(actions.indexOf(sofa) + 1, 0, belly);
   const home = { floor: 0, active: false, all, actions, exit, stairs, p, q, people: [], grids, done: 0 };
-  const roomsOn = (f) => actions.filter((a) => a.floor === f && a.id !== "litter" && a.id !== "grayChair" && a.id !== "water");
+  const roomsOn = (f) => actions.filter((a) => a.floor === f && a !== belly && a.id !== "litter" && a.id !== "grayChair" && a.id !== "water");
   let nextCat = 0,
     stepMeters = 0;
   function enter() {
@@ -11146,6 +11275,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     say("Tap a paw or pick a room from the wish list.", "", 3);
   }
   function setFloor(f) {
+    home.quietSofa = false;
     home.floor = home.view = f;
     home.doorOpen = 0.95;
     home.closetDoor = 0;
@@ -11190,13 +11320,14 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     pose(a, "rest");
   }
   function changeJob(a, requested) {
-    if (!a || a.phase !== "busy") return;
+    if (!a || a.phase !== "busy" || home.task?.roll?.who === a) return;
     const id = requested || a.list[(a.index + 1) % a.list.length];
     if (home.people.some((b) => b.job.id === id)) return;
     a.index = a.list.indexOf(id);
     job(a, id);
   }
   function updateResident(a, dt) {
+    if (home.task?.roll?.who === a) return;
     a.age += dt;
     a.t = s.t;
     a.speed = 0;
@@ -11326,8 +11457,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
       play("treats");
       finish(true);
     } else {
+      // An explicit belly visit shouldn't launch the mouse scene on landing.
+      home.quietSofa = a === belly;
       home.task = {
         a,
+        waiting: a === belly,
         time: 0,
         duration: a.id === "water" ? (p.name === "Epsilon" ? 5.16 : 3.87)
           : a.id === "litter" ? 5.94 : 2 * a.leg + (a.anim === "sleep" ? 3.4 : a.anim === "bat" ? 1.77 : 2.52),
@@ -11424,6 +11558,78 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     m.splash = beat.ripple >= 0;
   }
 
+  // The two wishes share a cushion and a single approach pin. Nova can wait
+  // on the plaid for a passerby, or roll while she is claiming the sofa.
+  function canRoll(m = home.task) {
+    return !!belly && (m?.a === sofa || m?.a === belly) && !m.roll && !m.leaving &&
+      m.time >= sofa.leg && m.time < m.duration - sofa.leg;
+  }
+  function closeHuman() {
+    if (home.floor !== sofa.floor) return null;
+    let closest = null, distance = 1.65;
+    for (const a of home.people) {
+      const d = dist(a.p, sofa.to);
+      if (roomAt(home.floor, a.p) === "living" && d < distance) {
+        closest = a;
+        distance = d;
+      }
+    }
+    return closest;
+  }
+  function rollOver() {
+    if (!canRoll()) return;
+    // Only a human present when the player starts the roll can respond.
+    const who = closeHuman();
+    const foot = who && who.p[0] < chaise.foot;
+    home.task.roll = {
+      who, foot, time: 0, startYaw: p.yaw, from: p.action, until: who ? bellyTiming.rise : bellyTiming.alone,
+      yaw: foot ? -2.62 : -1.94,
+      stand: foot ? homePoint("living", 7.393, 2.652) : homePoint("living", 7.991, 2.065),
+    };
+    pose(p, "roll");
+    play("rub");
+  }
+  function hopDown(m = home.task) {
+    m.time = m.duration - m.a.leg;
+    m.leaving = true;
+    m.roll = null;
+  }
+  function grant(a, point) {
+    if (s.done[a.id]) return;
+    s.done[a.id] = 1;
+    s.count++;
+    s.score += a.pts;
+    home.done++;
+    play(s.count === s.goal ? "complete" : "points");
+    signal("burst", { p: point.slice(), text: "+" + a.pts, big: s.count === s.goal });
+  }
+  function bellyVisit(m, dt) {
+    const r = m.roll;
+    const t = (r.time += dt);
+    p.spot = sofa.to;
+    p.yaw = r.startYaw + wrap(r.yaw - r.startYaw) * sofaEase(t / 0.5);
+    if (!r.who && t >= 1.4 && !r.missed) {
+      r.missed = true;
+      say("Nobody saw that. Try another roll.", "", 2.1);
+    }
+    if (r.who && t >= bellyTiming.touch && !r.rubbing) {
+      r.rubbing = true;
+      play("purr");
+      grant(belly, sofa.to);
+      say(residentName(r.who) + " gives Nova belly rubs!", "win", 2.5);
+    }
+    if (r.who && t >= 4.71 && !r.purring) {
+      r.purring = true;
+      play("purr");
+      signal("heart", { p: sofa.to });
+    }
+    if (t < r.until + bellyTiming.recover) return;
+    pose(p, "idle");
+    m.roll = null;
+    if (r.who) hopDown(m);
+    else m.waiting = true;
+  }
+
   function poseChore(m, c, dt) {
     const a = m.a,
       t = m.time,
@@ -11449,7 +11655,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     let yaw = a.yaw;
     if (out) yaw += Math.PI;
     else if (!hop && a.id === "hammock") yaw = Math.PI;
-    else if (!hop && (a.id === "table" || a.id === "sofa")) yaw = -1.36;
+    else if (!hop && m.waiting) {
+      const human = closeHuman();
+      yaw = human ? dir(a.to, human.p) : -1.75;
+    } else if (!hop && (a.id === "table" || a.id === "sofa")) yaw = -1.36;
     aim(c, yaw, dt * 1.6);
     if (walkIn) {
       pose(c, "walk");
@@ -11462,6 +11671,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     } else {
       c.paw = -1;
       const local = t - a.leg;
+      if (m.waiting) {
+        pose(c, "sit");
+        return;
+      }
       const noticeAnt = c === p && a.id === "kibble" && local > 1.36;
       pose(c, noticeAnt || (a.anim === "bat" && local > 0.78) ? "idle" : a.anim);
       if (!m.heard && local > 0.24) {
@@ -11472,7 +11685,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
   }
   function chore(m, c, dt) {
     const a = m.a;
-    m.time += dt;
+    if (m.roll) {
+      bellyVisit(m, dt);
+      return false;
+    }
+    if (!m.waiting || m.leaving || m.time < a.leg) m.time += dt;
     if (a.id === "litter") litterVisit(m, c, dt);
     else if (a.id === "grayChair") chairVisit(m, c, dt);
     else if (a.id === "water") drinkVisit(m, c, dt);
@@ -11485,16 +11702,14 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
       pose(c, "idle");
       c.spot = null;
     }
+    if (a === belly) {
+      // The wish was earned at first contact, never just for hopping down.
+      if (s.count === s.goal) say("Four wishes! Collect treats or keep exploring.", "win", 2.65);
+      return true;
+    }
     if (c === p && !m.dreamed) {
       s.energy = Math.min(100, s.energy + (a.anim === "sleep" ? 65 : 15));
-      if (!s.done[a.id]) {
-        s.done[a.id] = 1;
-        s.count++;
-        s.score += a.pts;
-        home.done++;
-        play(s.count === s.goal ? "complete" : "points");
-        signal("burst", { p: c.p.slice(), text: "+" + a.pts, big: s.count === s.goal });
-      }
+      grant(a, c.p);
       if (s.count === s.goal) say("Four wishes! Collect treats or keep exploring.", "win", 2.65);
       else if (!m.result) say(a.message, "win", 2.65);
       if (a.id === "sofa" && !home.mouseFound) {
@@ -11516,7 +11731,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     q.speed = 0;
     q.spot = null;
     if (q.job) {
-      if (q.job.a === home.task?.a || q.job.a === home.target?.a) {
+      if (q.job.a.p === home.task?.a.p || q.job.a.p === home.target?.a.p) {
         q.job = null;
         q.path = [];
         q.wait = 0.35;
@@ -11530,7 +11745,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
       const list = roomsOn(home.floor);
       const a = list[nextCat++ % list.length];
       q.wait = 0.62;
-      if (a === home.task?.a || a === home.target?.a || dist(a.p, p.p) < 1.12) return;
+      if (a.p === home.task?.a.p || a.p === home.target?.a.p || dist(a.p, p.p) < 1.12) return;
       const path = grids[home.floor].route(q.p, a.p);
       if (path) {
         q.path = path;
@@ -11549,6 +11764,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     if (home.searching && home.floor === 1 && !home.travel) {
       let arrived = 0;
       for (const a of home.people) {
+        if (a === home.task?.roll?.who) continue;
         const visit = a.name === "Brian" ? "inspectBrian" : "inspectEylem";
         if (a.job.id !== visit && a.phase === "walk") {
           // Turn around in the hall instead of finishing a long walk away.
@@ -11619,6 +11835,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     } else if (home.task) {
       if (chore(home.task, p, dt)) home.task = null;
     } else if ((home.restTime = Math.max(0, home.restTime - dt)) <= 0) pose(p, "idle");
+    if (home.quietSofa && (home.floor !== sofa.floor || dist(p.p, sofa.p) >= 0.79))
+      home.quietSofa = false;
     s.sprinting = !!(p.speed && run);
     if (s.sprinting) s.energy = Math.max(0, s.energy - 25 * dt);
     else s.energy = Math.min(100, s.energy + dt * (p.speed ? 6 : 13));
@@ -11641,7 +11859,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, ca
     if (s.count >= s.goal)
       go({ ...actions.find((a) => a.id === "sniff"), id: "treats", label: "Collect treats" }, true);
   }
-  return Object.assign(home, { enter, tick, nearby, go, stop, walk, rest, treats, changeJob });
+  return Object.assign(home, {
+    enter, tick, nearby, go, stop, walk, rest, treats, changeJob, canRoll, closeHuman, rollOver, hopDown,
+  });
 }
 
 function createGame(name, untimed, audio, signal) {
@@ -14493,11 +14713,24 @@ function houseCamera(dt) {
     a.z = mix(a.z, target[2], near);
   }
   // Include the elbow of the sectional as the cat settles on the chaise.
-  if (m?.a.id === "sofa") {
+  if (m?.a.id === "sofa" || m?.a.id === "belly") {
+    a.angle = mix(a.angle, -2.13, near);
+    a.pitch = mix(a.pitch, 0.86, near);
     a.x = mix(a.x, 8.29, near);
     a.z = mix(a.z, homePoint("living", 0, 2.28)[2], near);
     a.y = mix(a.y, 0.56, near);
     a.span = mix(a.span, Math.max(3.46, 3.65 / ratio), near);
+  }
+  if (m?.roll) {
+    const { time, until, foot, who } = m.roll;
+    const u = sofaEase(time / 1.08) - sofaEase((time - until + 0.03) / 1.13);
+    a.angle = mix(a.angle, foot ? -2.94 : -1.78, u);
+    a.pitch = mix(a.pitch, who ? 0.63 : 0.81, u);
+    const center = homePoint("living", foot ? 7.98 : 8.11, who && !foot ? 2.617 : 2.851);
+    a.x = mix(a.x, center[0], u);
+    a.z = mix(a.z, center[2], u);
+    a.y = mix(a.y, who ? 0.89 : 0.703, u);
+    a.span = mix(a.span, Math.max(who ? 1.88 : 1.42, (who ? 1.85 : 1.49) / ratio), u);
   }
   // Finish the push toward the dish as the cat notices its tiny rival.
   const bowl = bowlTime(h);
@@ -14524,7 +14757,7 @@ function houseCamera(dt) {
     a.x = mix(a.x, 0.99 + dx * Math.cos(0.24), u);
     a.z = mix(a.z, 3.24 - dx * Math.sin(0.24), u);
     a.y = mix(a.y, side ? 0.33 : 0.36 - span * 0.12, u);
-  } else if (manualSpan != null && !bowl) {
+  } else if (manualSpan != null && !bowl && !m?.roll) {
     // Wall-edge framing can push the cat offscreen at close manual zoom.
     a.span = manualSpan;
     a.x = focus[0];
@@ -14576,9 +14809,23 @@ function houseFrame(dt, dreamSeconds = 0) {
     f = s.map ? h.view : h.floor;
   const camera = houseCamera(dt);
   // Ease in while the world clock is stopped, without changing the return camera.
-  const view = dreamSeconds
+  let view = dreamSeconds
     ? { ...camera, span: camera.span * (1 - 0.33 * clamp(dreamSeconds / 2.6)) }
     : camera;
+  const roll = h.task?.roll;
+  const stare = !s.map && roll?.who && roll.time >= bellyTiming.stare && roll.time < bellyTiming.cutBack;
+  let eyes;
+  if (stare) {
+    // Cut to the human's view for the stare, leaving the follow camera running.
+    const push = sofaEase((roll.time - bellyTiming.stare) / (bellyTiming.cutBack - bellyTiming.stare));
+    const { stand, foot } = roll;
+    eyes = [stand[0] + (foot ? 0.47 : 0), 1.15, stand[2] + (foot ? 0 : 0.47)];
+    const [x, y, z] = h.p.spot;
+    const head = [x + 0.226 * Math.sin(h.p.yaw), y + 0.18, z + 0.226 * Math.cos(h.p.yaw)];
+    const span = Math.max(0.9, 0.90 / (innerWidth / innerHeight)) * (1 - push * 0.19);
+    view = { x: head[0], y: head[1], z: head[2], span, angle: dir(head, eyes),
+      pitch: Math.atan2(eyes[1] - head[1], dist(head, eyes)) };
+  }
   r.frame(view, s, (brush) => {
     houseScene(brush, h, f, s.map, h.p.p, s.t);
     houseDetails(brush, h, f);
@@ -14587,6 +14834,14 @@ function houseFrame(dt, dreamSeconds = 0) {
     const insideCloset = !s.map && h.task?.a.room === "closet";
     for (const person of h.people) {
       if (insideCloset) continue;
+      if (roll?.who === person) {
+        if (!stare) {
+          const guest = sofaGuest(roll, h.p);
+          drawHuman(brush(guest.p, guest.yaw), guest);
+          eyes = guest.pet.eyes;
+        }
+        continue;
+      }
       if (lookingOutside && roomAt(f, person.p) !== "living") continue;
       drawHuman(brush(person.p, person.yaw), person);
     }
@@ -14600,7 +14855,8 @@ function houseFrame(dt, dreamSeconds = 0) {
         ? { ...c, listen: { start: c.t - (bowl - 1.36), hold: 1.55, turn: -0.82, rise: -0.51 } }
         : c;
       const model = dreamSeconds && c === h.p ? { ...look, t: look.t + dreamSeconds } : look;
-      drawCat(brush(pos, c.yaw, 1.19), model);
+      drawCat(brush(pos, c.yaw, 1.19), roll && c === h.p
+        ? { ...model, age: roll.time, cuddle: { ...roll, eyes }, bigEyes: 0.54 } : model);
     }
     if (bowl) officeAnt(brush, bowl);
     const ring = (pt, size, col) => {
@@ -14648,6 +14904,10 @@ function roomTransition(on) {
   );
   qsel("#watch i").innerHTML = icon(on ? "home" : "eye");
   set(qsel("#sit span"), on ? "Sit" : "Innocent");
+  show("rollHint", false);
+  $("act").classList.remove("rubReady");
+  qsel("#sit i").dataset.i = "innocent";
+  qsel("#sit i").innerHTML = icon("innocent");
   $("movement").innerHTML = on
     ? "<kbd>WASD</kbd> Move · Click the floor"
     : "<kbd>WASD</kbd> Move or click the yard";
@@ -14699,6 +14959,8 @@ function houseAction() {
   if (s.map) map();
   const h = s.house;
   if (h.travel) return;
+  if (h.canRoll()) return h.rollOver();
+  if (h.task?.roll) return;
   if (h.task || h.target) return h.stop();
   const a = h.nearby();
   if (a) sendHomeCat(a);
@@ -14709,10 +14971,16 @@ function housePointer(e) {
   if (h.travel) return;
   if (groundTaps.repeat(e, h.target)) return;
   if (!s.map) {
+    if (h.canRoll()) {
+      const [x, y] = r.project(h.p.spot, h.p.action === "sit" ? 0.28 : 0.13);
+      if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(25, innerHeight * 0.32 / cam.span))
+        return h.rollOver();
+    }
     for (const person of h.people) {
       const [x, y] = r.project(person.p, person.sit ? 0.86 : 1.13);
       if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(23, (innerHeight * 0.32) / cam.span)) {
-        const who = person.name === "Brian" ? "Brian" : "Eylem";
+        if (h.task?.roll?.who === person) return;
+        const who = residentName(person);
         if (person.phase === "busy") h.changeJob(person);
         const title = houseJobs[person.job.id][5];
         signal("text", { message: who + " · " + title, time: 2.3 });
@@ -14938,11 +15206,23 @@ function houseHud() {
   set(qsel("#dash span"), "Dash");
   qsel("#power>div").style.transform = "scaleX(" + s.energy / 100 + ")";
   $("power").classList.toggle("low", s.exhausted || s.energy < 25);
-  $("progress").style.transform = "scaleX(" + (h.task ? h.task.time / h.task.duration : 0) + ")";
+  const ready = h.canRoll(), visitor = ready && h.closeHuman(), roll = h.task?.roll;
+  const progress = roll ? roll.time / (roll.until + bellyTiming.recover)
+    : h.task && !h.task.waiting ? h.task.time / h.task.duration : 0;
+  $("progress").style.transform = "scaleX(" + progress + ")";
+  set(qsel("#sit span"), ready ? "Hop down" : "Sit");
+  const sit = qsel("#sit i"), kind = ready ? "down" : "innocent";
+  if (sit.dataset.i !== kind) {
+    sit.innerHTML = icon(kind);
+    sit.dataset.i = kind;
+  }
+  show("rollHint", !!ready);
+  if (ready) set($("rollHint"), visitor ? residentName(visitor) + " is nearby" : "No one nearby");
+  $("act").classList.toggle("rubReady", !!visitor);
   const a = h.nearby();
   set(
     qsel("#act span"),
-    h.travel
+    ready ? "Roll over" : roll ? (roll.rubbing ? "Belly rubs!" : "Belly up…") : h.travel
       ? "On the stairs"
       : h.task
         ? h.task.a.label
@@ -14952,10 +15232,10 @@ function houseHud() {
             ? a.label
             : "House wishes",
   );
-  const glyph = qsel("#act i");
-  if (glyph.dataset.i !== "paw") {
-    glyph.innerHTML = icon("paw");
-    glyph.dataset.i = "paw";
+  const glyph = qsel("#act i"), symbol = ready || roll ? "heart" : "paw";
+  if (glyph.dataset.i !== symbol) {
+    glyph.innerHTML = icon(symbol);
+    glyph.dataset.i = symbol;
   }
   $("act").classList.toggle("idle", !a && !h.task && !h.target);
   const free = !s.map && !h.travel;
@@ -14980,7 +15260,7 @@ function houseHud() {
     }
   for (const spot of h.all) {
     const el = $("house-" + spot.id);
-    const active = !s.map && (spot === a || h.target?.a === spot);
+    const active = !s.map && (spot === a || h.target?.a.p === spot.p);
     // Mark the stair flight and the washer itself. Their floor access
     // points are close together in the narrow space between them.
     let pin =
@@ -15723,7 +16003,10 @@ function hello() {
   );
 }
 function innocent() {
-  if(s.house.active)return s.house.rest(false);
+  if (s.house.active) {
+    if (s.house.canRoll()) return s.house.hopDown();
+    return s.house.rest(false);
+  }
   if (!s.map && !s.high()) {
     queued = null;
     s.actInnocent();
@@ -16423,7 +16706,7 @@ function step(dt) {
     s.tick(Math.min(rem, 1 / 30), input);
     if (dialog) break;
     const h=s.house;
-    if (h.active && !h.mouseFound && h.p.name==="Nova" && !h.travel && !h.task &&
+    if (h.active && !h.quietSofa && !h.mouseFound && h.p.name==="Nova" && !h.travel && !h.task &&
         !h.target && !x && !z && h.nearby()?.id==="sofa" && !s.ended) {
       sofaEncounter();
       break;

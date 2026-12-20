@@ -16,6 +16,14 @@ The living room’s two padded steps lead to Epsilon’s perch by the kitchen. *
 
 The water bowl sits beside the upper step. **Drink water** earns either cat 15 points and one wish on the first visit. Nova laps directly from the bowl. Epsilon dips one paw, lifts it over the rim, licks twice and goes back for a second dip. The ripples, falling drop and licking sounds follow the same timing as his paw.
 
+### Nova’s belly rubs
+
+Choose **Ask for belly rubs** and Nova waits on the plaid cushion. She can also **Roll over** during **Claim the sofa**. The heart button names the closest human in the living room within 1.65 metres of her cushion. The house clock keeps running while she waits.
+
+On the button press, Nova rolls onto her back. If someone is close, they lean in and meet her gaze. For a moment you see those big blue eyes from their point of view. Then the hand reaches her belly, she slow-blinks and the purr starts. The first rub earns 25 points and one wish. **Claim the sofa** keeps its usual reward and mouse encounter.
+
+If nobody is close, Nova rolls anyway and waits for another try. Someone who walks up afterward has to see a fresh roll. Choose **Hop down** to leave the cushion.
+
 ### Epsilon’s 3 AM Breakfast Club
 
 Epsilon curls up on the duvet and the bedroom darkens as the clock runs from 9 PM to 3 AM. The house timer pauses during the dream. The first nap earns one wish and 20 points even if Epsilon chooses **Go back to sleep**. When the dream ends, the nap resumes and Epsilon hops down. Nova sleeps normally.
