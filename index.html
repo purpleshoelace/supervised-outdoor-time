@@ -1379,24 +1379,210 @@ kbd {
     line-height: 1.23;
   }
 }
+#startPlaces {
+  display: flex;
+  gap: 0.67em;
+  align-items: stretch;
+}
+#startPlaces .main {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.12em;
+}
+#goInside {
+  background: var(--ink);
+  color: var(--cream);
+  border-radius: 4em;
+  padding: 0 1.12em;
+  font-size: 1em;
+  box-shadow:
+    0 5px #0d2b26,
+    0 9px 17px #244d3624;
+}
+#roomPins {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#roomPins button {
+  pointer-events: auto;
+}
+.mark.door i {
+  color: #fffadf;
+  background: #25645b;
+}
+/* Leave the left side free for the stairs and backyard buttons. */
+.indoors #zoom {
+  left: auto;
+  right: var(--right);
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+.indoors #watch {
+  min-height: 41px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.indoors #watch > div {
+  display: none;
+}
+#floorSwitch,
+#collect,
+#floorPick {
+  position: absolute;
+  left: var(--left);
+  bottom: calc(var(--bottom) + 112px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 26px;
+  padding: 6px 15px;
+  color: var(--ink);
+  background: var(--cream);
+  font-size: 14px;
+  box-shadow: var(--shadow);
+}
+#collect {
+  bottom: calc(var(--bottom) + 164px);
+  background: #bc4926;
+  color: white;
+}
+#floorPick {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  bottom: var(--bottom);
+  min-height: 38px;
+  gap: 2px;
+}
+#floorPick button {
+  background: transparent;
+  padding: 9px 14px;
+  color: var(--ink);
+  font-size: 14px;
+  border-radius: 24px;
+}
+#floorPick button[aria-pressed="true"] {
+  color: var(--cream);
+  background: var(--ink);
+}
+.indoorList button {
+  min-height: 52px;
+  text-align: left;
+  line-height: 1.16;
+  gap: 4px;
+}
+.indoorList small {
+  display: block;
+  font-size: 0.79em;
+  font-weight: 600;
+  margin-bottom: 2px;
+  opacity: 0.78;
+}
+.roomLegend {
+  text-align: left;
+  text-transform: uppercase;
+  font-size: 0.72em;
+  letter-spacing: 0.12em;
+  color: #57755a;
+  margin: 1em 0 0.38em;
+}
+.touch #floorSwitch {
+  bottom: calc(var(--bottom) + 52px);
+}
+.touch #collect {
+  bottom: calc(var(--bottom) + 103px);
+}
+@media (max-width: 720px), (max-height: 500px) {
+  #floorSwitch,
+  #collect {
+    font-size: 12px;
+    min-height: 38px;
+    padding: 5px 10px;
+  }
+  .touch #floorSwitch {
+    bottom: calc(var(--bottom) + 45px);
+  }
+  .touch #collect {
+    bottom: calc(var(--bottom) + 90px);
+  }
+  .indoors #watch {
+    min-height: 32px;
+  }
+  .indoorList button {
+    min-height: 44px;
+  }
+}
+.indoors.mapping #watch,
+body:not(.mapping) .planLabel {
+  display: none;
+}
+.planLabel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #fff9e8;
+  background: #163c34e8;
+  border: 1px solid #ffffff70;
+  border-radius: 8px;
+  padding: 4px 9px;
+  white-space: nowrap;
+  font-size: clamp(10px, 1.62vh, 15px);
+  line-height: 1.15;
+  box-shadow: 0 2px 4px #25131436;
+}
+@media (max-height: 570px) {
+  .planLabel {
+    padding: 2px 4px;
+    font-size: 10px;
+    border-radius: 5px;
+  }
+  .indoors.mapping .mark i {
+    width: 23px;
+    height: 23px;
+  }
+  .indoors.mapping .mark svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-height: 460px) {
+  .planLabel {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .indoors.mapping .mark {
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+  }
+}
 </style>
 </head>
 <body>
 <canvas id="yard" aria-label="A three-level backyard with a second garden beyond the low fence on the left"></canvas>
 <div id="markers" hidden></div>
+<div id="roomPins" hidden></div>
 <div id="effects"></div>
 <main id="title">
  <div id="paper"></div>
  <div id="front">
   <h1>Supervised<br><span>Outdoor Time</span><i data-i="paw"></i></h1>
-  <p class="pitch">Grant four cat wishes, dodge the supervisor<br class="wide"> and make it home for treats.</p>
+  <p class="pitch">Explore the house and yard, grant four cat<br class="wide"> wishes and collect your treats.</p>
   <div class="legend">Pick your cat</div>
   <div class="pick"><button id="Epsilon"><i></i><b>Epsilon</b><small>Panel pusher</small></button>
    <button id="Nova"><i></i><b>Nova</b><small>Quick &amp; sneaky</small></button></div>
   <div class="legend">Pick your style</div>
   <div id="skins" role="group" aria-label="Art style"></div>
   <div id="mode"><button id="timed"><i data-i="clock"></i>5 minutes</button><button id="relax"><i data-i="infinity"></i>No timer</button></div>
-  <button class="main" id="go">Play as Epsilon</button>
+  <div id="startPlaces">
+   <button class="main" id="go">Play as Epsilon</button>
+   <button id="goInside" title="Start in the house"><i data-i="home"></i>Indoors</button>
+  </div>
  </div>
 </main>
 <div id="tools">
@@ -1425,6 +1611,9 @@ kbd {
  <div id="novatag" hidden>Nova</div>
  <div id="movement"><kbd>WASD</kbd> Move or click the yard</div>
  <button id="return" hidden><i data-i="home"></i>Head home</button>
+ <button id="floorSwitch" hidden title="Take the stairs (U)"><i data-i="jump"></i><span>Upstairs</span></button>
+ <button id="collect" hidden><i data-i="star"></i>Collect treats</button>
+ <div id="floorPick" hidden><button id="loPlan">Downstairs</button><button id="hiPlan">Upstairs</button></div>
  <div id="yards" hidden><span>Next door</span><span>Home turf</span></div>
  <div id="maplabel" hidden>Select a paw to walk there</div>
 </section>
@@ -2550,6 +2739,7 @@ function makeAudio() {
     master,
     air,
     birds,
+    indoors = false,
     muted = false,
     paused = true;
   const bank = new Map(),
@@ -3173,6 +3363,10 @@ function makeAudio() {
       clearTimeout(birds);
       for (const event of live) if (muted || !ui.has(event.id)) fade(event);
       air = null;
+    } else if (indoors) {
+      clearTimeout(birds);
+      for (const event of live) if (event === air || event.id === "birds") fade(event);
+      air = null;
     } else if (!air) {
       air = emit("air", 1, true);
       const sing = () => {
@@ -3256,7 +3450,11 @@ function makeAudio() {
     air.nextWind = ctx.currentTime + 0.09;
     air.gain.gain.setTargetAtTime(levels.air * (0.72 + strength), ctx.currentTime, 0.14);
   }
-  return { start, mute, pause, play, step, wind };
+  function setIndoors(on) {
+    indoors = on;
+    backyard();
+  }
+  return { start, mute, pause, play, step, wind, setIndoors };
 }
 
 
@@ -3303,6 +3501,12 @@ function drawHuman(g, h) {
     lean = sat(h.lean || 0),
     turn = h.turn || 0,
     phase = h.stride || 0;
+  // Indoor gestures share the outdoor arm solver. The patio has its own book.
+  const cooking = act === "cook", brewing = act === "brew",
+    folding = act === "fold", typing = act === "type", tv = act === "watchTV",
+    book = h.indoor && act === "read",
+    domestic = cooking || brewing || folding || typing || tv || book,
+    inside = h.indoor || domestic;
   const walk = sat((h.speed || 0) / 1.23) * (1 - s),
     sw = sin(phase),
     pass = cos(phase);
@@ -3316,7 +3520,7 @@ function drawHuman(g, h) {
   const pet = act === "pet" ? gesture : 0,
     call = act === "call" ? gesture : 0;
   const brian = h.name === "Brian";
-  const drink = brian ? ease(h.sip || 0) : act === "drink" ? ease(sat(age * 1.65)) : 0;
+  const drink = domestic ? 0 : brian ? ease(h.sip || 0) : act === "drink" ? ease(sat(age * 1.65)) : 0;
   // Return to rest before the next step between piles.
   const feed =
     act === "feed" ? ease(sat(age / 0.48)) * ease(sat((1.86 - age) / 0.45)) : 0;
@@ -3342,7 +3546,7 @@ function drawHuman(g, h) {
     lift = sin(PI * s);
   const ox = 0.022 * walk * pass,
     oy =
-      mix(0.94, 0.536, s) +
+      mix(0.94, inside ? 0.55 : 0.536, s) +
       walk * (0.019 * pass * pass - 0.014) -
       reach * 0.184,
     oz = -0.12 * s;
@@ -3354,8 +3558,8 @@ function drawHuman(g, h) {
     const hip = [ox + sign * 0.092, oy, oz + 0.016 * swing];
     const ankle = [
       sign * (0.096 + 0.021 * s),
-      0.094 + step * 0.086 + s * s * 0.126,
-      0.235 * swing + 0.61 * s * s + 0.075 * lift,
+      0.094 + step * 0.086 + s * s * (inside ? 0 : 0.126),
+      0.235 * swing + (inside ? 0.365 + 0.023 * sign : 0.61) * s * s + 0.075 * lift,
     ];
     const knee = bend(hip, ankle, 0.44, 0.444, sign * 0.032, 0, 1);
     line(hip, knee, 0.108, pants, 0.08);
@@ -3365,7 +3569,7 @@ function drawHuman(g, h) {
     line(knee, calf, 0.079, pants, 0.081);
     line(calf, hem, 0.081, pants, 0.063);
     line(hem, ankle, 0.066, cuff, 0.054);
-    const pitch = -0.79 * s + 0.3 * step - 0.11 * swing;
+    const pitch = (inside ? 0 : -0.79) * s + 0.3 * step - 0.11 * swing;
     const foot = (y, z) => [
       ankle[0],
       ankle[1] + y * cos(pitch) - z * sin(pitch),
@@ -3380,8 +3584,10 @@ function drawHuman(g, h) {
   }
   // Torso pivots at the hips. The chair reclines, then the torso moves forward
   // before standing, so the moment of standing reads from across the yard.
-  const pitch =
-    -0.316 * s +
+  const pitch = domestic
+    ? (typing ? 0.19 : tv ? -0.105 : book ? 0.022 : folding ? 0.055 : 0.115)
+      + 0.014 * sin(2.26 * t)
+    : -0.316 * s +
     0.45 * lift +
     lean * (0.32 * s + 0.1) * (1 - feed) +
     0.34 * doubtful +
@@ -3433,7 +3639,8 @@ function drawHuman(g, h) {
     );
   }
   const headPitch =
-    0.128 + 0.14 * doubtful +
+    (typing ? 0.27 + 0.09 * cos(t * 2.4) : tv ? 0.052 :
+      cooking || brewing ? 0.62 : folding ? 0.5 : 0.128) + 0.14 * doubtful +
     0.36 * reading + 0.27 * looking +
     (brian ? 0.17 : 0.29) * pet +
     0.23 * reach +
@@ -3443,6 +3650,8 @@ function drawHuman(g, h) {
     0.27 * place +
     0.025 * sin(2.8 * t);
   const headYaw =
+    (book ? 0.085 * sin(3.3 * t) : cooking ? 0.09 * sin(3.9 * t) :
+      brewing ? -0.085 : tv ? 0.072 * sin(t * 1.82) : 0) +
     0.16 * doubtful * sin(age * 8) +
     turn * (1 - 0.58 * drink - feed - reading) +
     0.16 * looking * sin(5 * age) +
@@ -3458,13 +3667,132 @@ function drawHuman(g, h) {
     headYaw,
   );
   line(body(0, 0.418, 0), head(0, -0.06, 0), 0.071, skin, 0.062);
-  if (reading) {
+  if (reading && !book) {
     for (const side of [-1, 1]) {
       g.box(side * 0.086, 0.877, 0.34, 0.172, 0.217, 0.027, 0x157e84, -0.38, side * 0.28);
       g.box(side * 0.082, 0.884, 0.324, 0.157, 0.20, 0.015, 0xffedbe, -0.38, side * 0.28);
     }
     g.box(0, 0.88, 0.35, 0.024, 0.224, 0.026, 0x164856, -0.38);
   }
+  function houseHands() {
+    const porcelain = 0xfff4df, teal = 0x207679, steel = 0xb9c7cd;
+    if (cooking) {
+      // The left hand steadies the handle. Stir in a circle below the rim.
+      const a = 3.9 * t + 0.18 * sin(1.7 * t), x = 0.061 * sin(a), z = 0.058 * cos(a);
+      line([0, 0.9, 0.51], [0, 1.029, 0.51], 0.125, 0xcb5133, 0.148);
+      line([0, 1.029, 0.51], [0, 1.042, 0.51], 0.152, steel);
+      line([0, 1.042, 0.51], [0, 1.044, 0.51], 0.138, 0xffb139);
+      line([-0.12, 1.01, 0.47], [-0.31, 1.038, 0.39], 0.022, ink, 0.028);
+      for (let i = 0; i < 7; i++) {
+        const u = 6.28 * i / 7 - 0.68 * a;
+        g.ell(0.099 * sin(u), 1.044, 0.51 + 0.099 * cos(u), 0.015, 0.007, 0.009,
+          i % 2 ? 0x639646 : 0xffedd0, 0, u);
+      }
+      const spoon = [0.123 + x, 1.286 + 0.013 * cos(a), 0.397 + z];
+      const bowl = [x, 1.042, 0.51 + z];
+      line(bowl, spoon, 0.012, 0x9c522c, 0.017);
+      g.ell(...bowl, 0.027, 0.026, 0.019, 0x9c522c);
+      return [[-0.228, 1.026, 0.424], blend(bowl, spoon, 0.76)];
+    }
+    if (brewing) {
+      // The carafe pivots at the wrist and the stream starts at its spout.
+      const pour = ease(sat(0.68 - 0.83 * cos(1.72 * t))), angle = 0.87 * pour;
+      const pot = (x, y) => [
+        0.155 - 0.066 * pour + x * cos(angle) - y * sin(angle),
+        1.095 + 0.122 * pour + x * sin(angle) + y * cos(angle),
+        0.475,
+      ];
+      const lip = pot(-0.123, 0.085);
+      line(pot(0,-0.088), pot(0,0.065), 0.087, 0x2b6c78, 0.067);
+      line(pot(0,0.065), pot(0,0.078), 0.076, ink);
+      bead(pot(0,0.087), 0.018, ink);
+      line(pot(-0.052,0.029), lip, 0.034, teal, 0.016);
+      const handle = pot(0.124, -0.003);
+      for (const i of [-1, 1])
+        line(pot(0.06, i * 0.045), pot(0.124, i * 0.045), 0.014, ink);
+      line(pot(0.124,-0.045), pot(0.124,0.045), 0.017, ink);
+      const mugX = -0.055;
+      line([mugX,0.9,0.475], [mugX,1.025,0.475], 0.05, porcelain, 0.063);
+      line([mugX,1.024,0.475], [mugX,1.027,0.475], 0.054, 0x623622);
+      line([mugX,0.941,0.475], [mugX,0.952,0.475], 0.056, 0xed7950);
+      line([-0.103,0.986,0.475], [-0.15,0.965,0.475], 0.014, porcelain);
+      line([-0.15,0.965,0.475], [-0.104,0.93,0.475], 0.014, porcelain);
+      if (pour > 0.55)
+        line(lip, [mugX,1.027,0.475], 0.009 * sat((pour - 0.55) * 3), 0x69321a);
+      return [[-0.15,0.965,0.475], handle];
+    }
+    if (folding) {
+      // Two halves swing about the same crease as the corners come together.
+      const f = ease(sat(0.51 - 0.62 * cos(1.72 * t))), a = 1.334 * f;
+      const y = 1.246 + 0.054 * sin(1.72 * t);
+      const crease = 0.324 + 0.308 * sin(a);
+      return [-1, 1].map((side) => {
+        const cloth = (d, dy) => [side * d * cos(a), y + dy, crease - d * sin(a)];
+        g.box(...cloth(0.137,-0.114), 0.278,0.334,0.023,0x55afb0,0,side*a);
+        for (const dy of [-0.219,-0.25,0.038])
+          g.box(...cloth(0.137,dy), 0.276,0.014,0.025,porcelain,0,side*a);
+        line(cloth(0,-0.278), cloth(0.273,-0.278), 0.009, teal);
+        return cloth(0.26,0);
+      });
+    }
+    if (typing) {
+      const lid = basis(0,0.766,0.58,0.215,0);
+      g.box(0,0.759,0.46,0.39,0.018,0.254,steel);
+      g.box(0,0.769,0.475,0.344,0.005,0.117,glass);
+      for (let j = 0; j < 4; j++)
+        g.box(0,0.772,0.436 + j * 0.027,0.335,0.003,0.004,steel);
+      g.box(0,0.769,0.378,0.112,0.003,0.055,0x849499);
+      g.box(...lid(0,0.121,0),0.39,0.25,0.017,glass,0.215);
+      g.box(...lid(0,0.121,-0.01),0.364,0.223,0.006,0x77bdcb,0.215);
+      g.box(...lid(-0.018,0.118,-0.015),0.235,0.178,0.005,porcelain,0.215);
+      for (let j = 0; j < 5; j++)
+        g.box(...lid(-0.043,0.176 - j * 0.023,-0.019),0.14 + 0.018 * (j % 2),
+          0.007,0.002,j ? 0x89acb8 : teal,0.215);
+      g.box(...lid(-0.114 + 0.13 * ((t * 0.45) % 1),0.059,-0.019),
+        0.005,0.017,0.002,ink,0.215);
+      // A paw sticker on the back of the screen.
+      g.ell(...lid(0,0.113,0.01),0.031,0.023,0.004,porcelain,0.215);
+      for (let j = -1; j <= 1; j++)
+        bead(lid(j * 0.028,0.152 - 0.012 * j * j,0.01),0.012,porcelain);
+      return [-1, 1].map((side) => [
+        side * (0.079 + 0.02 * sin(4 * t + side)),
+        0.81 + 0.012 * sin(18 * t + 1.45 * side),
+        0.417 + 0.019 * sin(6 * t + side),
+      ]);
+    }
+    if (book) {
+      const y = 0.896 + 0.009 * sin(t * 1.9);
+      g.box(0,y,0.35,0.024,0.234,0.036,0x17505d);
+      for (const side of [-1, 1]) {
+        const cover = basis(0,y,0.35,0,side * 0.34);
+        g.box(...cover(side*0.088,0,0),0.176,0.234,0.014,teal,0,side*0.34);
+        g.box(...cover(side*0.087,0,-0.02),0.16,0.219,0.026,porcelain,0,side*0.34);
+        for (const dy of [-0.088,0.088])
+          g.box(...cover(side*0.09,dy,0.008),0.136,0.007,0.004,gold,0,side*0.34);
+        for (let j = 0; j < 5; j++)
+          g.box(...cover(side*0.09,0.075-j*0.028,-0.034),0.116,0.005,0.002,
+            0xa78869,0,side*0.34);
+      }
+      // A ribbon bookmark and a single page turning over the spine.
+      g.box(0.027,y-0.135,0.337,0.019,0.053,0.004,0xe3643d);
+      const u = (t % 5.8) - 4.8;
+      if (u > 0) {
+        const a = mix(0.34, PI - 0.34, ease(u));
+        g.box(0.078*cos(a),y,0.313-0.078*sin(a),0.156,0.217,0.003,0xffedba,0,a);
+      }
+      return [[-0.16,y-0.058,0.298],[0.16,y-0.058,0.298]];
+    }
+    const click = ease(sat(1.8 * sin(1.62 * t) - 0.82));
+    const grip = [0.146,0.732+0.082*click,0.219+0.066*click];
+    const a = -0.07 - 0.22 * click, remote = basis(...grip,a,0);
+    g.box(...remote(0,0.018,0.042),0.064,0.032,0.18,ink,a);
+    g.ell(...remote(0,0.035,0.07),0.021,0.005,0.021,steel,a);
+    bead(remote(-0.016,0.035,0.111),0.008,0xec5438);
+    bead(remote(0.016,0.035,0.111),0.008,0x7bc895);
+    line(remote(-0.032,0.014,-0.008),remote(-0.008,0.048-0.01*click,0.027),0.014,skin);
+    return [[-0.156,0.683,0.165],grip];
+  }
+  const palms = domestic ? houseHands() : null;
   // Keep hands anchored to the face for coffee and to the lap for pets.
   for (let sign = -1; sign <= 1; sign += 2) {
     const shoulder = body(0.183 * sign, 0.402, 0.01);
@@ -3531,7 +3859,7 @@ function drawHuman(g, h) {
           : body(-0.164, 0.205 + 0.035 * sin(age * 8), 0.335),
         call,
       );
-    const mug = (brian || act === "drink") && sign === 1;
+    const mug = ((brian && !inside) || act === "drink") && sign === 1;
     if (h.point && sign < 0)
       wrist = blend(wrist, [-0.68, 0.93, 0.077], ease(h.point));
     if (mug)
@@ -3551,13 +3879,16 @@ function drawHuman(g, h) {
       wrist = [sign * 0.095, 1.04 - 0.73 * looking, 0.28 + 0.27 * looking];
       if (sign > 0) drawLoot(g, h.found, [0, wrist[1] - 0.04, wrist[2] + 0.03]);
     }
+    // Targets are palm centers, so the utensil and the fingers move together.
+    const palm = palms && palms[sign > 0 ? 1 : 0];
+    if (palm) wrist = [palm[0] + sign * 0.023, palm[1] - 0.001, palm[2] - 0.042];
     const elbow = bend(
       shoulder,
       wrist,
       0.304,
       0.268,
-      sign * 0.325,
-      -0.86,
+      sign * (typing ? 1.38 : 0.325),
+      typing ? -0.05 : -0.86,
       -0.495,
     );
     const sleeve = brian ? cotton : skin;
@@ -3566,7 +3897,7 @@ function drawHuman(g, h) {
     bead(elbow, brian ? 0.062 : 0.047, sleeve);
     line(elbow, wrist, brian ? 0.063 : 0.051, sleeve, brian ? 0.043 : 0.032);
     if (brian) line(blend(elbow, wrist, 0.88), wrist, 0.047, seam);
-    const folded = max(s, sign > 0 ? feed : 0, call, pet, h.pickup?.grip || 0);
+    const folded = palm ? 1 : max(s, sign > 0 ? feed : 0, call, pet, h.pickup?.grip || 0);
     const hand = blend(
       [wrist[0] - sign * 0.014, wrist[1] - 0.039, wrist[2] + 0.013],
       [wrist[0] - sign * 0.023, wrist[1] + 0.001, wrist[2] + 0.042],
@@ -5157,12 +5488,12 @@ layout(location=0) in vec3 pt;
 layout(location=1) in vec3 norm;
 layout(location=2) in vec3 color;
 uniform vec3 center,view,right,up,span,offset;
-uniform float time,wireDip,wireX;
+uniform float time,wireDip,wireX,inside;
 uniform vec3 breeze,wind;
 uniform vec3 wireStart,wireEnd;
 out vec3 pos,n,c,light,localPoint;
 vec3 ls(vec3 b){
- vec3 z=normalize(vec3(-.49,1.,.31)),x=normalize(cross(vec3(0,1,0),z));vec3 a=b-vec3(-3.6,1.6,0.);
+ vec3 z=normalize(vec3(-.49,1.,.31)),x=normalize(cross(vec3(0,1,0),z));vec3 a=b-mix(vec3(-3.6,1.6,0.),vec3(4.9,.3,7.),inside);
  return vec3(dot(a,x)/11.6,dot(a,cross(z,x))/11.6,-dot(a,z)/16.);
 }
 void project(){
@@ -5218,7 +5549,7 @@ void main(){mat3 m=mat3(axisX,axisY,axisZ);vec3 q=pt;
   const fragment = (skin) => `
 in vec3 pos,n,c,light,localPoint;
 out vec4 pixel;
-uniform float time,portrait,ambient;
+uniform float time,portrait,ambient,inside;
 uniform vec3 cat,other,person,sunspot,center,view,breeze;
 uniform sampler2D sm;
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -5290,6 +5621,17 @@ void main(){
  late+=tone*vec3(.10,.078,.036)*max(0.,-normal.y);
  col=mix(col,late,afternoon);
  #endif
+ if(inside>.5){
+   float contact=max(shadePatch(pos,cat,vec2(.37,.37)),shadePatch(pos,other,vec2(.34,.35)));
+   float grain=noise(vec2(pos.x*120.,pos.z*4.+pos.x*9.))-.5;
+   vec3 sun=vec3(.39,.36,.29)*vis*d;
+   col=tone*(vec3(.711,.69,.705)+.105*normal.y+sun);
+   if(pos.y<.04 && normal.y>.45) {
+     col*=1.+.072*grain-.28*contact;
+     float beam=1.-smoothstep(.14,.53,abs(fract((pos.x-.34*pos.z)*.69)-.5));
+     col+=vec3(.14,.105,.045)*beam*(1.-smoothstep(.3,4.,pos.z));
+   }
+ }
  float fog=smoothstep(.95,5.6,dot(center-pos,view))*portrait;
  col=mix(col,vec3(.997,.884,.632),fog*.315);
  col=mix(col,col*vec3(.95,.88,.88)+vec3(.085,.035,.033),ambient);
@@ -5405,7 +5747,7 @@ void main(){
   function shape(kind, detail) {
     const data = [],
       vao = gl.createVertexArray(),
-      instances = new Float32Array(800 * 16);
+      instances = new Float32Array(4096 * 16);
     function tri(a, b, c, s = 0) {
       let v = cross(sub(b, a), sub(c, a));
       if (hypot(...v) < 1e-8) return;
@@ -5461,7 +5803,7 @@ void main(){
     let count = 0;
     return {
       add(x, y, z, a, m, f, c, k = -1) {
-        if (count >= 800) return;
+        if (count >= instances.length / 16) return;
         let t = count++ * 16;
         for (let j = 0; j < 3; j++) {
           instances[t + j] = a[j];
@@ -5566,9 +5908,32 @@ void main(){
       },
     };
   }
+  const houseShade=program(
+    instanced.replace("project();}", "gl_Position=vec4(ls(pos),1.);}"),
+    "void main(){}"
+  );
+  const floorShadows = [];
+  function floorTexture(f){
+    if(floorShadows[f])return floorShadows[f];
+    const tex=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,shadowSize,shadowSize);
+    for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])
+      gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0);
+    gl.viewport(0,0,shadowSize,shadowSize);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    houseShade.go();houseShade.f("inside",1);
+    homeShell(brush, f, true);
+    homeFurnishings(f, brush, null, null, 0, true);
+    for(const form of Object.values(forms))form.draw();
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    return floorShadows[f]=tex;
+  }
   const sky = program(
     `out vec2 uv;void main(){vec2 v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=v;gl_Position=vec4(v*2.-1.,.99999,1.);}`,
-    `in vec2 uv;out vec4 pixel;void main(){vec3 c=mix(vec3(.947,.889,.738),vec3(.688,.861,.816),smoothstep(.23,1.,uv.y));pixel=vec4(c,1.);}`,
+    `in vec2 uv;out vec4 pixel;uniform float inside;void main(){vec3 c=mix(vec3(.947,.889,.738),vec3(.688,.861,.816),smoothstep(.23,1.,uv.y));if(inside>.5)c=mix(vec3(.16,.29,.28),vec3(.34,.50,.44),uv.y*.72+uv.x*.18);pixel=vec4(c,1.);}`,
   );
   let scale = 0,
     sy = 0,
@@ -5583,9 +5948,13 @@ void main(){
       H / 2 - ((p[1] + h - cam.y) * cy - (dx * sa + dz * ca) * sy) * scale,
     ];
   }
-  function unproject(x, y) {
+  function unproject(x, y, room = false) {
     const du = (x - W / 2) / scale,
       dy = (H / 2 - y) / scale;
+    if(room){
+      const dv = (-cam.y * cy - dy) / sy;
+      return [cam.x + du * ca + dv * sa,0,cam.z - du * sa + dv * ca];
+    }
     for (let h = 1.63; h > -0.1; h -= 0.025) {
       let dv = ((h - cam.y) * cy - dy) / sy,
         wx = cam.x + du * ca + dv * sa,
@@ -5610,9 +5979,13 @@ void main(){
     cy = cos(cam.pitch);
     ca = cos(cam.angle || 0);
     sa = sin(cam.angle || 0);
+    const indoor=state.house?.active;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,indoor?floorTexture(state.map?state.house.view:state.house.floor):shadow);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     sky.go();
+    sky.f("inside",indoor?1:0);
     gl.bindVertexArray(null);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const common = (p) => {
@@ -5623,6 +5996,7 @@ void main(){
       p.v("up", [-sa * sy, cy, -ca * sy]);
       p.v("span", [(2 * scale) / W, (2 * scale) / H, 0]);
       p.f("time", state.t);
+      p.f("inside", indoor ? 1 : 0);
       const air = state.breeze;
       p.v("breeze", air ? [air.strength, air.bend, air.drift] : [0.38, 0, state.t * 0.1]);
       p.f("portrait", state.title ? 1 : 0);
@@ -5630,6 +6004,14 @@ void main(){
       p.k("sm", 0);
     };
     const { scene, actor } = active;
+    if (indoor) {
+      common(actor);
+      actor.v("cat",state.house.p.spot||state.house.p.p);
+      actor.v("other",state.house.q.spot||state.house.q.p);
+      paint(brush);
+      for(const form of Object.values(forms))form.draw();
+      return;
+    }
     common(scene);
     gl.bindVertexArray(field);
     // Ease out the contact shadow and let the stems close as the cat settles.
@@ -6816,6 +7198,8 @@ function createBreeze(s, dropFig) {
     strength: 0, bend: 0, drift: 0, leaves: [],
     hanging: figTips.map(tip => tip.slice()),
   };
+  // Yard ticks pause indoors, so returning never releases a backlog of leaves.
+  let elapsed = 0;
   let nextGust = 0.5, nextLeaf = 0.7, nextFruit = 9, gustStart = -10;
 
   const bentX = tip => tip[0] + air.bend * (tip[1] - fig[1]);
@@ -6852,21 +7236,22 @@ function createBreeze(s, dropFig) {
   }
 
   return function tick(dt) {
-    if (s.t >= nextGust) {
-      gustStart = s.t;
+    elapsed += dt;
+    if (elapsed >= nextGust) {
+      gustStart = elapsed;
       nextGust += 8.5 + random() * 3;
     }
-    const wave = sin(Math.PI * clamp((s.t - gustStart) / 4.8));
-    air.strength = 0.14 + 0.07 * sin(s.t * 1.6) + 0.78 * wave * wave;
-    air.bend = air.strength * (0.033 + 0.009 * sin(s.t * 4));
+    const wave = sin(Math.PI * clamp((elapsed - gustStart) / 4.8));
+    air.strength = 0.14 + 0.07 * sin(elapsed * 1.6) + 0.78 * wave * wave;
+    air.bend = air.strength * (0.033 + 0.009 * sin(elapsed * 4));
     air.drift += (0.025 + 0.2 * air.strength) * dt;
     for (let i = 0; i < air.hanging.length; i++)
       air.hanging[i][0] = bentX(figTips[i]);
-    if (s.t >= nextFruit && air.hanging.length && air.strength > 0.7) {
+    if (elapsed >= nextFruit && air.hanging.length && air.strength > 0.7) {
       dropFig(air.hanging.pop(), air.strength);
-      nextFruit = s.t + 18;
+      nextFruit = elapsed + 18;
     }
-    if (s.t >= nextLeaf) {
+    if (elapsed >= nextLeaf) {
       releaseLeaf();
       nextLeaf += 2.45 - 1.83 * air.strength + random() * 0.45;
     }
@@ -7470,6 +7855,3290 @@ const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n)),
 const daisies = [2.96, 1.62, -2.29];
 // The simulation, soundtrack and character poses share one clock.
 const bluffTiming = { duration: 2.3, stare: 1, licks: [0.48, 0.81, 1.14] };
+// The house uses metres, with the garden at z=0 and the street at positive z.
+// Each room stores its floor, left and back edges, width, depth, and display name.
+const homeRooms = {
+  galley: [0, 0, 0, 4.5, 6.54, "Kitchenette"],
+  study: [0, 4.5, 0, 5.3, 4.5, "Office"],
+  shower: [0, 6.96, 10.3, 2.84, 3.48, "Bathroom"],
+  guest: [0, 4.5, 4.5, 5.3, 4, "Bedroom"],
+  closet: [0, 0, 6.54, 4.5, 1.96, "Closet"],
+  garage: [0, 0, 8.5, 4.65, 6.82, "Garage"],
+  bedroom: [1, 5.4, 0, 4.4, 6.56, "Main bedroom"],
+  office: [1, 0, 0, 5.4, 4, "Office"],
+  bath: [1, 0, 4, 4, 3.3, "Bathroom"],
+  dining: [1, 5.48, 6.56, 4.32, 3.3, "Dining room"],
+  kitchen: [1, 1.84, 8.7, 3.64, 4.05, "Kitchen"],
+  living: [1, 0, 12.9, 9.8, 3.8, "Living room"],
+};
+const homePoint = (id, x, z, y = 0) => [homeRooms[id][1] + x, y, homeRooms[id][2] + z];
+// The closet has a second leg under the landing. The same X/Z above
+// floor level belongs to the stair flight, accessible from the garage.
+const underStairs = { side: 1.66, start: 8.5, end: 10.25 };
+// Looking from the sofa, the kitchen and the hall open along one wall.
+// Use the same jambs for the visible trim and for both cats' routes.
+const livingWall = { z: 12.75, kitchen: [1.34, 4.18], hall: [5.96, 8.78] };
+function onClosetFloor([x, y, z]) {
+  return (
+    y < 0.15 &&
+    z >= 6.54 &&
+    (z < underStairs.start ? x < 4.5 : x < underStairs.side && z <= underStairs.end)
+  );
+}
+function roomAt(f, p) {
+  if (!f && onClosetFloor(p)) return "closet";
+  // The kitchen counter turns around the end of the stairwell.
+  if (f && p[0] < 1.84 && p[2] >= 11.62 && p[2] <= livingWall.z) return "kitchen";
+  return Object.keys(homeRooms).find((id) => {
+    const [level, x, z, w, d] = homeRooms[id];
+    return f === level && p[0] >= x && p[0] <= x + w && p[2] >= z && p[2] <= z + d;
+  });
+}
+// Share the walls between the renderer and navigation.
+function partitions(f, line) {
+  const side = (x, z, end, door) => {
+    line(x, z, 0, door - z - 0.67);
+    line(x, door + 0.67, 0, end - door - 0.67);
+  };
+  if (!f) {
+    // Enter the office at the slider. Both side openings lead out of the
+    // bedroom. The closet turns back under the end of the kitchenette.
+    line(4.5, 0, 0, 4.72);
+    line(4.5, 6, 0, 1.38);
+    line(4.5, 8.36, 0, 0.14);
+    line(0, 6.54, 4.5, 0);
+    line(4.5, 4.5, 1.11, 0);
+    line(6.85, 4.5, 2.95, 0);
+    line(underStairs.side, 8.5, 4.65 - underStairs.side, 0);
+    line(6.96, 8.5, 2.84, 0);
+    side(6.96, 8.5, 16.7, 12.04);
+    line(6.96, 10.3, 2.84, 0);
+    line(6.96, 13.78, 2.84, 0);
+    side(4.65, 8.5, 16.7, 13.39);
+    line(0, 15.32, 4.65, 0);
+    // The only way through from the garage is the side door.
+    line(0, 14.53, 4.65, 0);
+  } else {
+    // At the top of the stairs turn right through the landing door.
+    // Dining is ahead. Turning left puts the office at the end of the hall.
+    line(0, 4, 4, 0);
+    line(0, 7.3, 4, 0);
+    side(4, 4, 7.3, 5.68);
+    side(5.4, 0, 6.56, 5.68);
+    line(5.4, 6.56, 4.4, 0);
+    side(1.84, 7.3, 11.62, 8.1);
+    line(0, 11.62, 1.84, 0);
+    // Turn into the kitchen from dining, or enter from the living room.
+    line(1.84, 8.7, 3.64, 0);
+    line(5.48, 8.7, 0, 0.25);
+    const { z, kitchen, hall } = livingWall;
+    line(5.48, 10.55, 0, z - 10.55);
+    line(0, z, kitchen[0], 0);
+    line(kitchen[1], z, hall[0] - kitchen[1], 0);
+    line(hall[1], z, 9.8 - hall[1], 0);
+  }
+}
+// Show the same horizontal slice throughout a walk, including built-in storage.
+const interiorWallHeight = 0.42;
+function homeFurnishings(f, brush, add, visible, time, cutaway = false, closetFront = false) {
+  let g, ox, oz, quarter;
+  const empty = () => {};
+  const dummy = { box: empty, rod: empty, ell: empty, tri: empty };
+  const r = {
+    cutaway,
+    closetFront,
+    time,
+    t: time,
+    // Furniture groups can turn a quarter turn in either direction.
+    // Apply the same rigid transform to the brush and solid footprints.
+    room(id, fn, [dx, dz, turn] = [0, 0, 0]) {
+      const [level, x, z, w, d] = homeRooms[id];
+      if (f !== level || (visible && !visible(x, z, w, d, id))) return;
+      quarter = turn;
+      ox = x + dx;
+      oz = z + dz;
+      g = brush ? brush([ox, 0, oz], (quarter * Math.PI) / 2) : dummy;
+      fn(g);
+    },
+    solid(x, z, w, d) {
+      if (!add) return;
+      if (quarter) add(ox + quarter * z - d / 2, oz - quarter * x - w / 2, d, w);
+      else add(ox + x - w / 2, oz + z - d / 2, w, d);
+    },
+    rug(x, z, w, d, c, a = 0xe9c793) {
+      if (!brush) return;
+      g.box(x, 0.009, z, w, 0.014, d, c);
+      g.box(x, 0.017, z, w - 0.105, 0.005, d - 0.105, a);
+      g.box(x, 0.021, z, w - 0.144, 0.005, d - 0.144, c);
+      for (let side of [-1, 1]) {
+        for (let j = -3; j <= 3; j++) {
+          g.box(
+            x + j * w * 0.105,
+            0.025,
+            z + side * (d / 2 - 0.154),
+            0.067,
+            0.006,
+            0.067,
+            a,
+            0,
+            Math.PI / 4,
+          );
+        }
+        for (let j = 0; j < 12; j++)
+          g.box(x + (w * (j - 5.5)) / 12, 0.009, z + side * (d / 2 + 0.021), 0.037, 0.008, 0.056, a);
+      }
+    },
+    bookcase(x, z, w, h) {
+      if (!brush) return;
+      const n = Math.max(2, Math.floor(h / 0.32));
+      g.box(x, h * 0.5, z - 0.147, w, h, 0.05, 0x614332);
+      for (let side of [-1, 1]) g.box(x + side * (w / 2 - 0.018), h * 0.5, z, 0.036, h, 0.316, 0x8f5f3d);
+      for (let k = 0; k <= n; k++) {
+        g.box(x, 0.028 + ((h - 0.04) * k) / n, z, w + 0.02, 0.042, 0.33, 0xab7749);
+        if (k === n) break;
+        let u = x - w / 2 + 0.048;
+        for (let i = 0; u < x + w / 2 - 0.099; i++) {
+          const v = (23 * i + 37 * k) % 11,
+            bw = 0.052 + 0.005 * v,
+            bh = (h / n - 0.062) * (0.66 + 0.031 * v);
+          g.box(
+            u + bw * 0.5,
+            0.046 + ((h - 0.04) * k) / n + bh / 2,
+            z + 0.022,
+            bw - 0.005,
+            bh,
+            0.214,
+            [0x275e5a, 0xc66b43, 0xecc776, 0x5b7482, 0xefe9d4, 0x8b4854, 0x9aa976][(i + v + k) % 7],
+          );
+          u += bw;
+        }
+      }
+    },
+    plant(x, y, z, h) {
+      if (!brush) return;
+      g.rod(x, y, z, x, y + 0.28 * h, z, 0.138 * h, 0xad5737, 0.176 * h);
+      g.rod(x, y + 0.255 * h, z, x, y + 0.3 * h, z, 0.19 * h, 0xda835c);
+      g.ell(x, y + 0.304 * h, z, 0.158 * h, 0.018 * h, 0.158 * h, 0x51352b);
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.4,
+          b = (0.155 - 0.01 * i) * h;
+        const dx = b * Math.sin(a),
+          dz = b * Math.cos(a),
+          ht = h * (0.42 + i * 0.035);
+        g.rod(x, y + h * 0.29, z, x + dx, y + ht, z + dz, h * 0.009, 0x49603c);
+        g.ell(
+          x + dx,
+          y + ht,
+          z + dz,
+          h * 0.064,
+          h * 0.2,
+          h * 0.053,
+          [0x4b8251, 0x24594a, 0x77a24f, 0x82ab75][i % 4],
+          1 - i * 0.08,
+          a,
+        );
+      }
+    },
+    box(x, z, w, h, d) {
+      if (!brush) return;
+      g.box(x, h * 0.5, z, w, h, d, 0xc18b58);
+      g.box(x, h + 0.003, z, w * 0.14, 0.007, d, 0xedd1a2);
+      g.box(x, h * 0.92, z + d * 0.5, w * 0.14, h * 0.16, 0.008, 0xedd1a2);
+      g.box(x - w * 0.2, h * 0.59, z + d * 0.5, w * 0.24, h * 0.25, 0.011, 0xfaf1d4);
+      for (let i = -2; i <= 2; i++)
+        g.box(
+          x - w * 0.2 + i * w * 0.027,
+          h * 0.6,
+          z + d * 0.5 + 0.007,
+          w * 0.014,
+          h * 0.12,
+          0.003,
+          0x604435,
+        );
+    },
+    art(x, y, w, h, k = 0) {
+      if (!brush) return;
+      g.box(x, y, 0.095, w, h, 0.049, 0x815231);
+      g.box(x, y, 0.121, w - 0.039, h - 0.04, 0.01, 0xfdf0d4);
+      g.box(x, y, 0.129, w * 0.8, h * 0.8, 0.01, [0x8ebcc4, 0xe9b483, 0xa1bbb1][k % 3]);
+      g.ell(x + 0.14 * w, y + 0.16 * h, 0.138, w * 0.099, h * 0.103, 0.008, 0xffdc82);
+      for (let side of [-1, 1])
+        g.tri(
+          [x - 0.395 * w, y - 0.39 * h, 0.15 + side * 0.003],
+          [x + 0.395 * w, y - 0.39 * h, 0.15 + side * 0.003],
+          [x + w * 0.2 * side, y + 0.08 * h * side, 0.15 + side * 0.003],
+          side === 1 ? 0x45706a : 0x637c4b,
+        );
+    },
+  };
+  if (f) furnishUp(r);
+  else furnishDown(r);
+}
+// Each storey is a small walkable grid. Validate corners on diagonals so
+// even a fast double tap follows the hall instead of crossing a wall.
+function homeGrid(f) {
+  const scale = 10,
+    W = 99,
+    H = 168,
+    len = W * H,
+    blocked = new Uint8Array(len);
+  const rects = [];
+  const add = (x, z, w, d) => rects.push([x - 0.18, z - 0.18, x + w + 0.18, z + d + 0.18]);
+  partitions(f, add);
+  homeFurnishings(f, null, add, null, 0);
+  if (f) add(0, 8.54, 1.66, 2.96);
+  else {
+    const { side, start, end } = underStairs;
+    add(side, start, 0, end - start);
+    add(0, end, side, 11.5 - end);
+  }
+  if (!f) {
+    add(6.96, 8.5, 2.84, 1.8);
+    add(6.96, 13.78, 2.84, 2.92);
+    add(0, 14.53, 4.65, 2.17);
+  }
+  function free(x, z) {
+    if (x < 0.25 || x > 9.55 || z < 0.25 || z > 16.45) return false;
+    return !rects.some((r) => x > r[0] && z > r[1] && x < r[2] && z < r[3]);
+  }
+  const x = (i) => (i % W) / scale,
+    z = (i) => Math.floor(i / W) / scale;
+  for (let i = 0; i < len; i++) blocked[i] = Number(!free(x(i), z(i)));
+  function snap(p) {
+    let best = -1,
+      d = Infinity;
+    for (let i = 0; i < len; i++)
+      if (!blocked[i]) {
+        const cost = (p[0] - x(i)) ** 2 + (p[2] - z(i)) ** 2;
+        if (cost < d) {
+          best = i;
+          d = cost;
+        }
+      }
+    return best;
+  }
+  const prev = new Int32Array(len),
+    queue = new Int32Array(len);
+  function route(from, to) {
+    const a = snap(from),
+      b = snap(to);
+    prev.fill(-1);
+    prev[a] = a;
+    queue[0] = a;
+    let left = 0,
+      right = 1;
+    while (left < right && prev[b] < 0) {
+      const i = queue[left++];
+      for (const d of [1, -1, W, -W, W + 1, W - 1, -W + 1, -W - 1]) {
+        const k = i + d;
+        if (prev[k] !== -1 || blocked[k]) continue;
+        if (Math.abs(d) !== 1 && Math.abs(d) !== W) {
+          const dy = Math.sign(d) * W;
+          if (blocked[i + dy] || blocked[k - dy]) continue;
+        }
+        prev[k] = i;
+        queue[right++] = k;
+      }
+    }
+    if (prev[b] < 0) return null;
+    const path = [];
+    let last = 0;
+    for (let j = b; j !== a; j = prev[j]) {
+      const d = j - prev[j];
+      if (d !== last) path.push([x(j), 0, z(j)]);
+      last = d;
+    }
+    if (last) path.push([x(a), 0, z(a)]);
+    path.reverse();
+    if (free(to[0], to[2])) path.push(to.slice());
+    else if (!path.length) path.push([x(b), 0, z(b)]);
+    return path;
+  }
+  return { free, route };
+}
+
+
+// All furniture coordinates are local to the room. Leave the entry paths,
+// activity approach points and the stair landing open for both cats.
+function furnishDown(r) {
+  const { sin, cos, PI } = Math;
+  const ink = 0x28303a,
+    rubber = 0x1a212c,
+    steel = 0xa4afb5,
+    glint = 0xd7e1df,
+    brass = 0xd7ae69;
+  const white = 0xf7f3e7,
+    bone = 0xe4dcc7,
+    maple = 0xd2a672,
+    oak = 0xa27148,
+    walnut = 0x734833;
+  const sea = 0x527e82,
+    rose = 0xc65b56,
+    blue = 0x3767ab,
+    navy = 0x344765,
+    amber = 0xe7a14c;
+  const covers = [navy, rose, white, sea, amber, 0x8d8da2, ink, 0x96ac79];
+  const shadow = (g, x, z, w, d, c = 0x907660) => g.ell(x, 0.003, z, w * 0.57, 0.002, d * 0.58, c);
+  function floorItem(g, x, z, w, d, c) {
+    r.solid(x, z, w, d);
+    shadow(g, x, z, w, d, c);
+  }
+  function tin(g, x, y, z, w, h, c) {
+    g.rod(x, y, z, x, y + h, z, w, c);
+  }
+  function bottle(g, x, y, z, h, c, cap = ink) {
+    const rad = 0.187 * h;
+    tin(g, x, y, z, rad, h * 0.73, c);
+    g.ell(x, y + h * 0.71, z, rad, 0.113 * h, rad, c);
+    tin(g, x, y + h * 0.76, z, 0.56 * rad, h * 0.24, cap);
+    tin(g, x, y + h * 0.21, z, rad * 1.02, 0.26 * h, white);
+  }
+  function mug(g, x, y, z, c) {
+    tin(g, x, y, z, 0.056, 0.114, c);
+    tin(g, x, y + 0.114, z, 0.048, 0.002, walnut);
+    g.ell(x + 0.055, y + 0.062, z, 0.042, 0.041, 0.012, c);
+    g.ell(x + 0.065, y + 0.061, z, 0.016, 0.024, 0.013, walnut);
+  }
+  function table(g, x, z, w, d, h, top = maple, legs = walnut) {
+    floorItem(g, x, z, w, d);
+    g.box(x, h - 0.03, z, w, 0.06, d, top);
+    for (const i of [-1, 1])
+      for (const j of [-1, 1])
+        g.box(x + i * (w / 2 - 0.057), h / 2 - 0.03, z + j * (d / 2 - 0.054), 0.06, h - 0.06, 0.06, legs);
+  }
+  function papers(g, x, y, z, n) {
+    for (let j = 0; j < n; j++) {
+      const a = 0.18 * sin(19 * j + x);
+      g.box(x, y + 0.013, z, 0.33, 0.026, 0.25, white, 0, a);
+      g.box(x, y + 0.03, z, 0.347, 0.01, 0.26, covers[(j + 2 * n) % covers.length], 0, a);
+      y += 0.035;
+    }
+  }
+  function stool(g, x, z, c) {
+    floorItem(g, x, z, 0.55, 0.56);
+    for (let k = 0; k < 5; k++) {
+      let a = (k * 2 * PI) / 5,
+        u = x + 0.25 * sin(a),
+        v = z + 0.25 * cos(a);
+      g.rod(x, 0.118, z, u, 0.061, v, 0.025, ink);
+      g.ell(u, 0.043, v, 0.047, 0.042, 0.04, rubber);
+    }
+    tin(g, x, 0.09, z, 0.044, 0.32, steel);
+    g.ell(x, 0.423, z, 0.269, 0.074, 0.24, c);
+    g.rod(x, 0.393, z + 0.138, x, 0.68, z + 0.266, 0.041, ink);
+    g.ell(x, 0.749, z + 0.233, 0.248, 0.292, 0.072, c, -0.18);
+    g.ell(x, 0.571, z + 0.182, 0.236, 0.126, 0.072, c, -0.15);
+  }
+
+  r.room(
+    "study",
+    (g) => {
+      const { box, ell, rod } = g;
+      // The pale desk under the high book ledge has one open end for jumping.
+      table(g, 3.15, 0.55, 1.56, 0.86, 0.765, 0xe2be87, white);
+      box(3.15, 0.692, 0.972, 1.54, 0.056, 0.043, white);
+      box(2.61, 0.35, 0.52, 0.329, 0.698, 0.716, bone);
+      for (let i = 0; i < 3; i++) {
+        box(2.61, 0.149 + i * 0.213, 0.884, 0.309, 0.194, 0.032, white);
+        box(2.61, 0.19 + i * 0.213, 0.91, 0.129, 0.018, 0.023, brass);
+      }
+      box(3.46, 0.783, 0.404, 0.35, 0.036, 0.19, ink);
+      box(3.46, 0.94, 0.375, 0.064, 0.33, 0.068, ink);
+      box(3.46, 1.164, 0.383, 0.729, 0.425, 0.053, rubber, -0.08);
+      box(3.46, 1.17, 0.414, 0.689, 0.374, 0.01, 0x254862, -0.08);
+      box(3.46, 1.183, 0.431, 0.542, 0.232, 0.009, 0x4d899b, -0.08);
+      for (let i = 0; i < 4; i++)
+        box(3.33 + 0.016 * i, 1.25 - 0.04 * i, 0.449, 0.228 - 0.038 * i, 0.013, 0.008, glint);
+      ell(3.45, 0.976, 0.431, 0.012, 0.006, 0.006, 0x96ffca);
+      ell(3.746, 0.79, 0.71, 0.046, 0.03, 0.074, white);
+      // Notebook below the loose pen, eraser, and a pot of coloured pencils.
+      box(2.75, 0.769, 0.302, 0.403, 0.008, 0.235, sea);
+      box(2.755, 0.777, 0.302, 0.38, 0.008, 0.218, white);
+      for (let i = 0; i < 6; i++) box(2.571, 0.783, 0.216 + i * 0.035, 0.034, 0.005, 0.009, ink);
+      tin(g, 3.028, 0.765, 0.25, 0.071, 0.154, rose);
+      for (let i = 0; i < 5; i++) {
+        const dx = i * 0.033 - 0.066,
+          z = 0.263 + 0.033 * sin(i * 2);
+        rod(3.029, 0.798, z, 3.029 + dx, 1.021 + 0.034 * cos(i), z, 0.011, covers[i]);
+      }
+      box(3.16, 1.567, 0.157, 1.565, 0.045, 0.304, bone);
+      for (let i = 0; i < 20; i++) {
+        const h = 0.194 + 0.096 * (0.5 + 0.5 * sin(i * 2));
+        const x = 2.47 + 0.07 * i;
+        box(x, 1.59 + h / 2, 0.154, 0.064, h, 0.225, covers[(i * 3) % 8]);
+        box(x, 1.62, 0.269, 0.046, 0.013, 0.008, brass);
+      }
+      stool(g, 3.525, 1.435, blue);
+    },
+    [5.3, -1.45, -1],
+  );
+  r.room("study", (g) => {
+    const { box, ell } = g;
+    // The second work surface and chair with a red throw continue along
+    // the same wall as the monitor and long row of books.
+    table(g, 4.776, 3.77, 0.82, 1.09, 0.74);
+    papers(g, 4.83, 0.74, 4.075, 3);
+    box(4.69, 0.76, 3.618, 0.57, 0.04, 0.405, 0x367164);
+    box(4.69, 0.787, 3.607, 0.415, 0.014, 0.304, white, 0, 0.132);
+    mug(g, 5, 0.74, 3.46, navy);
+    floorItem(g, 4.733, 2.803, 0.763, 0.767);
+    box(4.733, 0.282, 2.803, 0.75, 0.441, 0.74, bone);
+    box(5.035, 0.57, 2.803, 0.177, 0.651, 0.74, white);
+    for (const d of [-1, 1]) box(4.733, 0.498, 2.803 + d * 0.342, 0.72, 0.325, 0.12, bone);
+    ell(4.673, 0.488, 2.803, 0.32, 0.076, 0.331, 0x973649);
+    box(4.353, 0.36, 2.799, 0.113, 0.333, 0.605, 0xa53b4d);
+    box(5.15, 1.567, 3.286, 0.295, 0.045, 1.96, bone);
+    for (let i = 0; i < 24; i++)
+      box(5.15, 1.711, 2.346 + i * 0.078, 0.218, 0.243 + 0.061 * sin(i), 0.068, covers[(i * 3) % 8]);
+    r.solid(1.11, 3.87, 0.08, 1.19);
+    r.bookcase(0.593, 3.871, 0.937, 0.93);
+    r.solid(0.593, 3.871, 0.937, 0.34);
+    papers(g, 0.58, 0.935, 3.884, 3);
+    r.bookcase(3.31, 4.122, 1.46, 0.94);
+    r.solid(3.31, 4.122, 1.46, 0.39);
+    papers(g, 2.89, 0.94, 4.102, 3);
+    r.plant(3.602, 0.94, 4.093, 0.385);
+
+    floorItem(g, 0.402, 1.046, 0.354, 0.354);
+    tin(g, 0.402, 0.009, 1.046, 0.178, 0.061, ink);
+    tin(g, 0.402, 0.062, 1.046, 0.104, 0.871, rubber);
+    for (let i = 0; i < 16; i++) box(0.402, 0.203 + 0.043 * i, 1.146, 0.119, 0.01, 0.018, 0x515766);
+    tin(g, 0.402, 0.929, 1.046, 0.112, 0.037, ink);
+    ell(0.402, 0.972, 1.102, 0.021, 0.005, 0.018, 0x6fd6ee);
+  });
+
+  // As seen from the bedroom, the fridge and range stand opposite the
+  // doorway. The counter turns the corner to the sink and dishwasher.
+  r.room(
+    "galley",
+    (g) => {
+      const { box, ell } = g;
+      const silver = 0xb6bdbe;
+      floorItem(g, 0.53, 0.474, 0.925, 0.849);
+      box(0.53, 1.014, 0.456, 0.915, 1.96, 0.78, 0x8d9ca4);
+      box(0.53, 1.318, 0.863, 0.904, 1.317, 0.105, silver);
+      box(0.53, 0.335, 0.863, 0.904, 0.58, 0.105, steel);
+      for (const x of [0.139, 0.928]) box(x, 1.314, 0.92, 0.017, 1.276, 0.008, glint);
+      box(0.18, 1.24, 0.958, 0.041, 0.819, 0.069, glint);
+      box(0.53, 0.552, 0.958, 0.716, 0.041, 0.069, glint);
+      for (let i = 0; i < 3; i++) {
+        const x = 0.376 + 0.176 * i,
+          y = 1.675 + 0.09 * cos(i * 4);
+        box(x, y, 0.927, 0.145, 0.193, 0.009, i === 1 ? 0xffe5a0 : white, 0, 0, 0.105 * sin(i * 17));
+        ell(x, y + 0.077, 0.94, 0.025, 0.025, 0.011, [rose, blue, sea][i]);
+      }
+    },
+    [0.027, 4.33, 1],
+  );
+  r.room(
+    "galley",
+    (g) => {
+      const { box, rod } = g;
+      floorItem(g, 2.0, 0.46, 1.97, 0.76);
+      box(2.0, 0.43, 0.41, 1.96, 0.824, 0.66, white);
+      box(2.0, 0.873, 0.421, 1.98, 0.062, 0.735, ink);
+      for (const [x, width] of [
+        [1.35, 0.63],
+        [2.76, 0.396],
+      ]) {
+        for (let i = 0; i < 3; i++) {
+          box(x, 0.234 + i * 0.236, 0.744, width, 0.22, 0.075, white);
+          box(x, 0.27 + i * 0.236, 0.796, width * 0.59, 0.025, 0.026, steel);
+        }
+      }
+      // Twin spice rails, a paper towel roll and the glass-fronted oven.
+      for (const y of [1.38, 1.59]) {
+        box(2.789, y, 0.14, 0.415, 0.043, 0.163, bone);
+        rod(2.59, y + 0.046, 0.219, 2.99, y + 0.046, 0.219, 0.011, steel);
+      }
+      tin(g, 2.825, 0.905, 0.259, 0.084, 0.272, white);
+      tin(g, 2.825, 1.177, 0.259, 0.028, 0.004, oak);
+      bottle(g, 2.721, 0.905, 0.409, 0.251, amber);
+      mug(g, 1.513, 0.905, 0.429, bone);
+      box(2.124, 0.512, 0.744, 0.81, 0.768, 0.099, steel);
+      box(2.124, 0.489, 0.799, 0.694, 0.445, 0.016, ink);
+      box(2.124, 0.479, 0.811, 0.586, 0.327, 0.013, 0x485259);
+      box(2.124, 0.758, 0.845, 0.707, 0.04, 0.054, glint);
+      box(2.124, 0.913, 0.401, 0.839, 0.026, 0.734, 0x202324);
+      for (let i of [-1, 1])
+        for (let j of [-1, 1]) {
+          tin(g, 2.124 + 0.197 * i, 0.929, 0.405 + 0.17 * j, 0.138, 0.006, 0x5f6765);
+          tin(g, 2.124 + 0.197 * i, 0.936, 0.405 + 0.17 * j, 0.127, 0.005, ink);
+        }
+      box(2.124, 1.011, 0.135, 0.839, 0.208, 0.098, steel);
+      box(2.124, 1.019, 0.188, 0.262, 0.091, 0.027, rubber);
+      box(2.124, 1.021, 0.204, 0.118, 0.019, 0.01, 0x76d7ff);
+      for (const dx of [-0.336, -0.218, 0.218, 0.336])
+        rod(2.124 + dx, 1.017, 0.17, 2.124 + dx, 1.017, 0.232, 0.035, ink);
+      box(2.124, 1.906, 0.17, 0.36, 0.649, 0.272, steel);
+      box(2.124, 1.617, 0.312, 0.916, 0.089, 0.582, glint);
+      box(2.124, 1.569, 0.318, 0.801, 0.018, 0.498, steel);
+      box(2.124, 1.551, 0.531, 0.413, 0.012, 0.058, 0xffda91);
+    },
+    [0, 7.115, 1],
+  );
+
+  r.room("galley", (g) => {
+    const { box, ell, rod } = g;
+    // Sink faces the cooking area with a stainless dishwasher to its left.
+    floorItem(g, 2.397, 6.064, 3.184, 0.796);
+    box(2.397, 0.44, 6.093, 3.14, 0.84, 0.697, white);
+    box(2.397, 0.07, 5.739, 3.134, 0.128, 0.032, ink);
+    box(2.397, 0.874, 6.067, 3.192, 0.052, 0.79, 0x313840);
+    for (const x of [1.916, 2.456, 2.996, 3.536]) {
+      box(x, 0.486, 5.716, 0.524, 0.681, 0.06, bone);
+      box(x, 0.486, 5.684, 0.467, 0.626, 0.013, white);
+      box(x + 0.17, 0.59, 5.658, 0.018, 0.224, 0.036, steel);
+    }
+    box(1.262, 0.481, 5.694, 0.698, 0.699, 0.061, steel);
+    box(1.262, 0.742, 5.648, 0.646, 0.068, 0.025, ink);
+    box(1.35, 0.742, 5.633, 0.124, 0.031, 0.009, 0x9de6dd);
+    box(1.262, 0.665, 5.612, 0.563, 0.026, 0.045, glint);
+    box(2.15, 0.907, 6.056, 1.192, 0.019, 0.537, glint);
+    for (const x of [1.87, 2.42]) {
+      box(x, 0.922, 6.039, 0.521, 0.017, 0.447, 0x53666c);
+      box(x, 0.933, 6.039, 0.456, 0.007, 0.386, steel);
+      tin(g, x, 0.937, 6.068, 0.033, 0.005, ink);
+    }
+    rod(2.32, 0.91, 6.35, 2.32, 1.201, 6.35, 0.019, glint);
+    rod(2.32, 1.201, 6.35, 2.32, 1.201, 6.087, 0.019, glint);
+    rod(2.32, 1.201, 6.087, 2.32, 1.131, 6.087, 0.021, steel);
+    bottle(g, 2.83, 0.9, 6.31, 0.274, sea, white);
+    // A tucked dish tub and stacked mugs. Leave the pouring spot clear.
+    box(1.216, 1.029, 6.113, 0.538, 0.256, 0.411, white);
+    box(1.216, 1.155, 6.113, 0.487, 0.025, 0.363, 0x837e81);
+    for (let j = 0; j < 4; j++)
+      rod(1.064 + j * 0.08, 1.12, 6.11, 1.074 + j * 0.08, 1.12, 6.11, 0.137, j === 2 ? sea : white);
+    for (const y of [1.45, 1.855]) box(2.16, y, 6.317, 1.39, 0.031, 0.291, white);
+    for (let i = 0; i < 4; i++) mug(g, 1.762 + i * 0.211, 1.469, 6.293, covers[i + 2]);
+    box(3.704, 1.131, 6.252, 0.324, 0.46, 0.219, ink);
+    box(3.704, 1.289, 6.104, 0.324, 0.154, 0.256, steel);
+    box(3.704, 0.925, 6.079, 0.346, 0.05, 0.351, ink);
+    tin(g, 3.704, 1.152, 6.048, 0.048, 0.062, ink);
+
+    // The blue bowl near the fridge is within nose reach from (1.54,3.11).
+    r.rug(1.14, 3.11, 0.67, 0.487, 0x588895, 0x77aeb0);
+    floorItem(g, 1.14, 3.11, 0.377, 0.377, 0x33585c);
+    rod(1.14, 0.019, 3.11, 1.14, 0.116, 3.11, 0.194, 0x4672ae, 0.158);
+    tin(g, 1.14, 0.116, 3.11, 0.149, 0.012, glint);
+    tin(g, 1.14, 0.128, 3.11, 0.134, 0.005, walnut);
+    for (let j = 0; j < 14; j++) {
+      const a = 2.4 * j,
+        b = 0.031 * Math.sqrt(j);
+      ell(1.14 + b * cos(a), 0.14, 3.11 + b * sin(a), 0.022, 0.015, 0.021, j % 2 ? oak : amber);
+    }
+    // Folding worktable and boxes beneath the window, including the
+    // open carton of fabric in the video and a pair of moving cartons.
+    table(g, 0.55, 1.505, 0.806, 1.656, 0.734, oak, ink);
+    for (const s of [-1, 1]) rod(0.879, 0.049, 1.5 + s * 0.65, 0.879, 0.684, 1.5 - s * 0.65, 0.019, ink);
+    r.plant(0.45, 0.734, 0.942, 0.375);
+    papers(g, 0.533, 0.734, 1.293, 3);
+    for (const s of [-1, 1]) {
+      box(0.55 + s * 0.264, 0.886, 1.903, 0.02, 0.306, 0.578, 0xb87d42);
+      box(0.55, 0.886, 1.903 + s * 0.279, 0.549, 0.306, 0.024, 0xc49158);
+      box(0.55 + s * 0.329, 1.112, 1.903, 0.02, 0.215, 0.537, 0xd3a968, 0, 0, -s * 0.657);
+    }
+    for (let i = 0; i < 5; i++)
+      ell(
+        0.55 + 0.118 * cos(i * 5),
+        0.97 + 0.024 * i,
+        1.903 + 0.132 * sin(i * 5),
+        0.125,
+        0.094,
+        0.107,
+        [navy, rose, white, blue, bone][i],
+      );
+    for (const [x, z, w, h, d] of [
+      [1.54, 0.785, 0.823, 0.536, 0.718],
+      [1.783, 1.595, 0.676, 0.477, 0.697],
+      [2.562, 1.095, 0.737, 0.659, 0.552],
+      [3.71, 0.689, 0.811, 0.38, 0.709],
+    ]) {
+      r.box(x, z, w, h, d);
+      floorItem(g, x, z, w, d);
+    }
+    box(1.576, 0.716, 0.788, 0.587, 0.36, 0.489, 0xcb975f);
+    box(1.576, 0.898, 0.788, 0.094, 0.009, 0.492, 0xe8c381);
+    papers(g, 3.64, 0.38, 0.653, 3);
+  });
+
+  r.room(
+    "guest",
+    (g) => {
+      const { box, ell, rod } = g;
+      // Sage duvet, white bolsters, plaid cushion and a folded throw.
+      const sage = 0xb8c4a1,
+        mint = 0xd4dbb9,
+        moss = 0x9ead8f;
+      floorItem(g, 2.48, 1.259, 2.014, 2.268);
+      box(2.48, 0.238, 1.259, 1.967, 0.362, 2.245, walnut);
+      box(2.48, 0.496, 0.125, 1.977, 0.958, 0.105, oak);
+      box(2.48, 0.412, 1.259, 2.01, 0.247, 2.252, white);
+      box(2.48, 0.552, 1.486, 2.01, 0.076, 1.764, sage);
+      for (const s of [-1, 1]) {
+        const x = 2.48 + 0.49 * s;
+        box(x, 0.614, 0.499, 0.92, 0.131, 0.547, white, -0.17, 0.059 * s);
+        ell(x, 0.647, 0.495, 0.496, 0.147, 0.316, white, -0.17, 0.059 * s);
+        box(2.48 + 1.002 * s, 0.412, 1.493, 0.059, 0.326, 1.795, sage);
+        for (let j = 0; j < 6; j++) {
+          const z = 0.782 + j * 0.289;
+          ell(2.48 + 1.015 * s, 0.392, z, 0.049, 0.158 + 0.039 * sin(j * 4), 0.152, j % 2 ? moss : sage);
+        }
+      }
+      box(2.48, 0.376, 2.382, 2.019, 0.393, 0.059, sage);
+      for (let i = 0; i < 10; i++)
+        ell(1.559 + 0.205 * i, 0.377, 2.403, 0.11, 0.209 + 0.015 * sin(i * 2), 0.052, i % 3 ? moss : sage);
+      box(2.48, 0.608, 0.813, 2.011, 0.059, 0.221, mint);
+      for (let i = 0; i < 6; i++)
+        ell(
+          2.48 + 0.55 * sin(i * 2.15),
+          0.59,
+          1.016 + 0.026 * i,
+          0.385,
+          0.037,
+          0.051,
+          i % 2 ? sage : mint,
+          0,
+          0.084 * sin(i * 7),
+        );
+      const pillow = (x, y, z, w, h, d, c) =>
+        box(2.48 + x, 0.793 + y * 0.866 + z * 0.5, 0.48 - y * 0.5 + z * 0.866, w, h, d, c, -PI / 6);
+      pillow(0, 0, 0, 0.589, 0.185, 0.564, 0xe6ddc7);
+      for (const s of [-1, 1]) {
+        pillow(s * 0.165, 0.097, 0, 0.049, 0.01, 0.57, s < 0 ? 0x8b514f : 0x8794af);
+        pillow(0, 0.104, s * 0.17, 0.591, 0.009, 0.045, s > 0 ? 0x95796a : 0xa8a992);
+        pillow(s * 0.206, 0.11, 0, 0.009, 0.008, 0.568, navy);
+        pillow(0, 0.11, s * 0.138, 0.589, 0.008, 0.008, navy);
+      }
+      box(3.126, 0.632, 2.043, 0.544, 0.082, 0.453, 0x866852, 0, 0.15);
+      box(3.132, 0.683, 2.057, 0.313, 0.024, 0.211, white, 0, 0.118);
+      box(3.132, 0.697, 2.057, 0.226, 0.009, 0.034, 0xc8af91, 0, 0.118);
+      r.art(2.48, 1.719, 1.01, 0.67, 2);
+    },
+    [5.14, -0.98, -1],
+  );
+  r.room("guest", (g) => {
+    // Facing the foot of the bed leaves both openings on the left clear.
+    r.rug(1.63, 2.15, 1.463, 2.589, 0xbba88e, 0xe5d5bb);
+    table(g, 4.762, 3.239, 0.715, 0.669, 0.53, oak, walnut);
+    r.plant(4.739, 0.53, 3.175, 0.398);
+    papers(g, 4.736, 0.53, 3.412, 2);
+  });
+
+  // The dark-to-light fabric drawers are in the bedroom by the office wall.
+  r.room("guest", (g) => {
+    const { box, rod, ell } = g;
+    const x = 2.935,
+      z = 0.24;
+    floorItem(g, x, z, 0.97, 0.39);
+    box(x, 0.579, z, 0.96, 1.152, 0.37, ink);
+    box(x, 1.174, z, 1.004, 0.055, 0.42, maple);
+    for (let i = 0; i < 4; i++)
+      for (const s of [-1, 1]) {
+        const u = x + s * 0.234,
+          y = 0.15 + i * 0.282;
+        box(u, y, z + 0.024, 0.443, 0.258, 0.394, [0x4e393a, 0x977466, 0xc6aaa0, 0xe6daca][i]);
+        for (const j of [-1, 1])
+          rod(u + j * 0.088, y + 0.031, z + 0.222, u, y - 0.015, z + 0.257, 0.012, white);
+      }
+    for (let i = 0; i < 3; i++)
+      box(x - 0.195, 1.218 + i * 0.063, z, 0.44, 0.063, 0.311, [0x373e59, 0x465778, navy][i], 0, 0.049 * i);
+    ell(x + 0.205, 1.284, z, 0.11, 0.094, 0.112, 0x94cabc);
+  });
+
+  // The U-shaped closet wraps around a solid divider. Looking in from the
+  // bedroom, turn right at the cubbies, left at the post, then left again.
+  r.room(
+    "closet",
+    (g) => {
+      const { box: b, rod: d, ell: e } = g;
+      // Keep the passage visible while roaming. The post close-up looks into the bays.
+      const cut = r.cutaway && !r.closetFront;
+      const high = cut ? interiorWallHeight : 2.17;
+      // A deep return wall, with the recessed bays facing the bedroom.
+      r.solid(2.62, 1.425, 1.48, 1.07);
+      b(2.436, high / 2, 1.425, 1.11, high, 1.07, 0xf3ebdf);
+      b(2.428, high + 0.015, 1.425, 1.151, 0.04, 1.082, white);
+      b(1.873, 0.082, 1.425, 0.056, 0.164, 1.07, white);
+      b(2.63, 0.082, 0.89, 1.507, 0.164, 0.059, white);
+      b(3.145, 0.058, 1.426, 0.42, 0.11, 1.064, white);
+      // Four tall openings beneath two upper square niches. The upper
+      // openings contain a floral black hat on edge and a tilted frame.
+      for (let j = 0; j <= 4; j++) b(3.158, high / 2, 0.904 + j * 0.261, 0.403, high, 0.038, white);
+      if (!cut) {
+        for (let j = 0; j < 4; j++) b(3.003, 0.675, 1.033 + j * 0.261, 0.022, 1.124, 0.226, 0xd8d0c0);
+        b(3.002, 1.495, 1.161, 0.023, 0.439, 0.519, 0xcabfad);
+        b(3.139, 1.235, 1.425, 0.451, 0.081, 1.08, white);
+        b(3.167, 1.72, 1.69, 0.39, 0.922, 0.54, white);
+        b(3.166, 1.947, 1.417, 0.394, 0.452, 1.05, white);
+        b(3.153, 2.16, 1.427, 0.447, 0.07, 1.098, white);
+        // The brim is vertical. Stitching follows its edge.
+        e(3.288, 1.497, 1.294, 0.042, 0.204, 0.132, 0x27232c);
+        e(3.342, 1.494, 1.294, 0.094, 0.103, 0.076, 0x25232b);
+        for (let j = 0; j < 19; j++) {
+          const a = (2 * PI * j) / 19;
+          e(
+            3.323,
+            1.495 + 0.163 * cos(a),
+            1.294 + 0.108 * sin(a),
+            0.012,
+            0.022,
+            0.014,
+            [0xe45057, 0x57bdab, 0xf8aa32, 0xe587a5, 0xb576df, 0x55a173][j % 6],
+            a * 0.69,
+          );
+        }
+        b(3.15, 1.439, 1.03, 0.062, 0.342, 0.173, ink, 0, 0, -0.37);
+        b(3.185, 1.439, 1.03, 0.014, 0.294, 0.145, 0xada590, 0, 0, -0.37);
+        // Storage in the bottoms of the narrow bays.
+        b(3.132, 0.229, 1.817, 0.296, 0.232, 0.196, 0xd5d6cb);
+        b(3.281, 0.274, 1.817, 0.012, 0.028, 0.072, 0x918477);
+        e(3.178, 0.283, 1.557, 0.141, 0.19, 0.105, 0xc79836);
+        for (const j of [-1, 1]) d(3.18, 0.43, 1.557 + j * 0.067, 3.22, 0.522, 1.557, 0.014, amber);
+        b(3.12, 0.259, 1.293, 0.294, 0.286, 0.209, 0x383334);
+        bottle(g, 3.174, 0.113, 1.033, 0.442, 0x8cabb5, 0x456982);
+        for (const z of [1.55, 1.814]) d(3.03, 1.15, z, 3.128, 1.114, z, 0.012, steel);
+      }
+    },
+    [-0.22, 0, 0],
+  );
+  r.room("closet", (g) => {
+    const { box: b, rod: d, ell: e } = g;
+    // Two gowns on individual hooks on the street wall, left of the door.
+    r.solid(3.919, 1.819, 0.977, 0.165);
+    if (!r.cutaway || r.closetFront) {
+      b(3.922, 1.055, 1.915, 1.098, 2.11, 0.079, 0xeee5d7);
+      for (const [x, col, edge] of [
+        [4.155, 0x6c635a, 0x2d2932],
+        [3.661, 0x848692, 0xcda643],
+      ]) {
+        d(x, 1.905, 1.862, x, 1.831, 1.775, 0.013, steel);
+        b(x, 1.485, 1.78, 0.391, 0.561, 0.129, ink);
+        b(x, 0.681, 1.78, 0.405, 1.134, 0.145, col);
+        for (const s of [-1, 1]) {
+          d(x, 1.815, 1.775, x + s * 0.196, 1.685, 1.775, 0.012, steel);
+          b(x + s * 0.191, 1.394, 1.742, 0.071, 0.648, 0.159, edge, 0, 0, s * 0.06);
+          b(x + s * 0.094, 0.678, 1.694, 0.027, 1.101, 0.014, 0xa2a29a);
+          b(x + s * 0.184, 0.656, 1.754, 0.067, 1.102, 0.163, edge, 0, 0, s * 0.039);
+        }
+        for (let i = 0; i < 4; i++) e(x, 1.36 + i * 0.094, 1.709, 0.018, 0.019, 0.015, brass);
+      }
+    } else b(3.921, 0.042, 1.827, 1.02, 0.084, 0.171, 0x7c7569);
+    // Narrow boxed column, then the gray-capped sisal post in the
+    // garden-side corner. A loose dark lever rests on its cap.
+    floorItem(g, 3.591, 0.093, 0.13, 0.151);
+    const chase = r.closetFront ? 0.19 : 2.26;
+    b(3.591, chase / 2, 0.093, 0.128, chase, 0.151, white);
+    b(3.591, 0.084, 0.11, 0.157, 0.168, 0.164, bone);
+    floorItem(g, 4.05, 0.33, 0.395, 0.406);
+    b(4.05, 0.035, 0.33, 0.48, 0.069, 0.452, 0x736b71);
+    b(4.05, 0.526, 0.33, 0.172, 0.927, 0.173, 0xcab081);
+    for (let j = 0; j < 27; j++) b(4.05, 0.08 + 0.034 * j, 0.33, 0.183, 0.014, 0.184, 0xe5d29c);
+    b(4.05, 1.001, 0.33, 0.248, 0.084, 0.238, 0x80787c);
+    b(4.075, 1.059, 0.311, 0.13, 0.031, 0.078, ink, 0, -0.21);
+    d(4.06, 1.072, 0.306, 4.04, 1.113, 0.353, 0.019, ink);
+    d(4.04, 1.113, 0.353, 3.942, 1.087, 0.383, 0.016, ink);
+    e(4.029, 1.05, 0.386, 0.033, 0.008, 0.024, 0xb96042);
+    b(4.346, 0.048, 0.41, 0.064, 0.078, 0.18, navy);
+  });
+  // The long rail is on the outside wall, behind the built-in divider.
+  // The last, fluffy white coat partially conceals the way under the flight.
+  r.room("closet", (g) => {
+    const { box: b, rod: d, ell: e } = g;
+    floorItem(g, 0.316, 1.033, 0.485, 1.732);
+    d(0.328, 1.824, 0.098, 0.328, 1.824, 1.92, 0.026, white);
+    for (const z of [0.129, 1.896]) d(0.065, 1.84, z, 0.336, 1.84, z, 0.036, white);
+    const coats = [
+      0xf8f6ed, 0x283758, 0xad4935, 0x362f36, 0xf1f0e9, 0x272930, 0xe0e1d5, 0x626553, 0x22232a, 0xfff8e7,
+    ];
+    for (let i = 0; i < coats.length; i++) {
+      const z = 0.232 + 0.172 * i,
+        col = coats[i],
+        h = 1.018 + 0.162 * sin(i * 1.07),
+        x = 0.337;
+      d(x, 1.85, z, x, 1.675, z, 0.01, i % 3 ? steel : white);
+      for (const s of [-1, 1]) {
+        d(x, 1.747, z, x + s * 0.23, 1.61, z, 0.012, i % 2 ? white : maple);
+        d(x + 0.112, 1.567, z + s * 0.06, x + 0.203, 0.977, z + s * 0.071, 0.043, col, 0.052);
+      }
+      e(x, 1.546, z, 0.232, 0.108, 0.089, col);
+      b(x, 1.53 - h / 2, z, 0.401, h, 0.148, col, 0, -0.08);
+      b(0.546, 1.462 - h / 2, z, 0.015, h - 0.147, 0.015, 0xafa899);
+      if (i === 2) for (let j = 0; j < 3; j++) e(0.566, 1.228 + 0.076 * j, z, 0.011, 0.018, 0.017, bone);
+      if (i === 6)
+        for (let j = 0; j < 14; j++)
+          for (const s of [-1, 1]) {
+            b(0.551, 0.57 + 0.071 * j + 0.028 * s, z + s * 0.039, 0.024, 0.057, 0.054, ink, 0.785);
+            if (j % 3 === 0)
+              b(0.567, 0.577 + 0.071 * j + 0.028 * s, z + s * 0.045, 0.012, 0.015, 0.057, rose, 0.53);
+          }
+      if (i === 9)
+        for (let j = 0; j < 13; j++)
+          e(0.516 + 0.016 * sin(j), 0.522 + 0.087 * j, z, 0.088, 0.122, 0.096, 0xfff8ea);
+    }
+    // A low boxed ledge and folded newspaper in the space beneath the stairs.
+    floorItem(g, 0.209, 2.931, 0.29, 1.519);
+    b(0.209, 0.247, 2.931, 0.29, 0.494, 1.519, 0xeae0d3);
+    b(0.21, 0.51, 2.931, 0.328, 0.041, 1.544, white);
+    b(0.36, 0.079, 2.931, 0.049, 0.158, 1.529, white);
+    b(1.018, 0.033, 3.058, 0.797, 0.017, 0.689, 0xd4c9ab, 0, 0.126);
+    b(0.998, 0.045, 3.032, 0.803, 0.012, 0.683, 0xf9efdc);
+    b(0.998, 0.053, 2.791, 0.721, 0.004, 0.047, ink);
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 9; j++) {
+        if (i === 0 && j < 6) continue;
+        b(0.751 + 0.242 * i, 0.053, 2.861 + j * 0.056, 0.195 + 0.016 * sin(i + j), 0.005, 0.013, 0x928d7f);
+      }
+    b(0.749, 0.054, 2.993, 0.197, 0.004, 0.266, 0x607867);
+    b(1.004, 0.052, 3.037, 0.007, 0.003, 0.669, 0xcebea2);
+  });
+  // The vanity is against the right wall, looking toward the door.
+  r.room(
+    "shower",
+    (g) => {
+      const { box, rod } = g;
+      // Two-drawer white vanity with a shallow basin and bevelled mirror.
+      const vx = 0.68;
+      floorItem(g, vx, 0.44, 1.14, 0.716, 0x788485);
+      box(vx, 0.451, 0.416, 1.084, 0.808, 0.621, white);
+      for (let i = 0; i < 2; i++) {
+        box(vx, 0.262 + i * 0.386, 0.738, 1.079, 0.356, 0.055, bone);
+        box(vx, 0.272 + i * 0.386, 0.771, 1.036, 0.314, 0.018, white);
+        const y = 0.331 + i * 0.386;
+        rod(0.461, y, 0.811, 0.899, y, 0.811, 0.018, steel);
+        for (const x of [0.478, 0.882]) rod(x, y, 0.77, x, y, 0.811, 0.014, steel);
+      }
+      box(vx, 0.862, 0.43, 1.14, 0.077, 0.706, 0xeae8df);
+      box(vx, 0.917, 0.456, 0.69, 0.049, 0.423, white);
+      box(vx, 0.943, 0.456, 0.61, 0.014, 0.361, 0xb1bdc1);
+      box(vx, 0.953, 0.456, 0.53, 0.009, 0.259, glint);
+      tin(g, vx, 0.957, 0.438, 0.028, 0.009, steel);
+      tin(g, vx, 0.898, 0.206, 0.026, 0.216, steel);
+      rod(vx, 1.11, 0.206, vx, 1.11, 0.43, 0.025, steel);
+      box(vx, 1.641, 0.091, 0.972, 1.06, 0.082, white);
+      box(vx, 1.641, 0.136, 0.877, 0.959, 0.016, 0x87a4b5);
+      for (let i = 0; i < 2; i++)
+        box(0.533 + 0.108 * i, 1.64, 0.146, 0.021 + i * 0.037, 0.846, 0.009, 0xbbd2d9, 0, 0, -0.376);
+      bottle(g, 0.24, 0.901, 0.382, 0.302, rose);
+      bottle(g, 1.118, 0.901, 0.339, 0.331, white);
+    },
+    [2.84, 0.6, -1],
+  );
+  r.room("shower", (g) => {
+    const { box, ell, rod } = g;
+    const tile = 0xc1ced2,
+      chrome = 0xd7e2df;
+    // Gray tile stall with two open sides, beside the bath mat.
+    const sx = 2.043,
+      sz = 2.702;
+    floorItem(g, sx, sz, 1.262, 1.238, 0x69787c);
+    box(sx, 0.092, sz, 1.262, 0.145, 1.238, tile);
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++)
+        box(sx + i * 0.234, 0.167, sz + j * 0.227, 0.225, 0.018, 0.218, (i + j) % 2 ? 0xdce5e4 : 0xd5e0df);
+    box(sx, 0.178, sz, 0.164, 0.012, 0.164, steel);
+    for (let i = -2; i <= 2; i++) box(sx + 0.029 * i, 0.186, sz, 0.013, 0.006, 0.128, ink);
+    // Short cutaway walls preserve the view from the street.
+    for (let i = 0; i < 3; i++) {
+      const band = i === 1 ? 0x8ba7ad : tile;
+      box(sx, 0.314 + i * 0.241, 3.323, 1.255, 0.229, 0.069, band);
+      box(2.68, 0.314 + i * 0.241, sz, 0.069, 0.229, 1.236, band);
+    }
+    for (const [x, z] of [
+      [1.43, 3.31],
+      [1.43, 2.106],
+      [2.677, 2.106],
+      [2.677, 3.31],
+    ])
+      rod(x, 0.148, z, x, 2.071, z, 0.017, steel);
+    for (const y of [0.197, 2.063]) {
+      box(1.43, y, sz, 0.038, 0.041, 1.237, chrome);
+      box(sx, y, 2.106, 1.256, 0.041, 0.038, chrome);
+    }
+    rod(1.43, 0.822, 2.61, 1.43, 1.161, 2.61, 0.019, chrome);
+    rod(2.631, 0.781, sz, 2.631, 1.909, sz, 0.026, steel);
+    rod(2.631, 1.909, sz, 2.226, 1.909, sz, 0.022, chrome);
+    tin(g, 2.226, 1.833, sz, 0.147, 0.072, steel);
+    tin(g, 2.226, 1.823, sz, 0.13, 0.013, ink);
+    rod(2.64, 0.857, sz, 2.56, 0.857, sz, 0.072, chrome);
+    box(2.158, 0.906, 3.148, 0.672, 0.042, 0.251, chrome);
+    for (let j = 0; j < 3; j++)
+      bottle(g, 1.946 + j * 0.204, 0.927, 3.15, 0.26 + cos(j * 4) * 0.053, [rose, sea, white][j]);
+    r.rug(0.821, 2.179, 1.006, 1.445, 0x8998a5, 0xb3c3c5);
+    // Toilet opposite the shower and short wire shelf with folded towels.
+    floorItem(g, 1.054, 0.573, 0.694, 0.922, 0x68737c);
+    box(1.054, 0.512, 0.266, 0.611, 0.914, 0.247, white);
+    box(1.054, 0.974, 0.266, 0.652, 0.062, 0.304, bone);
+    tin(g, 1.054, 1.005, 0.264, 0.043, 0.012, chrome);
+    ell(1.054, 0.268, 0.626, 0.239, 0.267, 0.292, white);
+    ell(1.054, 0.44, 0.652, 0.282, 0.085, 0.378, bone);
+    ell(1.054, 0.502, 0.651, 0.273, 0.062, 0.373, white);
+    floorItem(g, 1.79, 0.345, 0.604, 0.441, 0x657074);
+    for (let i = 0; i < 3; i++) box(1.79, 0.099 + i * 0.354, 0.345, 0.604, 0.039, 0.441, oak);
+    for (const x of [1.518, 2.062]) for (const z of [0.15, 0.54]) tin(g, x, 0.02, z, 0.018, 0.873, ink);
+    for (let i = 0; i < 3; i++)
+      box(1.789, 0.161 + i * 0.087, 0.347, 0.425, 0.084, 0.328, i === 1 ? sea : white);
+    box(1.783, 0.587, 0.348, 0.462, 0.206, 0.33, 0xdcaaa0);
+    bottle(g, 1.686, 0.828, 0.312, 0.306, 0xba5347);
+    bottle(g, 1.869, 0.828, 0.365, 0.234, white);
+  });
+
+  r.room(
+    "garage",
+    (g) => {
+      const { box, ell, rod } = g;
+      const charcoal = 0x282e36,
+        enamel = 0x3d424f,
+        slate = 0x73787c;
+      // Two glossy black front loaders. A folding board spans the near machine.
+      floorItem(g, 6.73, 0.559, 1.785, 0.933, slate);
+      for (const x of [6.28, 7.18]) {
+        box(x, 0.447, 0.559, 0.858, 0.875, 0.881, charcoal);
+        box(x, 0.459, 0.998, 0.799, 0.816, 0.025, rubber);
+        box(x, 0.79, 1.015, 0.811, 0.166, 0.032, enamel);
+        for (const [z, radius, color] of [
+          [1.036, 0.303, ink],
+          [1.053, 0.272, steel],
+          [1.065, 0.247, ink],
+          [1.082, 0.206, 0x30465b],
+        ]) {
+          rod(x, 0.393, z - 0.022, x, 0.393, z, radius, color);
+        }
+        ell(x - 0.061, 0.475, 1.085, 0.098, 0.023, 0.006, 0x718697, 0, 0, 0.46);
+        rod(x - 0.264, 0.787, 1.032, x - 0.264, 0.787, 1.075, 0.064, glint);
+        box(x - 0.264, 0.831, 1.078, 0.009, 0.027, 0.008, ink);
+        box(x + 0.169, 0.803, 1.038, 0.328, 0.089, 0.022, rubber);
+        for (let j = 0; j < 3; j++)
+          box(x + 0.08 + 0.074 * j, 0.803, 1.055, 0.039, 0.029, 0.013, j === 0 ? 0x71dbea : steel);
+        box(x, 0.891, 0.558, 0.882, 0.029, 0.887, enamel);
+      }
+      floorItem(g, 6.283, 1.17, 0.91, 0.31, slate);
+      box(6.28, 0.887, 1.111, 0.904, 0.042, 0.413, maple);
+      for (let j = 0; j < 3; j++)
+        box(7.179, 0.951 + j * 0.078, 0.629, 0.566, 0.075, 0.526, [0xa5c4c7, white, sea][j]);
+      // Wire basket and the folded-over cuff of a striped towel.
+      floorItem(g, 7.96, 0.42, 0.698, 0.583, slate);
+      box(7.96, 0.052, 0.42, 0.631, 0.066, 0.514, white);
+      for (const side of [-1, 1]) {
+        box(7.96, 0.383, 0.42 + 0.277 * side, 0.701, 0.058, 0.045, white);
+        box(7.96 + 0.332 * side, 0.383, 0.42, 0.046, 0.057, 0.54, white);
+        for (let i = -3; i <= 3; i++)
+          rod(
+            7.96 + i * 0.092,
+            0.073,
+            0.42 + 0.249 * side,
+            7.96 + i * 0.103,
+            0.37,
+            0.42 + 0.276 * side,
+            0.012,
+            glint,
+          );
+        for (let i = -2; i <= 2; i++)
+          rod(
+            7.96 + 0.293 * side,
+            0.073,
+            0.42 + i * 0.103,
+            7.96 + 0.331 * side,
+            0.37,
+            0.42 + i * 0.12,
+            0.012,
+            glint,
+          );
+      }
+      ell(7.96, 0.191, 0.427, 0.303, 0.162, 0.244, navy);
+      ell(7.98, 0.312, 0.418, 0.29, 0.148, 0.244, 0x97b8bc);
+      ell(7.85, 0.417, 0.4, 0.174, 0.072, 0.198, white);
+      box(8.14, 0.41, 0.601, 0.22, 0.041, 0.246, rose);
+      box(8.14, 0.301, 0.72, 0.22, 0.251, 0.039, rose);
+      box(8.14, 0.208, 0.742, 0.224, 0.026, 0.01, white);
+
+      box(6.718, 1.731, 0.274, 1.874, 0.052, 0.456, maple);
+      for (const x of [6.012, 7.417]) rod(x, 1.422, 0.049, x, 1.708, 0.467, 0.023, ink);
+      box(6.517, 1.927, 0.283, 0.751, 0.344, 0.407, 0xb1885b);
+      box(6.517, 1.928, 0.49, 0.103, 0.353, 0.015, 0xe9c596);
+      bottle(g, 7.129, 1.761, 0.234, 0.409, sea);
+      bottle(g, 7.383, 1.761, 0.293, 0.34, rose);
+    },
+    [0, 11.62, 1],
+  );
+  // Pair of orange bikes just past the laundry on the way to the stairs.
+  for (const shift of [0.19, 0.87])
+    r.room(
+      "garage",
+      (g) => {
+        const { box, ell, rod } = g;
+        const slate = 0x73787c;
+        // The orange utility bike has a small rear rack, kickstand and reflectors.
+        floorItem(g, 3, 1.96, 1.896, 0.567, slate);
+        const orange = 0xf27727;
+        const link = (a, b, r, c = orange) => rod(a[0], a[1], 1.96, b[0], b[1], 1.96, r, c);
+        for (const x of [2.424, 3.576]) {
+          const rim = (j, rad) => [x + rad * cos((j * PI) / 9), 0.34 + rad * sin((j * PI) / 9)];
+          for (let j = 0; j < 18; j++) {
+            link(rim(j, 0.312), rim(j + 1, 0.312), 0.032, rubber);
+            link(rim(j, 0.28), rim(j + 1, 0.28), 0.011, steel);
+            if (j % 3 === 0) link([x, 0.34], rim(j, 0.28), 0.005, glint);
+          }
+          rod(x, 0.34, 1.885, x, 0.34, 2.035, 0.043, ink);
+        }
+        const rear = [3.576, 0.34],
+          hub = [3.018, 0.29],
+          head = [2.606, 0.829],
+          seat = [3.163, 0.877];
+        link(rear, seat, 0.023);
+        link(rear, hub, 0.025);
+        link([2.424, 0.34], head, 0.033);
+        link(hub, head, 0.052);
+        link(hub, seat, 0.036);
+        link([2.633, 0.782], [3.099, 0.624], 0.028);
+        link([3.135, 0.754], [3.771, 0.754], 0.021);
+        link(rear, [3.733, 0.754], 0.014);
+        link(rear, [3.406, 0.754], 0.014);
+        link(seat, [3.199, 1.004], 0.026, steel);
+        ell(3.199, 1.013, 1.96, 0.173, 0.049, 0.098, rubber);
+        link(head, [2.671, 1.095], 0.022, ink);
+        rod(2.671, 1.095, 1.721, 2.671, 1.095, 2.199, 0.021, steel);
+        for (const side of [-1, 1]) {
+          rod(2.671, 1.095, 1.96 + side * 0.119, 2.671, 1.095, 1.96 + side * 0.245, 0.03, rubber);
+          rod(3.018, 0.289, 1.96 + side * 0.058, 3.112, 0.187, 1.96 + side * 0.158, 0.017, steel);
+        }
+        rod(3.018, 0.29, 1.922, 3.018, 0.29, 2.022, 0.112, ink);
+        box(3.112, 0.183, 2.113, 0.117, 0.029, 0.081, ink);
+        box(3.112, 0.183, 2.158, 0.083, 0.014, 0.012, amber);
+        rod(3.244, 0.301, 1.96, 3.292, 0.029, 2.16, 0.015, ink);
+        box(3.775, 0.753, 1.96, 0.033, 0.055, 0.068, rose);
+      },
+      [shift, 6.35, 1],
+    );
+  r.room("garage", (g) => {
+    const { box, ell, rod } = g;
+    const slate = 0x73787c,
+      charcoal = 0x282e36;
+    // Zinc rack, spare cartons, cleaning supplies and recycling bins.
+    function rack(x, z, w, h) {
+      floorItem(g, x, z, w, 0.615, slate);
+      for (const a of [-1, 1])
+        for (const b of [-1, 1]) tin(g, x + a * (w / 2 - 0.032), 0.01, z + 0.282 * b, 0.022, h, steel);
+      for (let j = 0; j < 4; j++) {
+        box(x, 0.125 + 0.535 * j, z, w, 0.041, 0.589, steel);
+        box(x, 0.112 + 0.535 * j, z + 0.291, w, 0.038, 0.025, 0x616b75);
+      }
+      for (const side of [-1, 1])
+        rod(x - side * w * 0.47, 0.145, z - 0.3, x + side * w * 0.47, h - 0.059, z - 0.3, 0.012, steel);
+      for (let j = 0; j < 3; j++) {
+        for (const k of [-1, 1]) {
+          const u = x + k * w * 0.243,
+            v = 0.149 + 0.535 * j,
+            bw = w * 0.418;
+          box(u, v + 0.175, z, bw, 0.336, 0.525, [sea, 0xb38756, 0x5b6b84, 0xa1abb3][j + (k > 0)]);
+          box(u, v + 0.358, z, bw + 0.039, 0.049, 0.551, j === 1 ? maple : ink);
+          box(u, v + 0.188, z + 0.268, 0.204, 0.084, 0.015, bone);
+          box(u, v + 0.243, z + 0.281, 0.139, 0.024, 0.016, ink);
+        }
+      }
+    }
+    rack(2.629, 0.479, 1.433, 1.84);
+    for (let i = 0; i < 4; i++)
+      bottle(g, 2.174 + 0.271 * i, 1.753, 0.494, 0.29 + 0.084 * cos(i * 4), covers[i + 1]);
+    for (let i = 0; i < 2; i++) {
+      const x = 4.015,
+        z = 0.617 + i * 0.86;
+      floorItem(g, x, z, 0.721, 0.795, slate);
+      box(x, 0.526, z, 0.685, 0.892, 0.746, i ? 0x3d6297 : charcoal);
+      box(x, 1.009, z, 0.739, 0.091, 0.786, i ? blue : ink);
+      box(x, 0.745, z + 0.382, 0.198, 0.163, 0.018, white);
+      box(x, 0.758, z + 0.398, 0.145, 0.027, 0.014, sea);
+      for (const s of [-1, 1])
+        rod(x + 0.298 * s, 0.131, z - 0.29, x + 0.356 * s, 0.131, z - 0.29, 0.113, rubber);
+    }
+    for (const x of [2.272, 3.015]) {
+      r.box(x, 1.232, 0.642, 0.536, 0.583);
+      floorItem(g, x, 1.232, 0.642, 0.583, slate);
+    }
+  });
+}
+
+
+// Upper floor. X runs left to right, Z runs away from the windows, Y up.
+// Coordinates in the activity notes are local to that room, in metres.
+function furnishUp(r) {
+  const walnut = 0x6f4333,
+    coffee = 0x4b312d,
+    oak = 0xc48a55,
+    honey = 0xe0ae73;
+  const paper = 0xfff4db,
+    white = 0xfffbf0,
+    porcelain = 0xd2dedd,
+    brass = 0xd5a258;
+  const ink = 0x34323c,
+    steel = 0x9ba6ad,
+    dark = 0x555a67,
+    teal = 0x467c79;
+  const coral = 0xcb5946,
+    denim = 0x416385,
+    plum = 0x76485b,
+    straw = 0xf1bc56;
+  const sides = [-1, 1],
+    tau = 2 * Math.PI;
+
+  // Keep the footprints and their contact shadows together. The darker oval
+  // is inset so only a narrow strip peeks out underneath the feet.
+  function solid(g, x, z, w, d) {
+    r.solid(x, z, w, d);
+    g.ell(x, 0.003, z, w * 0.58, 0.002, d * 0.58, 0xad7953);
+    g.ell(x, 0.005, z, w * 0.51, 0.002, d * 0.51, 0x825a45);
+  }
+  function feet(g, x, z, w, d, h, c, radius = 0.034) {
+    for (const i of sides)
+      for (const j of sides) {
+        const a = x + i * w * 0.5,
+          b = z + j * d * 0.5;
+        g.rod(a, 0, b, a, h, b, radius, c, radius * 1.22);
+      }
+  }
+  function bottle(g, x, y, z, h, c, lid = paper) {
+    const a = 0.18 * h;
+    g.rod(x, y, z, x, y + 0.74 * h, z, a, c);
+    g.rod(x, y + 0.74 * h, z, x, y + 0.87 * h, z, a, c, a * 0.56);
+    g.rod(x, y + 0.87 * h, z, x, y + h, z, a * 0.57, lid);
+    g.rod(x, y + 0.21 * h, z, x, y + 0.54 * h, z, a + 0.001, paper);
+  }
+  function books(g, x, y, z, colors) {
+    colors.forEach((c, i) => {
+      const a = y + 0.052 * i,
+        angle = i % 2 ? 0.16 : -0.04;
+      g.box(x, a + 0.026, z, 0.25, 0.05, 0.171, c, 0, angle);
+      g.box(x + 0.008, a + 0.026, z, 0.242, 0.031, 0.175, paper, 0, angle);
+    });
+  }
+  function lamp(g, x, y, z, h) {
+    g.rod(x, y, z, x, y + 0.035, z, 0.102, brass, 0.093);
+    g.rod(x, y + 0.035, z, x, y + h - 0.09, z, 0.016, brass);
+    g.rod(x, y + h - 0.22, z, x, y + h, z, 0.18, 0xffe5a8, 0.108);
+    g.rod(x, y + h - 0.22, z, x, y + h - 0.203, z, 0.181, 0xc67e4d, 0.177);
+    g.ell(x, y + h, z, 0.079, 0.012, 0.079, 0xfff4c7);
+  }
+  function dresser(g, x, z, w, h, rows) {
+    solid(g, x, z, w, 0.46);
+    feet(g, x, z, w - 0.17, 0.32, 0.13, coffee);
+    g.box(x, h * 0.5 + 0.055, z, w, h - 0.11, 0.44, walnut);
+    g.box(x, h, z, w + 0.035, 0.05, 0.476, coffee);
+    const step = (h - 0.16) / rows;
+    for (let i = 0; i < rows; i++)
+      for (const s of sides) {
+        const a = x + s * w * 0.245,
+          y = 0.126 + step * (i + 0.5);
+        g.box(
+          a,
+          y,
+          z + 0.222,
+          w * 0.475,
+          step - 0.017,
+          0.041,
+          [0x835349, 0x9e6950, 0xb58868, 0xd2a981, 0xead5af][i],
+        );
+        g.box(a, y, z + 0.252, w * 0.13, 0.021, 0.031, brass);
+      }
+  }
+  // Bent wooden runners and a loose seat pad, facing toward +Z.
+  function chair(g, x, z, yaw, cloth) {
+    const cos = Math.cos(yaw),
+      sin = Math.sin(yaw);
+    const p = (i, j, k) => [x + i * cos + k * sin, j, z + k * cos - i * sin];
+    const cushion = (j, k, w, h, d, c, tilt = 0) => g.box(...p(0, j, k), w, h, d, c, tilt, yaw);
+    solid(g, x, z, 0.86, 0.91);
+    for (const s of sides) {
+      const a = 0.336 * s;
+      for (const [y, z1, Y, Z] of [
+        [0.039, -0.32, 0.039, 0.34],
+        [0.039, 0.34, 0.605, 0.2],
+        [0.605, 0.2, 0.62, -0.31],
+        [0.2, -0.26, 1.03, -0.435],
+      ])
+        g.rod(...p(a, y, z1), ...p(a, Y, Z), 0.031, honey);
+      g.box(...p(a, 0.615, -0.05), 0.077, 0.04, 0.57, oak, 0, yaw);
+    }
+    cushion(0.346, -0.02, 0.688, 0.083, 0.68, walnut);
+    cushion(0.415, 0.002, 0.636, 0.092, 0.639, cloth);
+    cushion(0.733, -0.327, 0.634, 0.694, 0.142, cloth, -0.19);
+    cushion(1.01, -0.347, 0.57, 0.155, 0.183, porcelain, -0.15);
+    for (const s of sides) g.ell(...p(0.148 * s, 0.792, -0.261), 0.022, 0.022, 0.014, walnut, 0, yaw);
+  }
+
+  r.room("bedroom", (g) => {
+    // Quilt from (1.44,2.10), facing +X. Cat lands at (2.62,.63,2.10).
+    // Reading chair (1.12,.74), yaw .35. Step off to (1.41,1.55).
+    const { box: b, ell: e, rod: d } = g;
+    const ivory = 0xfff8e9,
+      flax = 0xd9c7a8,
+      pewter = 0x918977;
+    const zBed = 2.1;
+    r.rug(2.83, zBed, 2.83, 2.44, 0xb89780, 0xe8cfaa);
+    solid(g, 3.04, zBed, 2.41, 1.93);
+    feet(g, 3.04, zBed, 2.13, 1.67, 0.335, coffee, 0.044);
+    b(3.04, 0.277, zBed, 2.376, 0.212, 1.903, 0x424150);
+    b(4.18, 0.565, zBed, 0.139, 0.882, 1.93, 0x595562);
+    for (let i = -2; i <= 2; i++) e(4.105, 0.828, zBed + i * 0.362, 0.012, 0.025, 0.024, ink);
+    b(2.993, 0.435, zBed, 2.24, 0.211, 1.857, 0x646678);
+    b(2.977, 0.526, zBed, 2.258, 0.034, 1.869, 0x999195);
+    // At the head, bright down pillows tumbling over a dark blue sheet.
+    b(2.865, 0.565, zBed, 1.998, 0.13, 1.855, 0xf5ecd8);
+    for (const s of sides) {
+      const z = zBed + s * 0.459;
+      e(3.805, 0.602, z, 0.313, 0.131, 0.444, 0xd8c7ad);
+      e(3.821, 0.702, z, 0.286, 0.129, 0.447, white, 0, s * 0.05, 0.164);
+      e(3.492, 0.647, z, 0.274, 0.107, 0.514, ivory, s * 0.09, s * 0.083);
+      e(2.911, 0.561, zBed + s * 0.873, 0.888, 0.109, 0.103, 0xf3e4cd);
+      e(2.922, 0.615, zBed + s * 0.711, 0.632, 0.044, 0.174, white);
+      for (let i = 0; i < 4; i++)
+        e(2.406 + i * 0.307, 0.478, zBed + s * 0.916, 0.194, 0.123 + (i % 3) * 0.04, 0.058, paper);
+    }
+    b(2.111, 0.652, zBed, 0.512, 0.057, 1.934, 0x97273a);
+    b(1.857, 0.466, zBed, 0.066, 0.409, 1.925, 0x98273b);
+    for (let i = 0; i < 14; i++) {
+      const z = 1.198 + i * 0.139;
+      e(2.102, 0.671, z, 0.252, 0.029 + 0.013 * (i % 3), 0.077, i % 2 ? 0xb53949 : 0xbf414f);
+      d(1.837, 0.279, z, 1.823, 0.204, z + 0.013, 0.012, 0xe7a078);
+    }
+    for (const x of [1.96, 2.238, 2.272]) b(x, 0.712, zBed, 0.016, 0.011, 1.908, 0xe18d6e);
+    for (const x of [2.512, 3.144]) b(x, 0.105, 2.849, 0.562, 0.209, 0.454, 0x9c907d);
+    solid(g, 2.499, 3.343, 0.344, 0.317);
+    for (const s of sides) {
+      const x = 2.499 + s * 0.083;
+      e(x, 0.042, 3.343, 0.071, 0.038, 0.154, 0x916771, 0, 0.102 * s);
+      e(x, 0.08, 3.278, 0.071, 0.048, 0.086, 0xd79b8b);
+    }
+    dresser(g, 3.831, 3.48, 0.682, 0.572, 2);
+    lamp(g, 3.862, 0.597, 3.415, 0.49);
+    chair(g, 1.093, 0.665, 0.35, 0x465963);
+    dresser(g, 3.467, 0.361, 1.379, 1.101, 5);
+    for (let i = 0; i < 4; i++)
+      bottle(g, 3.418 + 0.129 * i, 1.126, 0.423, 0.181 + 0.036 * (i % 3), [plum, teal, brass, denim][i]);
+    d(3.081, 1.124, 0.412, 3.081, 1.422, 0.412, 0.018, brass);
+    e(3.081, 1.422, 0.412, 0.164, 0.166, 0.022, brass);
+    e(3.081, 1.422, 0.433, 0.145, 0.148, 0.007, 0xb7d5d6);
+
+    // The tall ivory mirror leans against the left wall. Its three concentric
+    // carved bands surround the cool reflection of the sash and garden.
+    solid(g, 0.389, 2.22, 0.648, 1.255);
+    const angle = 1.19,
+      cx = Math.cos(angle),
+      sx = Math.sin(angle);
+    const panel = (u, y, v) => [0.365 + u * cx + v * sx, y, 2.22 - u * sx + v * cx];
+    const pane = (u, y, v, w, h, t, c) => b(...panel(u, y, v), w, h, t, c, 0, angle);
+    pane(0, 1.106, 0, 1.263, 2.21, 0.078, pewter);
+    pane(0, 1.106, 0.043, 1.232, 2.177, 0.023, flax);
+    pane(0, 1.106, 0.063, 0.928, 1.876, 0.032, 0xb09e81);
+    pane(0, 1.106, 0.081, 0.831, 1.772, 0.019, 0x92b6bf);
+    pane(0, 0.633, 0.095, 0.803, 0.787, 0.009, 0x6e8d94);
+    pane(0.066, 1.398, 0.098, 0.617, 0.973, 0.009, 0xc3e3e7);
+    pane(0.066, 1.045, 0.105, 0.617, 0.239, 0.009, 0x86aa92);
+    pane(0.066, 1.347, 0.111, 0.62, 0.028, 0.008, 0xfbf0d5);
+    pane(0.068, 1.398, 0.111, 0.027, 0.968, 0.008, 0xfbf0d5);
+    for (const y of [0.652, 0.803, 1.691]) {
+      const p = (x, k) => panel(x, y + k, 0.119);
+      g.tri(p(-0.371, -0.196), p(0.37, 0.201), p(0.37, 0.256), 0xdaf1ee);
+      g.tri(p(-0.371, -0.196), p(-0.371, -0.139), p(0.37, 0.256), 0xdaf1ee);
+    }
+    for (const s of sides) {
+      for (const [x, h, v, t] of [
+        [0.614, 1.084, 0.068, 0.035],
+        [0.533, 0.988, 0.078, 0.025],
+        [0.449, 0.911, 0.101, 0.024],
+      ]) {
+        pane(s * x, 1.106, v, t, 2 * h, 0.036, ivory);
+        pane(0, 1.106 + s * h, v, 2 * x + t, t, 0.036, ivory);
+      }
+      // Alternating pale leaves and inset beads read as open-work carving.
+      for (let i = 0; i < 13; i++) {
+        const y = 0.216 + i * 0.148;
+        e(...panel(s * 0.562, y, 0.078), 0.028, 0.054, 0.029, white, 0, angle);
+        e(...panel(s * 0.48, y, 0.093), 0.042, 0.071, 0.031, ivory, 0.49 * (i % 2 ? 1 : -1), angle);
+        e(...panel(s * 0.412, y, 0.113), 0.05, 0.049, 0.027, white, 0, angle);
+        e(...panel(s * 0.417, y, 0.139), 0.019, 0.021, 0.011, flax, 0, angle);
+      }
+      for (let i = -3; i <= 3; i++) {
+        const x = i * 0.133;
+        e(...panel(x, 1.106 + s * 1.036, 0.079), 0.051, 0.028, 0.029, white, 0, angle);
+        e(...panel(x, 1.106 + s * 0.952, 0.094), 0.063, 0.042, 0.032, ivory, 0, angle);
+        e(...panel(x, 1.106 + s * 0.873, 0.113), 0.047, 0.052, 0.028, white, 0, angle);
+      }
+    }
+    // The dark glass scale at the foot of the frame.
+    solid(g, 0.449, 3.196, 0.384, 0.369);
+    b(0.449, 0.025, 3.196, 0.38, 0.049, 0.371, steel);
+    b(0.449, 0.054, 3.196, 0.353, 0.012, 0.347, ink);
+    b(0.449, 0.062, 3.083, 0.114, 0.006, 0.039, 0x9cc2b9);
+
+    // Cut away the sliding doors and back panel to see into the closet.
+    // Folded knits at one end, two clothes rails, a tall column of shoes.
+    solid(g, 2.665, 6.11, 3.19, 0.663);
+    const frame = 0xe1d5bd;
+    b(2.665, 0.066, 6.11, 3.19, 0.095, 0.659, frame);
+    const high = r.cutaway ? interiorWallHeight : 1.93;
+    for (const x of [1.096, 1.755, 3.704, 4.233]) b(x, high / 2, 6.11, 0.054, high, 0.66, ivory);
+    for (const z of [5.814, 6.408]) b(2.665, high - 0.029, z, 3.19, 0.078, 0.064, ivory);
+    const cloth = [0x28343d, 0x4e5c76, 0xf4e6cf, 0xb49b7e, 0xf6ebe5, 0x86475c, 0x788477, 0xe9d9ae, ink];
+    for (let i = 0; i < (r.cutaway ? 1 : 5); i++) {
+      const y = r.cutaway ? 0.137 : 0.305 + i * 0.32;
+      b(1.421, y, 6.11, 0.64, 0.035, 0.615, ivory);
+      for (let j = 0; j < 3; j++)
+        b(
+          1.411 + 0.026 * (j % 2),
+          y + 0.063 + 0.081 * j,
+          6.119,
+          0.482,
+          0.084,
+          0.433,
+          cloth[(3 * i + j) % 9],
+          0,
+          0.08 * (j - 1),
+        );
+    }
+    // In the cutaway only the hems, folded knits and bottom shoes are visible.
+    for (let row = 0; row < (r.cutaway ? 1 : 2); row++) {
+      const y = 0.972 + row * 0.87;
+      if (!r.cutaway) d(1.778, y, 6.1, 3.68, y, 6.1, 0.019, steel);
+      for (let i = 0; i < 12; i++) {
+        const x = 1.877 + 0.153 * i,
+          c = cloth[(i + 4 * row) % 9],
+          len = 0.436 + 0.052 * ((i * 3 + row) % 5);
+        if (r.cutaway) {
+          const hem = y - 0.143 - len;
+          b(x, (high + hem) / 2, 6.1, 0.122, high - hem, 0.403, c, 0, 0.044 * ((i % 3) - 1));
+          continue;
+        }
+        d(x, y, 6.1, x, y - 0.127, 6.1, 0.009, steel);
+        b(x, y - 0.119, 6.1, 0.125, 0.082, 0.337, c, 0, 0.049 * ((i % 3) - 1));
+        b(x, y - 0.143 - len * 0.5, 6.1, 0.122, len, 0.403, c, 0, 0.044 * ((i % 3) - 1));
+        b(x, y - 0.313, 6.312, 0.096, 0.328, 0.079, c, -0.137);
+      }
+    }
+    for (let i = 0; i < (r.cutaway ? 1 : 7); i++) {
+      const y = 0.152 + 0.242 * i;
+      b(3.97, y, 6.11, 0.517, 0.031, 0.638, ivory);
+      for (const s of sides) {
+        const x = 3.97 + 0.096 * s;
+        e(x, y + 0.063, 6.133, 0.077, 0.038, 0.172, 0xc7bca7);
+        e(x, y + 0.115, 6.148, 0.077, 0.065, 0.157, [ink, plum, 0xbb5d79, dark, white, walnut, ink][i]);
+      }
+    }
+    b(2.148, 0.225, 6.159, 0.504, 0.228, 0.409, 0x8a898b);
+    for (const x of [2.017, 2.279]) {
+      b(x, 0.234, 6.159, 0.035, 0.24, 0.432, porcelain);
+      d(x, 0.32, 6.242, x, 0.366, 6.096, 0.017, ink);
+    }
+    b(2.148, 0.257, 6.371, 0.491, 0.03, 0.015, porcelain);
+  });
+
+  r.room("office", (g) => {
+    // Desk (2.65,1.45), yaw PI. Clear floor on the left at (2.00,1.68).
+    // Cat approaches the suspended bed from (3.46,1.54) on the right.
+    const { box: b, ell: e, rod: d } = g;
+    solid(g, 2.665, 0.735, 2.15, 0.953);
+    b(2.665, 0.717, 0.735, 2.15, 0.066, 0.953, 0xe0b581);
+    feet(g, 2.665, 0.735, 1.971, 0.842, 0.692, ink, 0.031);
+    b(1.883, 0.41, 0.718, 0.431, 0.546, 0.841, paper);
+    for (let i = 0; i < 3; i++) {
+      b(1.883, 0.239 + i * 0.172, 1.132, 0.409, 0.154, 0.029, 0xe0d4bf);
+      b(1.883, 0.267 + i * 0.172, 1.155, 0.15, 0.022, 0.024, brass);
+    }
+    // Low monitor beside the laptop so the hammock remains clear.
+    b(2.272, 0.768, 0.553, 0.377, 0.036, 0.239, dark);
+    b(2.272, 0.952, 0.489, 0.094, 0.345, 0.038, steel);
+    b(2.272, 1.127, 0.529, 0.914, 0.479, 0.049, ink);
+    b(2.272, 1.137, 0.559, 0.874, 0.427, 0.017, 0x8dbfcb);
+    b(2.272, 1.008, 0.57, 0.873, 0.156, 0.011, 0xa0b877);
+    e(1.974, 1.251, 0.575, 0.05, 0.051, 0.008, 0xffdf99);
+    for (let i = 0; i < 6; i++)
+      e(1.89 + i * 0.057, 1.092, 0.58, 0.058, 0.08 + 0.017 * (i % 3), 0.011, teal);
+    b(2.444, 1.128, 0.576, 0.432, 0.347, 0.013, white);
+    b(2.444, 1.292, 0.587, 0.432, 0.028, 0.013, denim);
+    for (let i = 0; i < 5; i++)
+      b(2.405, 1.238 - i * 0.049, 0.592, 0.264 - 0.028 * (i % 3), 0.014, 0.008, i === 1 ? coral : steel);
+    books(g, 1.915, 0.75, 0.937, [denim, plum, teal]);
+    b(3.173, 0.757, 0.922, 0.262, 0.012, 0.317, 0x525663);
+    e(3.155, 0.793, 0.921, 0.047, 0.036, 0.079, porcelain);
+    r.plant(3.575, 0.754, 0.506, 0.313);
+
+    // The grey sling curves down between two piped sides. Four glass mounts
+    // and two tension cords support it in the desk window, landing y=1.54.
+    const bed = 2.65;
+    for (let i = -5; i <= 5; i++) {
+      const x = bed + i * 0.095,
+        y = 1.517 + 0.0031 * i * i;
+      b(x, y, 0.51, 0.108, 0.042, 0.518, i % 2 ? 0x9ea8ad : 0xaab4b5, 0, 0, 0.063 * i);
+    }
+    for (const s of sides) {
+      const x = bed + s * 0.51;
+      for (const y of [1.59, 2.117]) {
+        d(x, y, 0.186, x, y, 0.287, 0.059, 0xb2c4c6, 0.034);
+        e(x, y, 0.281, 0.036, 0.036, 0.012, paper);
+      }
+      d(x, 2.117, 0.281, x, 1.612, 0.762, 0.009, dark);
+      d(x, 1.605, 0.261, x, 1.605, 0.772, 0.022, ink);
+      b(x, 1.647, 0.506, 0.057, 0.093, 0.526, 0x828d93);
+    }
+    for (let i = -5; i < 5; i++) {
+      const edge = (k) => [bed + 0.096 * k, 1.522 + 0.0031 * k * k, 0.774];
+      d(...edge(i), ...edge(i + 1), 0.019, 0x737e85);
+    }
+    // White rolling chair with green fabric over the back.
+    solid(g, 2.65, 1.542, 0.746, 0.682);
+    for (let i = 0; i < 5; i++) {
+      const a = (i * tau) / 5,
+        x = 2.65 + 0.317 * Math.cos(a),
+        z = 1.53 + 0.317 * Math.sin(a);
+      d(2.65, 0.147, 1.53, x, 0.082, z, 0.025, paper);
+      e(x, 0.048, z, 0.042, 0.047, 0.036, dark);
+    }
+    d(2.65, 0.102, 1.53, 2.65, 0.392, 1.53, 0.044, steel);
+    e(2.65, 0.399, 1.53, 0.323, 0.062, 0.292, porcelain);
+    b(2.65, 0.717, 1.815, 0.557, 0.571, 0.093, white, 0.11);
+    b(2.65, 0.767, 1.861, 0.496, 0.307, 0.065, 0x82986a, 0.15);
+    for (const s of sides) {
+      d(2.65 + s * 0.27, 0.389, 1.61, 2.65 + s * 0.31, 0.608, 1.547, 0.018, paper);
+      b(2.65 + s * 0.301, 0.616, 1.524, 0.061, 0.037, 0.303, porcelain);
+    }
+
+    // Open window box with a pink pad, clear sightline and light timber steps.
+    // Start (.68,2.01), end (.68,.95,.48), facing the window.
+    solid(g, 0.68, 0.923, 0.883, 1.566);
+    b(0.68, 0.838, 0.475, 0.879, 0.095, 0.594, paper);
+    b(0.68, 0.914, 0.48, 0.784, 0.072, 0.548, 0xf1c3bd);
+    for (const s of sides) {
+      const x = 0.68 + s * 0.42;
+      b(x, 1.147, 0.48, 0.04, 0.624, 0.593, white);
+      b(x, 1.124, 0.782, 0.055, 0.628, 0.059, porcelain);
+      b(x, 0.449, 0.258, 0.064, 0.888, 0.063, white);
+      d(x, 0.455, 0.255, x, 0.791, 0.714, 0.022, steel);
+      e(0.68 + s * 0.333, 0.945, 0.695, 0.053, 0.013, 0.044, 0xcd877d);
+    }
+    // Each tread is an independent top surface, in ascending order.
+    for (let i = 0; i < 5; i++) {
+      const top = 0.16 * (i + 1),
+        z = 1.6 - 0.19 * i;
+      for (const s of sides) b(0.68 + 0.304 * s, (top - 0.05) * 0.5, z, 0.033, top - 0.05, 0.188, honey);
+      b(0.68, top - 0.037, z, 0.666, 0.036, 0.202, oak);
+      b(0.68, top - 0.012, z, 0.659, 0.024, 0.196, 0x6c7589);
+      b(0.68, top - 0.018, z + 0.102, 0.653, 0.019, 0.013, 0x95a1b2);
+    }
+
+    // The tower stands at the far end of the wide window beyond the desk. Start (4.60,1.48), landing (4.60,1.33,.65).
+    solid(g, 4.6, 0.652, 0.936, 0.942);
+    b(4.6, 0.051, 0.652, 0.936, 0.102, 0.941, 0x98806b);
+    for (const s of sides) {
+      const x = 4.6 + s * 0.292;
+      d(x, 0.082, 0.46, x, 1.29, 0.46, 0.067, 0xd2ae78);
+      for (let i = 0; i < 17; i++)
+        d(x, 0.126 + i * 0.068, 0.46, x, 0.137 + i * 0.068, 0.46, 0.069, 0xae8653);
+    }
+    b(4.6, 0.424, 0.69, 0.783, 0.078, 0.688, 0xba9b78);
+    b(4.6, 0.671, 0.677, 0.539, 0.463, 0.466, 0xe1c9a1);
+    b(4.6, 0.671, 0.915, 0.377, 0.37, 0.024, 0x8b6248);
+    b(4.6, 0.665, 0.932, 0.325, 0.312, 0.014, 0x36292a);
+    b(4.6, 0.931, 0.679, 0.668, 0.074, 0.556, 0xb9a48c);
+    b(4.6, 1.277, 0.65, 0.802, 0.09, 0.657, 0xad957b);
+    b(4.6, 1.318, 0.65, 0.793, 0.024, 0.638, 0xead7b6);
+    b(4.6, 1.356, 0.35, 0.799, 0.092, 0.062, 0xceb08a);
+    for (const s of sides) b(4.6 + s * 0.37, 1.354, 0.652, 0.059, 0.107, 0.617, 0xd9c098);
+    d(4.265, 1.261, 0.924, 4.252, 0.994, 0.968, 0.005, walnut);
+    e(4.252, 0.952, 0.971, 0.054, 0.054, 0.053, coral);
+
+    // Two litter trays against the left wall, with scoop and textured mat.
+    solid(g, 0.496, 2.959, 0.794, 1.387);
+    r.rug(0.752, 2.97, 1.293, 1.721, 0x785749, 0xb49373);
+    for (const s of sides) {
+      const z = 2.957 + s * 0.355,
+        c = s < 0 ? 0x959da3 : 0xaca094;
+      b(0.497, 0.154, z, 0.739, 0.237, 0.616, c);
+      b(0.497, 0.263, z, 0.777, 0.052, 0.634, porcelain);
+      b(0.497, 0.285, z, 0.694, 0.017, 0.547, 0xcbbda3);
+      b(0.147, 0.322, z, 0.05, 0.154, 0.611, c);
+      for (let j = 0; j < 11; j++)
+        e(0.264 + 0.048 * j, 0.295, z + 0.172 * Math.sin(8 * j), 0.023, 0.01, 0.023, 0xb3a389);
+    }
+    b(0.377, 0.312, 2.955, 0.186, 0.039, 0.12, teal);
+    d(0.455, 0.311, 2.955, 0.748, 0.357, 2.955, 0.018, teal);
+    // Two dinner bowls on a black tray and a larger steel water bowl.
+    // Stand (4.60,2.55), facing +X to eat.
+    solid(g, 5.027, 2.535, 0.447, 1.203);
+    b(5.027, 0.014, 2.738, 0.444, 0.028, 0.794, 0x393d40);
+    for (const [i, c] of [steel, 0x9abfac, paper].entries()) {
+      const z = [2.098, 2.55, 2.923][i],
+        radius = i === 0 ? 0.192 : 0.149;
+      d(5.015, 0.029, z, 5.015, 0.146, z, radius * 0.784, c, radius);
+      d(5.015, 0.144, z, 5.015, 0.152, z, radius * 0.839, i ? 0x6b3c28 : 0x70b9ca);
+      if (!i) {
+        e(5.021, 0.154, z, 0.098, 0.004, 0.012, 0xd2f1f7);
+        e(5.041, 0.154, z + 0.051, 0.036, 0.004, 0.009, 0xc1e7ef);
+      } else
+        for (let j = 0; j < 13; j++) {
+          const a = (tau * j) / 13,
+            rad = 0.089 - 0.037 * (j % 3);
+          e(
+            5.015 + rad * Math.sin(a),
+            0.156,
+            z + rad * Math.cos(a),
+            0.021,
+            0.013,
+            0.018,
+            j % 2 ? oak : 0xbb7440,
+          );
+        }
+    }
+  });
+
+  r.room(
+    "bath",
+    (g) => {
+      const { box: b, ell: e, rod: d } = g;
+      solid(g, 1.23, 0.502, 2.2, 0.892);
+      // Pale tiled surround, cast bath with recessed interior and a drain.
+      for (let i = 0; i < 8; i++)
+        for (let j = 0; j < 3; j++)
+          b(
+            0.234 + i * 0.29,
+            0.6 + j * 0.172,
+            0.04,
+            0.284,
+            0.165,
+            0.048,
+            (i + j) % 3 ? 0xe1c9ad : 0xf1dfc2,
+          );
+      b(1.23, 0.116, 0.502, 2.19, 0.223, 0.887, porcelain);
+      b(1.23, 0.231, 0.502, 2.06, 0.031, 0.731, 0xb4d6d8);
+      for (const s of sides) {
+        b(1.23, 0.283, 0.502 + 0.385 * s, 2.185, 0.474, 0.093, porcelain);
+        b(1.23, 0.513, 0.502 + 0.385 * s, 2.21, 0.055, 0.128, white);
+        b(1.23 + 1.038 * s, 0.282, 0.502, 0.115, 0.476, 0.724, porcelain);
+        b(1.23 + 1.038 * s, 0.512, 0.502, 0.143, 0.056, 0.731, white);
+      }
+      e(1.95, 0.25, 0.59, 0.05, 0.009, 0.05, dark);
+      d(2.265, 0.54, 0.46, 2.265, 0.684, 0.46, 0.033, steel);
+      d(2.265, 0.684, 0.46, 2.09, 0.684, 0.46, 0.033, steel);
+      for (const z of [0.318, 0.602]) d(2.264, 0.53, z, 2.264, 0.599, z, 0.035, brass);
+      // Hand shower, caddy, folded blue towel and a rubber duck.
+      d(0.298, 0.44, 0.111, 0.298, 1.8, 0.111, 0.02, steel);
+      d(0.298, 1.8, 0.111, 0.506, 1.859, 0.394, 0.022, steel);
+      d(0.506, 1.859, 0.394, 0.547, 1.816, 0.426, 0.096, steel, 0.127);
+      for (const y of [0.85, 1.21]) {
+        b(0.272, y, 0.438, 0.277, 0.026, 0.626, paper);
+        for (let i = 0; i < 3; i++)
+          bottle(g, 0.272, y + 0.015, 0.255 + i * 0.179, 0.164 + 0.048 * i, [coral, teal, straw][i]);
+      }
+      b(0.665, 0.547, 0.903, 0.4, 0.033, 0.18, denim);
+      b(0.665, 0.365, 0.98, 0.402, 0.386, 0.024, denim);
+      for (const y of [0.208, 0.24]) b(0.665, y, 0.996, 0.402, 0.013, 0.01, 0xafd8da);
+      e(1.846, 0.594, 0.883, 0.091, 0.059, 0.056, straw);
+      e(1.797, 0.669, 0.878, 0.054, 0.055, 0.056, straw);
+      e(1.746, 0.655, 0.915, 0.036, 0.013, 0.031, 0xe98432);
+      e(1.79, 0.678, 0.933, 0.008, 0.008, 0.008, ink);
+    },
+    [0.055, 2.52, 1],
+  );
+  r.room(
+    "bath",
+    (g) => {
+      const { box: b, ell: e, rod: d } = g;
+      // Granite vanity and broad walnut-framed mirror beside the tub.
+      solid(g, 0.384, 2.306, 0.646, 1.562);
+      b(0.39, 0.443, 2.306, 0.62, 0.858, 1.523, walnut);
+      b(0.39, 0.888, 2.306, 0.674, 0.068, 1.592, 0xb4a591);
+      b(0.09, 1.456, 2.306, 0.074, 0.924, 1.47, oak);
+      b(0.135, 1.456, 2.306, 0.021, 0.831, 1.358, 0xb2d5dc);
+      for (const s of sides) {
+        b(0.71, 0.47, 2.306 + s * 0.376, 0.026, 0.689, 0.735, 0x8a5543);
+        b(0.727, 0.47, 2.306 + s * 0.376, 0.016, 0.551, 0.605, walnut);
+        e(0.747, 0.697, 2.306 + s * 0.078, 0.025, 0.025, 0.026, brass);
+        b(0.151, 1.46, 2.306 + s * 0.13, 0.011, 0.71, 0.041, 0xe0eeee, 0.6);
+      }
+      e(0.444, 0.922, 2.306, 0.231, 0.044, 0.349, white);
+      e(0.444, 0.954, 2.306, 0.196, 0.03, 0.282, 0xb2cbcc);
+      d(0.227, 0.92, 2.306, 0.227, 1.095, 2.306, 0.021, brass);
+      d(0.227, 1.095, 2.306, 0.392, 1.095, 2.306, 0.022, brass);
+      for (let i = 0; i < 3; i++)
+        bottle(g, 0.296 + 0.133 * i, 0.924, 2.877, 0.195 + 0.033 * i, [teal, paper, coral][i], ink);
+      r.plant(0.375, 0.925, 1.746, 0.333);
+    },
+    [4.305, 0.1, -1],
+  );
+  r.room("bath", (g) => {
+    const { box: b, ell: e, rod: d } = g;
+    // Toilet and paper.
+    solid(g, 3.228, 0.553, 0.716, 0.869);
+    e(3.228, 0.175, 0.586, 0.212, 0.175, 0.245, porcelain);
+    e(3.228, 0.368, 0.651, 0.303, 0.166, 0.341, white);
+    e(3.228, 0.484, 0.651, 0.293, 0.054, 0.365, 0xf7f8f3);
+    b(3.228, 0.581, 0.218, 0.601, 0.626, 0.224, porcelain);
+    b(3.228, 0.908, 0.218, 0.618, 0.047, 0.257, white);
+    b(3.429, 0.789, 0.348, 0.098, 0.031, 0.028, steel);
+    d(3.81, 0.612, 0.47, 3.81, 0.612, 0.616, 0.098, white);
+    d(3.812, 0.612, 0.47, 3.812, 0.612, 0.624, 0.024, oak);
+    solid(g, 3.563, 2.889, 0.58, 0.566);
+    d(3.563, 0, 2.889, 3.563, 0.496, 2.889, 0.236, oak, 0.285);
+    for (let i = 0; i < 8; i++)
+      d(3.563, 0.06 * i, 2.889, 3.563, 0.06 * i + 0.017, 2.889, 0.242 + i * 0.006, honey);
+    for (let i = 0; i < 3; i++)
+      e(3.563, 0.518 + i * 0.058, 2.889, 0.245, 0.064, 0.195, [teal, paper, denim][i]);
+
+    r.rug(1.53, 1.79, 0.71, 1.27, 0x67707c, 0xb6bec3);
+    r.rug(2.47, 1.26, 1.09, 0.64, 0x474c55, 0x989b9b);
+  });
+  r.room(
+    "dining",
+    (g) => {
+      // The open end of the table faces the landing.
+      const { box: b, ell: e, rod: d } = g;
+      r.rug(2.236, 1.586, 2.346, 2.621, 0x33374e, 0x6f7894);
+      // Black metal chairs lining the long edges, pulled in.
+      for (const x of [1.802, 2.67])
+        for (const s of sides) {
+          const z = 1.59 + s * 0.714;
+          solid(g, x, z, 0.459, 0.451);
+          feet(g, x, z, 0.376, 0.362, 0.506, ink, 0.018);
+          b(x, 0.458, z, 0.447, 0.059, 0.406, ink);
+          e(x, 0.492, z, 0.217, 0.036, 0.206, 0x665045);
+          for (const t of sides) {
+            d(x + 0.187 * t, 0.461, z + 0.147 * s, x + 0.206 * t, 0.945, z + 0.229 * s, 0.019, ink);
+            d(x + 0.19 * t, 0.187, z - 0.18, x + 0.19 * t, 0.187, z + 0.18, 0.016, ink);
+          }
+          b(x, 0.92, z + 0.22 * s, 0.441, 0.146, 0.051, coffee);
+          b(x, 0.733, z + 0.19 * s, 0.417, 0.044, 0.033, ink);
+        }
+      for (const x of [1.459, 3.021])
+        for (const z of [1.231, 1.949]) {
+          solid(g, x, z, 0.105, 0.105);
+          b(x, 0.405, z, 0.104, 0.81, 0.104, walnut);
+        }
+      b(2.24, 0.797, 1.59, 1.829, 0.128, 0.979, oak);
+      for (let i = 0; i < 6; i++)
+        b(2.24, 0.876, 1.16 + 0.172 * i, 1.89, 0.056, 0.169, i % 2 ? 0xc89055 : 0xd59d62);
+      b(2.24, 0.909, 1.59, 0.385, 0.011, 1.052, 0x85785c);
+      for (const s of sides) b(2.24 + 0.153 * s, 0.918, 1.59, 0.014, 0.008, 1.05, paper);
+      d(2.24, 0.917, 1.529, 2.24, 1.045, 1.529, 0.098, teal, 0.18);
+      for (let i = 0; i < 7; i++)
+        e(
+          2.24 + 0.095 * Math.cos(i),
+          1.037 + 0.037 * (i % 3),
+          1.529 + 0.098 * Math.sin(i),
+          0.062,
+          0.067,
+          0.065,
+          [0xe38031, coral, straw][i % 3],
+        );
+      books(g, 1.536, 0.906, 1.693, [ink, denim]);
+      for (let i = 0; i < 3; i++)
+        bottle(g, 2.736 + 0.136 * i, 0.907, 1.367, 0.208 + i * 0.02, [straw, paper, teal][i], brass);
+    },
+    [0.38, 0.43, 0],
+  );
+  r.room("dining", (g) => {
+    const { box: b, ell: e, rod: d } = g;
+    // Stacked groceries on the mint cart against the far wall.
+    solid(g, 2.938, 0.214, 1.542, 0.384);
+    for (const s of sides)
+      for (const t of sides) {
+        const x = 2.938 + s * 0.728,
+          z = 0.214 + t * 0.151;
+        e(x, 0.055, z, 0.048, 0.053, 0.023, ink);
+        d(x, 0.083, z, x, 1.062, z, 0.018, teal);
+      }
+    for (let i = 0; i < 3; i++) {
+      const y = 0.128 + i * 0.319;
+      b(2.938, y, 0.214, 1.489, 0.05, 0.354, 0x77b4a7);
+      b(2.938, y + 0.048, 0.388, 1.493, 0.089, 0.022, 0x90c8bd);
+      for (let j = 0; j < 9; j++) {
+        const x = 2.31 + j * 0.153,
+          c = [coral, straw, paper, teal, plum, denim][(i * 2 + j) % 6];
+        if (j % 3 === 1) bottle(g, x, y + 0.03, 0.25, 0.222, c);
+        else {
+          const h = 0.165 + 0.029 * ((j + i) % 4);
+          b(x, y + h * 0.5 + 0.025, 0.237, 0.128, h, 0.155, c);
+          b(x, y + 0.133, 0.322, 0.082, 0.064, 0.016, white);
+          b(x, y + 0.139, 0.333, 0.06, 0.013, 0.008, walnut);
+        }
+      }
+    }
+    solid(g, 0.6, 0.386, 0.734, 0.55);
+    r.box(0.6, 0.386, 0.734, 0.422, 0.55);
+    if (r.cutaway) r.art(0.6, 0.608, 0.304, 0.36, 1);
+    else r.art(0.654, 1.388, 0.634, 0.807, 1);
+    solid(g, 3.671, 2.73, 0.468, 0.486);
+    r.plant(3.671, 0, 2.73, 0.925);
+  });
+
+  r.room(
+    "kitchen",
+    (g) => {
+      const { box: b, ell: e, rod: d } = g;
+      solid(g, 3.434, 0.942, 0.956, 1.855);
+      b(3.478, 0.447, 0.947, 0.903, 0.846, 1.835, 0xe3d7c0);
+      b(3.441, 0.864, 0.946, 0.964, 0.072, 1.863, 0xfaf1df);
+      b(3.433, 0.117, 0.946, 0.897, 0.143, 1.845, 0x766252);
+      for (let i = 0; i < 4; i++) {
+        const z = 0.272 + 0.449 * i;
+        b(3.009, 0.489, z, 0.072, 0.664, 0.424, paper);
+        b(2.967, 0.483, z, 0.024, 0.5, 0.333, white);
+        b(2.939, 0.744, z, 0.029, 0.022, 0.208, steel);
+      }
+      // Black hob with an open spot on the front burner for the cook's pan.
+      b(3.38, 0.904, 0.795, 0.718, 0.012, 0.737, ink);
+      for (const [x, z, rad] of [
+        [3.22, 0.8, 0.179],
+        [3.56, 0.626, 0.122],
+        [3.565, 0.963, 0.117],
+      ]) {
+        d(x, 0.91, z, x, 0.917, z, rad, steel);
+        d(x, 0.917, z, x, 0.92, z, rad - 0.017, dark);
+        d(x, 0.92, z, x, 0.922, z, rad - 0.031, ink);
+      }
+      for (const z of [0.622, 0.742, 0.862, 0.982]) d(3.061, 0.913, z, 3.061, 0.934, z, 0.024, steel);
+      // Spice bottles, chopping board and colorful produce beside the hob.
+      for (let i = 0; i < 5; i++)
+        bottle(
+          g,
+          3.589,
+          0.906,
+          1.229 + 0.128 * i,
+          0.171 + 0.042 * (i % 2),
+          [teal, straw, coral, brass, plum][i],
+          coffee,
+        );
+      b(3.281, 0.923, 1.526, 0.431, 0.039, 0.508, honey, 0, 0.111);
+      for (let i = 0; i < 4; i++) {
+        e(
+          3.2 + 0.119 * (i % 2),
+          0.999,
+          1.433 + 0.134 * (i >> 1),
+          0.061,
+          0.054,
+          0.065,
+          i === 2 ? straw : coral,
+        );
+        e(3.2 + 0.119 * (i % 2), 1.05, 1.433 + 0.134 * (i >> 1), 0.027, 0.009, 0.021, teal);
+      }
+      b(3.261, 0.958, 1.696, 0.221, 0.02, 0.052, steel);
+      b(3.105, 0.959, 1.696, 0.109, 0.024, 0.047, ink);
+    },
+    [-0.29, 1.86, 0],
+  );
+  r.room(
+    "kitchen",
+    (g) => {
+      const { box: b, ell: e, rod: d } = g;
+      // Stainless two-door refrigerator, dispenser and postcard magnets.
+      solid(g, 3.498, 2.437, 0.878, 1.038);
+      b(3.543, 0.962, 2.437, 0.792, 1.869, 1.026, 0x9ca9ad);
+      b(3.543, 1.893, 2.436, 0.798, 0.028, 1.025, 0xc5ced0);
+      for (const s of sides) {
+        b(3.113, 1.173, 2.437 + s * 0.257, 0.101, 1.405, 0.506, 0xc4cacc);
+        b(3.044, 1.14, 2.437 + s * 0.064, 0.046, 0.75, 0.042, dark);
+      }
+      b(3.112, 0.255, 2.436, 0.098, 0.404, 1.018, steel);
+      b(3.041, 0.395, 2.44, 0.052, 0.035, 0.84, dark);
+      b(3.046, 1.129, 2.744, 0.038, 0.471, 0.266, ink);
+      b(3.018, 1.041, 2.744, 0.04, 0.257, 0.219, dark);
+      for (let i = 0; i < 15; i++) {
+        const x = 3.256 + 0.216 * (i % 3) + 0.032 * Math.sin(i),
+          y = 0.532 + 0.272 * Math.floor(i / 3) + 0.042 * Math.cos(i);
+        const c = [coral, teal, plum, denim, straw][i % 5];
+        if (i % 4 === 1) e(x, y, 2.961, 0.07, 0.064, 0.019, c);
+        else {
+          b(x, y, 2.958, 0.158, 0.196, 0.023, paper, 0, 0, 0.17 * Math.sin(i));
+          b(x, y + 0.006, 2.973, 0.119, 0.115, 0.013, c, 0, 0, 0.17 * Math.sin(i));
+          b(x, y - 0.071, 2.973, 0.084, 0.011, 0.009, dark);
+          e(x, y + 0.081, 2.983, 0.027, 0.026, 0.016, brass);
+        }
+      }
+      for (let i = 0; i < 5; i++)
+        e(
+          3.048,
+          1.623 + 0.073 * Math.cos(i),
+          2.071 + i * 0.174,
+          0.021,
+          0.055,
+          0.063,
+          [teal, coral, plum, straw, denim][i],
+        );
+    },
+    [-0.54, 4.13, 1],
+  );
+  r.room(
+    "kitchen",
+    (g) => {
+      const { box: b, ell: e, rod: d } = g;
+      // Sink run with steel dishwasher, inset basin and gooseneck faucet.
+      solid(g, 1.126, 1.491, 1.429, 0.887);
+      b(1.126, 0.444, 1.491, 1.356, 0.843, 0.801, paper);
+      b(1.126, 0.87, 1.491, 1.429, 0.067, 0.887, 0xe5d7c1);
+      b(0.803, 0.445, 1.901, 0.629, 0.81, 0.041, steel);
+      b(0.803, 0.778, 1.927, 0.605, 0.114, 0.029, ink);
+      b(0.803, 0.687, 1.952, 0.503, 0.04, 0.047, porcelain);
+      for (let i = 0; i < 4; i++) e(0.618 + 0.072 * i, 0.774, 1.952, 0.014, 0.014, 0.012, i ? white : teal);
+      for (const s of sides) {
+        b(1.463 + 0.158 * s, 0.461, 1.907, 0.302, 0.726, 0.044, white);
+        b(1.463 + 0.058 * s, 0.708, 1.936, 0.015, 0.116, 0.032, brass);
+      }
+      b(1.396, 0.906, 1.541, 0.639, 0.017, 0.486, steel);
+      b(1.396, 0.916, 1.541, 0.552, 0.014, 0.397, 0x567375);
+      e(1.389, 0.926, 1.552, 0.242, 0.013, 0.167, 0x7fa9b6);
+      d(1.37, 0.907, 1.239, 1.37, 1.212, 1.239, 0.018, steel);
+      d(1.37, 1.212, 1.239, 1.37, 1.212, 1.451, 0.017, steel);
+      d(1.37, 1.227, 1.451, 1.37, 1.112, 1.451, 0.018, steel);
+      bottle(g, 1.636, 0.904, 1.194, 0.166, teal);
+      for (let i = 0; i < 5; i++)
+        d(
+          0.809,
+          0.904 + i * 0.021,
+          1.515,
+          0.809,
+          0.922 + i * 0.021,
+          1.515,
+          0.154,
+          i % 2 ? paper : teal,
+          0.173,
+        );
+      r.plant(0.597, 0.907, 1.21, 0.36);
+    },
+    [-0.95, 3.1, 1],
+  );
+  r.room("kitchen", (g) => {
+    r.rug(2.1, 2.76, 0.76, 1.75, 0x574843, 0xa58472);
+  });
+
+  // The countertop wraps around the end of the stairs. Its glass cupboards
+  // face the sofa through the wide opening, on the sink side of the kitchen.
+  r.room("kitchen", (g) => {
+    const { box: b, ell: e, rod: d } = g;
+    solid(g, 0.68, 0.56, 1.36, 1.03);
+    b(0.342, 1.031, 0.56, 0.68, 2.06, 1.02, 0xede1c8);
+    b(0.985, 0.443, 0.56, 0.601, 0.871, 1.017, paper);
+    b(1.019, 0.878, 0.56, 0.69, 0.056, 1.039, 0xf4ecda);
+    b(1.296, 0.746, 0.56, 0.053, 0.151, 0.978, white);
+    b(1.337, 0.754, 0.56, 0.033, 0.019, 0.173, steel);
+    for (const s of sides) {
+      b(1.303, 0.381, 0.56 + s * 0.246, 0.043, 0.542, 0.478, white);
+      b(1.34, 0.545, 0.56 + s * 0.057, 0.026, 0.121, 0.017, steel);
+    }
+    b(0.85, 1.697, 0.56, 0.411, 0.771, 1.018, 0xeadfc5);
+    b(0.925, 1.305, 0.56, 0.279, 0.028, 0.995, 0xffdf85);
+    for (let j = 0; j < 3; j++) {
+      const z = 0.227 + j * 0.333;
+      b(1.056, 1.696, z, 0.038, 0.748, 0.323, white);
+      b(1.078, 1.708, z, 0.016, 0.639, 0.263, 0x789590);
+      for (let k = 0; k < 3; k++) {
+        const y = 1.407 + k * 0.208;
+        b(1.09, y, z, 0.014, 0.017, 0.263, 0xc6cec1);
+        for (const s of sides)
+          e(1.093, y + 0.061, z + s * 0.058, 0.014, 0.052, 0.051, [porcelain, teal, paper][(k+j)%3]);
+      }
+      b(1.106, 1.454, z + (j === 2 ? -0.117 : 0.117), 0.023, 0.094, 0.015, brass);
+    }
+    // A bowl of oranges, jars, and a black coffee maker by the counter light.
+    d(1.155, 0.908, 0.866, 1.155, 0.991, 0.866, 0.077, honey, 0.143);
+    for (let j = 0; j < 5; j++) e(1.163 + 0.075 * Math.sin(j*1.26), 1.015 + (j%2)*0.046,
+      0.865 + 0.073 * Math.cos(j*1.26), 0.054, 0.057, 0.056, j%2 ? straw : 0xee812d);
+    b(0.935, 1.063, 0.513, 0.234, 0.312, 0.205, ink);
+    b(1.087, 1.18, 0.513, 0.146, 0.09, 0.204, dark);
+    d(1.12, 0.906, 0.516, 1.12, 1.023, 0.516, 0.057, teal);
+    bottle(g, 1.166, 0.906, 0.306, 0.226, coral);
+    bottle(g, 1.017, 0.906, 0.174, 0.281, straw);
+    // Join the worktop to the dishwasher with a short return past the stairs.
+    solid(g, 2.08, 0.146, 1.46, 0.298);
+    b(2.079, 0.441, 0.148, 1.504, 0.855, 0.286, paper);
+    b(2.095, 0.876, 0.179, 1.467, 0.055, 0.286, 0xe5d7c1);
+    b(2.384, 0.439, -0.093, 0.831, 0.846, 0.365, paper);
+    b(2.381, 0.87, -0.099, 0.887, 0.067, 0.261, 0xe5d7c1);
+    for (let j = 0; j < 3; j++) {
+      b(1.604 + j * 0.478, 0.474, 0.298, 0.455, 0.693, 0.038, white);
+      b(1.604 + j * 0.478, 0.751, 0.329, 0.135, 0.021, 0.032, steel);
+    }
+    for (let j = 0; j < 4; j++) bottle(g, 1.582 + j * 0.132, 0.905, 0.166, 0.179 + 0.029 * j,
+      [teal, paper, honey, plum][j], walnut);
+    r.rug(1.957, 0.724, 0.961, 0.531, 0x918374, 0xe3dac6);
+  }, [-1.84, 2.92, 0]);
+
+  r.room("living", (g) => {
+    const { box: b, ell: e, rod: d } = g;
+    // The green sofa sits opposite the TV. Brian can share it with the cat.
+    // Brian at (9.04, 2.15), cat landing at (9.01, .49, 2.79).
+    solid(g, 9.15, 2.15, 0.99, 2.5);
+    feet(g, 9.15, 2.15, 0.812, 2.294, 0.16, coffee, 0.048);
+    b(9.15, 0.244, 2.15, 0.973, 0.31, 2.477, 0x47684b);
+    b(9.509, 0.586, 2.15, 0.247, 0.682, 2.401, 0x5a7a55);
+    for (const z of [1.46, 2.15, 2.84]) {
+      b(9.062, 0.406, z, 0.799, 0.144, 0.669, 0x7c9a65);
+      e(9.044, 0.459, z, 0.386, 0.032, 0.337, 0x91ac79);
+      d(8.661, 0.439, z - 0.321, 8.661, 0.439, z + 0.321, 0.034, 0x88a870);
+      b(9.435, 0.694, z, 0.217, 0.491, 0.67, 0x799860, 0, 0, -0.12);
+      e(9.392, 0.718, z, 0.112, 0.287, 0.34, 0x89a56f, 0, 0, -0.14);
+      e(9.443, 0.952, z, 0.104, 0.061, 0.323, 0x89a56f);
+      for (let i = 0; i < 9; i++)
+        e(8.667, 0.37, z - 0.29 + i * 0.072, 0.019, 0.079, 0.024, 0x668853, -0.07);
+    }
+    for (const sign of sides) {
+      const z = 2.15 + 1.132 * sign;
+      b(9.158, 0.477, z, 0.946, 0.53, 0.221, 0x668654);
+      d(8.694, 0.725, z, 9.529, 0.725, z, 0.116, 0x94b478);
+      e(8.694, 0.725, z, 0.024, 0.106, 0.105, 0x85a56e);
+    }
+    // A bunched cranberry throw and a little plaid blanket.
+    b(9.02, 0.51, 1.458, 0.81, 0.039, 0.611, 0xc99e67);
+    b(8.628, 0.351, 1.458, 0.037, 0.342, 0.609, 0xc99e67);
+    for (let i = 0; i < 7; i++) {
+      const c = i % 2 ? 0x6b4c4f : 0x6a7b82,
+        z = 1.18 + 0.091 * i;
+      b(9.025, 0.532, z, 0.819, 0.005, 0.023, c);
+      b(8.609, 0.355, z, 0.006, 0.349, 0.023, c);
+      b(8.67 + 0.122 * i, 0.536, 1.458, 0.01, 0.005, 0.605, c);
+    }
+    for (let i = 0; i < 6; i++) {
+      const z = 1.194 + i * 0.091,
+        c = i % 2 ? 0x8d3342 : 0xaa4351;
+      e(9.425, 0.951, z, 0.201, 0.079, 0.091, c);
+      e(9.219, 0.772, z, 0.139, 0.304, 0.087, c, 0, 0, -0.44);
+      e(8.955, 0.569, z, 0.342, 0.04 + (i % 3) * 0.021, 0.079, c);
+      e(8.633, 0.424, z, 0.073, 0.158 + (i % 3) * 0.048, 0.075, c, 0, 0, -0.18);
+    }
+    e(9.249, 0.643, 3.055, 0.131, 0.202, 0.186, 0xffebbe, 0.16, -0.22, -0.27);
+    for (let i = -1; i <= 1; i++)
+      e(9.128, 0.667, 3.062 + 0.071 * i, 0.012, 0.039, 0.022, i ? coral : teal, -0.31);
+    // The little cabinet beside the arm has mismatched wooden drawers.
+    solid(g, 9.315, 0.495, 0.588, 0.722);
+    feet(g, 9.315, 0.495, 0.476, 0.613, 0.226, walnut);
+    b(9.315, 0.466, 0.495, 0.56, 0.523, 0.713, coffee);
+    for (let i = 0; i < 6; i++) {
+      const z = 0.22 + i * 0.11;
+      b(9.026, 0.46, z, 0.026, 0.432, 0.1, [walnut, honey, coral, ink, paper, oak][i]);
+      e(9.001, 0.568, z, 0.022, 0.018, 0.018, brass);
+    }
+    lamp(g, 9.33, 0.73, 0.627, 0.416);
+    books(g, 9.298, 0.73, 0.307, [denim, honey]);
+
+    // The dark wooden trunk doubles as a coffee table. Leave a walkable
+    // channel between the trunk and the cushions for the approach at x=8.22.
+    solid(g, 7.375, 2.15, 0.659, 1.224);
+    b(7.375, 0.201, 2.15, 0.632, 0.396, 1.207, 0x694332);
+    b(7.375, 0.443, 2.15, 0.659, 0.082, 1.224, 0x80553e);
+    for (const i of sides) {
+      b(7.375, 0.201, 2.15 + i * 0.576, 0.644, 0.39, 0.056, coffee);
+      b(7.375, 0.208, 2.15 + i * 0.614, 0.162, 0.021, 0.03, brass);
+      b(7.375, 0.206, 2.15 + i * 0.626, 0.121, 0.018, 0.018, coffee);
+      b(7.299, 0.5, 2.153 + i * 0.347, 0.067, 0.029, 0.229, ink, 0, 0.376 * i);
+      for (let j = 0; j < 5; j++)
+        e(
+          7.327 - j * 0.014,
+          0.518,
+          2.153 + i * (0.417 - j * 0.036),
+          0.012,
+          0.006,
+          0.009,
+          j ? paper : coral,
+        );
+    }
+    b(7.04, 0.34, 2.15, 0.026, 0.195, 0.061, brass);
+    e(7.03, 0.273, 2.15, 0.024, 0.055, 0.056, honey);
+    e(7.006, 0.278, 2.15, 0.009, 0.018, 0.018, coffee);
+
+    // A limewashed mantel over the brickwork, behind the TV and console.
+    solid(g, 0.439, 2.188, 0.754, 2.011);
+    b(0.262, 0.039, 2.188, 0.504, 0.078, 2.154, 0xb89676);
+    b(0.204, 0.824, 2.188, 0.247, 1.486, 1.981, 0xd4ac86);
+    for (let i = 0; i < 11; i++)
+      for (let j = 0; j < 5; j++)
+        b(
+          0.232,
+          0.16 + 0.131 * i,
+          1.41 + j * 0.391,
+          0.211,
+          0.121,
+          0.376,
+          [0x8c563e, 0xa36748, 0x9b6545][(i + 2 * j) % 3],
+        );
+    b(0.338, 0.488, 2.188, 0.026, 0.791, 0.98, coffee);
+    b(0.25, 1.574, 2.188, 0.404, 0.081, 2.041, porcelain);
+    b(0.276, 1.63, 2.188, 0.463, 0.057, 2.119, white);
+    for (const i of sides) {
+      const z = 2.188 + i * 0.865;
+      b(0.235, 1.785, z, 0.21, 0.25, 0.214, ink);
+      for (const y of [1.742, 1.852]) {
+        e(0.343, y, z, 0.009, 0.047, 0.047, 0x5b5662);
+        e(0.35, y, z, 0.007, 0.027, 0.027, ink);
+      }
+    }
+    feet(g, 0.583, 2.188, 0.296, 1.649, 0.116, ink);
+    b(0.575, 0.298, 2.188, 0.414, 0.391, 1.807, 0x403539);
+    b(0.583, 0.516, 2.188, 0.445, 0.063, 1.823, walnut);
+    for (let i = -1; i <= 1; i++) {
+      const z = 2.188 + i * 0.588;
+      b(0.783, 0.301, z, 0.029, 0.333, 0.563, ink);
+      for (let j = -2; j <= 2; j++) b(0.801, 0.302 + j * 0.055, z, 0.01, 0.018, 0.538, 0x4d4041);
+      e(0.815, 0.339, z - 0.232, 0.017, 0.017, 0.017, brass);
+    }
+    b(0.585, 0.589, 2.188, 0.234, 0.085, 0.704, ink);
+    b(0.594, 1.071, 2.188, 0.092, 0.936, 1.638, 0x27252b);
+    b(0.648, 1.077, 2.188, 0.022, 0.849, 1.562, 0x477589);
+    e(0.663, 1.24, 1.946, 0.008, 0.141, 0.14, 0xffce7b);
+    for (let i = 0; i < 3; i++) {
+      const z = 1.415 + 0.411 * i,
+        x = 0.678 + i * 0.005;
+      g.tri(
+        [x, 0.791, z],
+        [x, 0.791, z + 0.705],
+        [x, 1.141 + 0.097 * (i % 2), z + 0.376],
+        i === 1 ? 0x25495e : 0x1e3946,
+      );
+    }
+    b(0.691, 0.733, 2.188, 0.012, 0.154, 1.556, 0x4b9695);
+    for (let i = 0; i < 4; i++) b(0.702, 0.679 + 0.032 * i, 1.945, 0.012, 0.01, 0.296 - 0.047 * i, straw);
+    e(0.646, 0.63, 2.922, 0.011, 0.01, 0.009, coral);
+    // Corrugated scratcher along the hearth.
+    solid(g, 1.017, 2.155, 0.327, 0.872);
+    for (let i = -6; i <= 6; i++) {
+      const h = 0.157 + i * i * 0.0024;
+      b(1.017, h / 2, 2.155 + 0.065 * i, 0.313, h, 0.067, 0xad8c6e);
+      b(1.017, h, 2.155 + 0.065 * i, 0.326, 0.042, 0.067, i % 2 ? 0xdaba8b : 0xe3c79b);
+    }
+    // Built-in shelves run from the TV mantel to the kitchen jamb.
+    solid(g, 0.276, 0.533, 0.474, 1.155);
+    b(0.104, 0.702, 0.532, 0.077, 1.389, 1.128, 0x746053);
+    for (const z of [-0.02, 1.085]) b(0.259, 0.697, z, 0.403, 1.395, 0.048, white);
+    for (let i = 0; i < 4; i++) {
+      const y = 0.042 + i * 0.334;
+      b(0.264, y, 0.53, 0.414, 0.047, 1.078, paper);
+      for (let j = 0; j < 15; j++) {
+        const h = 0.202 + ((j * 3 + i) % 5) * 0.02;
+        const cover = [teal, ink, coffee, denim, paper, plum, coral, straw][(j * 5 + i) % 8];
+        const z = 0.04 + j * 0.07;
+        b(0.301, y + 0.024 + h / 2, z, 0.269, h, 0.062, cover);
+        b(0.437, y + 0.071, z, 0.006, 0.014, 0.058, paper);
+      }
+    }
+    b(0.267, 1.392, 0.532, 0.477, 0.086, 1.183, white);
+    for (const z of [0.335, 0.732]) {
+      b(0.209, 1.643, z, 0.066, 0.424, 0.371, ink);
+      b(0.247, 1.641, z, 0.018, 0.376, 0.33, paper);
+      e(0.26, 1.683, z, 0.012, 0.096, 0.081, dark);
+      e(0.26, 1.518, z, 0.012, 0.06, 0.124, 0x59616a);
+    }
+    solid(g, 0.714, 0.243, 0.463, 0.571);
+    r.box(0.714, 0.243, 0.451, 0.331, 0.562);
+
+    // A quilted swivel stool with a grey throw and two padded pet steps.
+    // They occupy the TV side of the opening, leaving the other side clear.
+    solid(g, 1.751, 0.264, 0.637, 0.637);
+    d(1.751, 0.013, 0.264, 1.751, 0.057, 0.264, 0.297, ink, 0.261);
+    d(1.751, 0.055, 0.264, 1.751, 0.667, 0.264, 0.055, dark);
+    e(1.751, 0.689, 0.264, 0.318, 0.088, 0.321, 0x485252);
+    for (let col = -1; col <= 1; col++)
+      for (const y of [0.826, 1.004])
+        e(1.624 + col * 0.121, y, 0.086 - col * 0.153, 0.124, 0.121, 0.108, 0x606c67, 0, 0.9);
+    e(1.798, 0.756, 0.324, 0.349, 0.043, 0.283, 0x94918c, 0, 0.9);
+    for (let j = -3; j <= 3; j++) {
+      const drop = 0.117 + 0.043 * Math.abs(j);
+      e(1.931 + j * 0.064, 0.766 - drop / 2, 0.481 - j * 0.079,
+        0.083, drop / 2 + 0.013, 0.037, j % 2 ? 0x918e8a : 0x99968f, 0, 0.9);
+    }
+    solid(g, 2.414, 0.467, 0.695, 0.473);
+    for (let i = 0; i < 2; i++) {
+      const x = 2.242 + i * 0.342, h = 0.366 - i * 0.181;
+      b(x, h / 2, 0.467, 0.34, h, 0.46, coffee);
+      b(x, h, 0.467, 0.342, 0.019, 0.462, 0x76513d);
+    }
+    d(2.257, 0.01, 0.823, 2.257, 0.092, 0.823, 0.085, dark, 0.123);
+    d(2.257, 0.093, 0.823, 2.257, 0.099, 0.823, 0.102, 0x86b8c5);
+
+    // Chrome appliance rack on the section of wall between kitchen and hall.
+    const rack = (livingWall.kitchen[1] + livingWall.hall[0]) / 2;
+    solid(g, rack, 0.158, 1.429, 0.435);
+    for (const i of sides)
+      for (const j of sides) {
+        const x = rack + i * 0.689, z = 0.158 + j * 0.198;
+        d(x, 0.014, z, x, 1.063, z, 0.016, steel);
+        e(x, 0.023, z, 0.029, 0.022, 0.029, ink);
+      }
+    for (const y of [0.132, 0.364, 1.02]) {
+      b(rack, y, 0.158, 1.426, 0.038, 0.429, steel);
+      for (let j = 0; j < 14; j++) {
+        const x = rack - 0.686 + 0.1 * j;
+        d(x, y - 0.021, 0.374, x + 0.05, y + 0.018, 0.374, 0.005, dark);
+        d(x + 0.05, y + 0.018, 0.374, x + 0.1, y - 0.021, 0.374, 0.005, dark);
+      }
+    }
+    // Board games underneath, then the mixer, blender and pressure cooker.
+    for (let j = 0; j < 6; j++) {
+      const x = rack + (j % 3 - 1) * 0.434, y = 0.194 + 0.092 * (j >> 1);
+      b(x, y, 0.177, 0.418, 0.089, 0.329, [teal, paper, plum, coral, denim, ink][j]);
+      b(x, y, 0.344, 0.278, 0.023, 0.006, j === 1 ? ink : paper);
+    }
+    const mixer = rack - 0.472;
+    b(mixer, 0.415, 0.161, 0.352, 0.064, 0.307, teal);
+    b(mixer, 0.62, 0.079, 0.111, 0.377, 0.139, teal);
+    e(mixer, 0.808, 0.179, 0.143, 0.096, 0.204, teal);
+    d(mixer, 0.801, 0.275, mixer, 0.601, 0.275, 0.014, steel);
+    d(mixer, 0.441, 0.218, mixer, 0.654, 0.218, 0.09, steel, 0.153);
+    b(rack, 0.464, 0.207, 0.288, 0.158, 0.28, ink);
+    b(rack, 0.474, 0.358, 0.247, 0.099, 0.035, coral);
+    d(rack, 0.544, 0.209, rack, 0.836, 0.209, 0.085, 0x7da29e, 0.131);
+    d(rack, 0.837, 0.209, rack, 0.872, 0.209, 0.137, ink);
+    const pot = rack + 0.442;
+    d(pot, 0.401, 0.163, pot, 0.735, 0.163, 0.183, steel);
+    b(pot, 0.572, 0.346, 0.189, 0.222, 0.029, dark);
+    b(pot, 0.603, 0.364, 0.129, 0.054, 0.013, ink);
+    d(pot, 0.735, 0.163, pot, 0.821, 0.163, 0.203, ink, 0.174);
+    b(pot, 0.859, 0.163, 0.169, 0.075, 0.061, ink);
+    // Food processor and a cookbook propped open on the top shelf.
+    d(mixer, 1.039, 0.148, mixer, 1.195, 0.148, 0.167, dark);
+    d(mixer, 1.196, 0.148, mixer, 1.412, 0.148, 0.159, 0xa5bcb5);
+    d(mixer, 1.413, 0.148, mixer, 1.438, 0.148, 0.166, porcelain);
+    d(mixer, 1.438, 0.148, mixer, 1.588, 0.148, 0.069, 0x8fa9ac);
+    books(g, rack - 0.103, 1.039, 0.168, [coral, denim, teal]);
+    for (const s of sides) {
+      const x = rack + 0.31 + s * 0.144;
+      b(x, 1.218, 0.178, 0.287, 0.379, 0.033, paper, -0.43, -s * 0.13);
+      e(x, 1.236, 0.2, 0.088, 0.079, 0.013, s > 0 ? coral : teal, -0.43, -s * 0.13);
+      for (let j = 0; j < 3; j++)
+        b(x, 1.106 + j * 0.019, 0.262 - j * 0.009, 0.161, 0.007, 0.009, coffee, -0.43, -s * 0.13);
+    }
+
+    // Matching buttoned armchairs, each with its own blanket. The bentwood
+    // footstool is on the left when looking out toward the street.
+    for (const side of sides) {
+      const x = 4.85 + 1.117 * side,
+        z = 3.073;
+      const throwColor = side > 0 ? 0x83929a : 0x435573;
+      solid(g, x, z, 0.918, 0.889);
+      for (const i of sides)
+        for (const j of sides)
+          d(x + 0.38 * i, 0.004, z + j * 0.359, x + 0.305 * i, 0.282, z + 0.277 * j, 0.034, coffee, 0.047);
+      b(x, 0.306, z, 0.825, 0.181, 0.772, 0xc9bcaa);
+      b(x, 0.771, z + 0.28, 0.857, 0.674, 0.175, 0xe1d6be, 0.11);
+      e(x, 0.799, z + 0.202, 0.421, 0.343, 0.11, 0xe6ddc8, 0.11);
+      for (const i of sides) {
+        const p = x + i * 0.389;
+        b(p, 0.489, z - 0.041, 0.131, 0.319, 0.724, 0xd7cdb8);
+        d(p, 0.637, z - 0.391, p, 0.637, z + 0.272, 0.067, 0xe9e0cd);
+        d(p, 0.589, z + 0.153, p, 1.047, z + 0.245, 0.074, 0xe6dac4);
+        e(p, 1.043, z + 0.246, 0.075, 0.07, 0.079, 0xe6dac4);
+      }
+      for (const dy of [-0.087, 0.087])
+        for (let i = -1; i <= 1; i++)
+          e(
+            x + i * 0.145,
+            0.803 + dy,
+            z + 0.094 + 0.104 * dy + 0.008 * i * i,
+            0.019,
+            0.019,
+            0.016,
+            0xb6ab9a,
+          );
+      b(x, 0.428, z - 0.099, 0.653, 0.149, 0.582, 0xddd0b7);
+      b(x, 0.511, z - 0.118, 0.646, 0.047, 0.562, throwColor);
+      for (let i = -3; i <= 3; i++)
+        e(x + i * 0.084, 0.525, z - 0.136, 0.057, 0.02 + (i % 3) * 0.005, 0.271, throwColor);
+    }
+    solid(g, 5.968, 2.255, 0.765, 0.584);
+    b(5.968, 0.364, 2.255, 0.671, 0.124, 0.568, 0x4a4750, 0.081);
+    for (const sign of sides) {
+      const x = 5.968 + 0.354 * sign;
+      b(x, 0.363, 2.252, 0.074, 0.066, 0.57, honey, 0.081);
+      for (const j of sides) d(x, 0.004, 2.251 + 0.288 * j, x, 0.366, 2.251 + 0.244 * j, 0.032, oak);
+    }
+    // Window tree. The padded top is exactly 1.39 m above the floor.
+    solid(g, 4.85, 3.22, 0.953, 0.86);
+    b(4.85, 0.028, 3.209, 0.881, 0.055, 0.633, 0x806650);
+    function sisal(x, z, low, high, radius) {
+      d(x, low, z, x, high, z, radius, 0xdcb988);
+      const n = Math.floor((high - low) / 0.044);
+      for (let i = 0; i < n; i++)
+        d(x, low + i * 0.044, z, x, low + 0.014 + i * 0.044, z, radius + 0.003, 0xbe975f);
+    }
+    sisal(4.574, 3.196, 0.054, 1.287, 0.059);
+    sisal(5.058, 3.308, 0.055, 0.452, 0.072);
+    sisal(5.058, 3.308, 0.882, 1.287, 0.054);
+    b(4.56, 0.663, 3.05, 0.424, 0.06, 0.428, 0x987860);
+    b(4.56, 0.696, 3.05, 0.401, 0.028, 0.414, 0xe9d8b6);
+    for (const y of [0.466, 0.865]) b(5.058, y, 3.319, 0.437, 0.043, 0.42, walnut);
+    for (const sign of sides) b(5.058 + sign * 0.194, 0.666, 3.319, 0.041, 0.379, 0.399, 0xe2d7bd);
+    e(5.058, 0.51, 3.319, 0.179, 0.044, 0.184, 0xf6e5cb);
+    b(4.85, 1.292, 3.3, 0.73, 0.048, 0.554, walnut);
+    b(4.85, 1.333, 3.3, 0.719, 0.046, 0.55, 0xe8dbc1);
+    e(4.85, 1.353, 3.3, 0.338, 0.037, 0.256, 0x454252);
+    for (const sign of sides) e(4.85 + 0.304 * sign, 1.378, 3.3, 0.057, 0.056, 0.239, 0x555163);
+    const swing = 0.035 * Math.sin(r.time * 2.29);
+    d(5.18, 1.284, 3.077, 5.18 + swing, 0.995, 3.077, 0.006, coffee);
+    for (let i = 0; i < 3; i++)
+      e(
+        5.18 + swing * (0.32 + 0.34 * i),
+        1.192 - 0.098 * i,
+        3.077,
+        0.031,
+        0.034,
+        0.031,
+        i === 2 ? coral : 0x79543a,
+      );
+    // Soft mint woven basket below the tower, clear of the jumping path.
+    b(5.043, 0.113, 2.965, 0.44, 0.202, 0.29, 0x749489);
+    b(5.043, 0.214, 2.965, 0.4, 0.011, 0.252, 0x50746b);
+    for (let i = 0; i < 6; i++)
+      b(5.043, 0.042 + 0.035 * i, 2.965, 0.447, 0.019, 0.298, i === 5 ? 0xc4dfc5 : 0x9cbbac);
+    for (const side of sides) e(5.043 + 0.199 * side, 0.213, 2.965, 0.017, 0.046, 0.067, 0xc4dfc5);
+    solid(g, 6.861, 3.065, 0.319, 0.311);
+    b(6.861, 0.021, 3.065, 0.32, 0.042, 0.321, oak);
+    sisal(6.861, 3.065, 0.041, 0.851, 0.102);
+    b(6.861, 0.863, 3.065, 0.263, 0.037, 0.269, walnut);
+  });
+}
+
+
+// Window views are miniature scenery, entirely modeled in the game.
+function homeWindow(g, x, y, w, h, slider = false) {
+  const frame = 0xfffaed;
+  g.box(x, y, 0.083, w + 0.13, h + 0.16, 0.078, 0xd6c9b5);
+  g.box(x, y, 0.137, w, h, 0.062, 0xc3e3e7);
+  g.box(x, y - h * 0.29, 0.173, w, 0.42 * h, 0.012, 0x9bbb66);
+  for (let i = 0; i < 8; i++) {
+    const u = x + ((i + 0.5) / 8 - 0.5) * w;
+    g.ell(
+      u,
+      y - 0.047 * h + 0.064 * Math.sin(i * 27),
+      0.185,
+      w * 0.062,
+      h * (0.12 + (i % 3) * 0.047),
+      0.018,
+      i % 2 ? 0x81a971 : 0x649577,
+    );
+    g.box(u, y - h * 0.173, 0.21, w * 0.121, h * 0.16, 0.018, 0xb4916d);
+  }
+  if (slider) {
+    g.box(x, y - 0.39 * h, 0.228, w, h * 0.22, 0.013, 0xd39766);
+    for (let i = 0; i < 4; i++) g.box(x, y - h * (0.31 + i * 0.052), 0.24, w, 0.012, 0.014, 0xb98055);
+    for (let i = -1; i <= 1; i++)
+      g.box(x + i * w * 0.36, y - h * 0.25, 0.246, 0.051, h * 0.21, 0.018, 0x946541);
+    g.box(x, y - h * 0.15, 0.26, w, 0.05, 0.02, 0x8f5e3a);
+    g.box(x - 0.071, y, 0.284, 0.035, 0.26, 0.042, 0x4d534c);
+  } else g.box(x, y + 0.14 * h, 0.239, w, 0.043, 0.04, frame);
+  for (let side of [-1, 1]) {
+    g.box(x + side * w * 0.5, y, 0.229, 0.078, h + 0.1, 0.106, frame);
+    g.box(x, y + side * h * 0.5, 0.229, w + 0.12, 0.075, 0.105, frame);
+  }
+  g.box(x, y, 0.24, 0.055, h, 0.062, frame);
+  g.box(x, y - h * 0.5, 0.24, w + 0.2, 0.064, 0.25, frame);
+}
+function homeShell(
+  brush,
+  f,
+  map,
+  { lowView = false, fullBay = false, profile = false, atPost = false, climbing = false } = {},
+) {
+  const g = brush([0, 0, 0]),
+    depth = 16.7,
+    cream = 0xfff5df,
+    oak = 0xb67745;
+  // End grain along the cut edge, honey oak boards and two runs of tile.
+  g.box(4.9, -0.126, depth / 2, 9.97, 0.23, depth + 0.15, 0x76523f);
+  g.box(4.9, -0.032, depth / 2, 9.83, 0.05, depth, 0x9b643d);
+  const colors = f ? [0xd9a468, 0xe3b579, 0xd8a46e, 0xe2af70] : [0xd8b181, 0xe3bf90, 0xd8ae7d, 0xdcb185];
+  for (let i = 0; i < 49; i++) {
+    const end = f ? depth : 8.5;
+    let a = 0,
+      b = 0.79 + ((i * 1.71) % 2.6);
+    for (let j = 0; a < end; j++) {
+      b = Math.min(b, end);
+      g.box(0.1 + 0.2 * i, -0.012, (a + b) / 2, 0.199, 0.024, b - a - 0.006, colors[(i * 17 + j * 11) % 4]);
+      a = b;
+      b += 2.36 + ((j * 11 + i * 31) % 7) * 0.146;
+    }
+  }
+  function tile(x, z, w, d, n, m, c) {
+    g.box(x + w / 2, 0.001, z + d / 2, w, 0.004, d, 0xaaa096);
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++)
+        g.box(
+          x + (w * (i + 0.5)) / n,
+          0.004,
+          z + (d * (j + 0.5)) / m,
+          w / n - 0.012,
+          0.005,
+          d / m - 0.012,
+          c[(i + 3 * j) % c.length],
+        );
+  }
+  if (f) tile(0, 4, 4, 3.3, 9, 7, [0xf1dfbf, 0xefdbbb, 0xf2e3ce]);
+  else {
+    tile(6.96, 10.3, 2.84, 3.48, 7, 9, [0x85959a, 0x91a0a1, 0x8d999d]);
+    tile(0, 8.5, 4.65, 8.2, 4, 6, [0xb0afaa, 0xb8b5af, 0xb7b4b0]);
+    tile(4.65, 8.5, 2.31, 8.2, 3, 10, [0xc9c3b6, 0xc7c3b9]);
+  }
+  function wall(x, z, w, d, h, color) {
+    const at = (y, height, extra, c) =>
+      g.box(x + w / 2, y, z + d / 2, w + 0.103 + extra, height, d + 0.103 + extra, c);
+    at(h / 2, h, 0, color);
+    at(0.082, 0.158, 0.044, cream);
+    at(h + 0.008, 0.057, 0.034, h < 1 ? 0xc89c73 : cream);
+  }
+  wall(0, 0, 9.8, 0, map ? 0.46 : 2.54, 0xf4ebda);
+  wall(0, 0, 0, depth, map || lowView ? 0.45 : 1.83, 0xe7decd);
+  if (!f && !map) {
+    wall(9.8, 0, 0, 4.5, 2.34, 0xe7decd);
+    wall(9.8, 4.5, 0, 4, 2.29, 0xceded6);
+    wall(9.8, 8.5, 0, depth - 8.5, 0.26, 0xd2e2d8);
+  } else if (f && !map && !lowView) {
+    wall(9.8, 0, 0, 6.56, 2.39, 0xeadbce);
+    wall(9.8, 6.56, 0, 6.34, 0.26, 0xd2e2d8);
+    wall(9.8, 12.9, 0, 3.8, 2.09, 0xe6daca);
+  } else wall(9.8, 0, 0, depth, 0.26, 0xd2e2d8);
+  wall(0, depth, 9.8, 0, 0.21, 0xf5e5ca);
+  partitions(f, (x, z, w, d) => {
+    // Look through the bedroom doorway at the cubby face and hanging gowns.
+    if (atPost && x === 4.5 && d && z >= 6) return;
+    const height = map ? 0.29 : interiorWallHeight;
+    wall(x, z, w, d, height, z === 10.3 && x === 6.96 ? (f ? 0xeadccc : 0xb9ced2) : 0xf1e9d8);
+    if (d)
+      for (const sign of [-1, 1])
+        g.box(x, height * 0.5, z + d * 0.5 + sign * d * 0.5, 0.155, height, 0.086, cream);
+  });
+  if (!map) {
+    if (f) {
+      // A separate low window over the steps and a wide garden view at the desk.
+      homeWindow(g, 0.73, 1.57, 1.14, 1.26);
+      homeWindow(g, 3.36, 1.63, 3.61, 1.44);
+      homeWindow(g, 6.89, 1.51, 1.55, 1.37);
+      homeWindow(g, 8.58, 1.51, 1.55, 1.37);
+    } else {
+      homeWindow(g, 1.68, 1.48, 2.2, 1.33);
+      homeWindow(g, 6.23, 1.145, 1.89, 2.22, true);
+      g.box(6.23, 0.012, 0.57, 1.77, 0.02, 0.58, 0x516d69);
+      for (let i = 0; i < 14; i++) g.box(5.41 + 0.126 * i, 0.023, 0.57, 0.018, 0.006, 0.53, 0x7a9990);
+    }
+  }
+  if (map) {
+    // Color the window openings and the sliding door on the floor plan.
+    const openings = f
+      ? [
+          [0.73, 1.14],
+          [3.36, 3.61],
+          [6.89, 1.55],
+          [8.58, 1.55],
+        ]
+      : [
+          [1.68, 2.2],
+          [6.23, 1.89],
+        ];
+    for (const [x, width] of openings) {
+      g.box(x, 0.501, 0.023, width, 0.056, 0.173, cream);
+      g.box(x, 0.537, 0.023, width - 0.05, 0.026, 0.093, 0x63a8ae);
+      for (const dx of [-0.5, 0, 0.5]) g.box(x + width * dx, 0.542, 0.023, 0.043, 0.044, 0.163, cream);
+    }
+  }
+  // Oak thresholds and the runner along the bedroom hall.
+  if (!f && !profile) {
+    g.box(6.23, 0.018, 4.5, 1.26, 0.034, 0.124, 0xad673d);
+    g.box(4.5, 0.018, 5.36, 0.117, 0.034, 1.28, 0xad673d);
+    g.box(4.5, 0.018, 7.87, 0.117, 0.034, 0.98, 0xad673d);
+    for (const [x, z] of [
+      [4.65, 13.39],
+      [6.96, 12.04],
+    ])
+      g.box(x, 0.023, z, 0.139, 0.046, 1.33, 0xb68053);
+    // Hall storage on either side of the bathroom. Only the passage is open.
+    for (const [z, d] of [
+      [8.5, 1.8],
+      [13.78, 2.92],
+    ]) {
+      const height = map ? 0.26 : 0.52;
+      g.box(8.38, height / 2, z + d / 2, 2.81, height, d - 0.04, 0xd7cabc);
+      for (const side of [-1, 1]) {
+        g.box(6.92, height / 2, z + d / 2 + d * 0.226 * side, 0.079, height - 0.088, d * 0.445, cream);
+        g.ell(6.85, height * 0.5, z + d / 2 + 0.103 * side, 0.033, 0.033, 0.033, oak);
+      }
+    }
+    // The lower exit and the vehicle door are distinct from the hall door.
+    const backDoor = brush([-0.85, 0, 0]);
+    backDoor.box(5.44, 0.99, 15.99, 0.124, 1.97, 1.18, 0x456d6e);
+    backDoor.box(5.547, 1.503, 15.99, 0.105, 0.522, 0.761, 0xc7e1dc);
+    for (const z of [15.66, 15.98, 16.3]) backDoor.box(5.605, 1.504, z, 0.054, 0.54, 0.046, cream);
+    backDoor.ell(5.574, 1.011, 16.433, 0.068, 0.066, 0.066, 0xc7a343);
+    backDoor.box(5.988, 0.016, 15.99, 0.832, 0.026, 1.132, 0x526d6c);
+    // A cutaway strip of the overhead door and its concrete apron.
+    g.box(2.27, 0.157, 14.53, 4.35, 0.268, 0.17, 0xe1e3df);
+    for (let j = 0; j < 5; j++) g.box(0.568 + j * 0.86, 0.314, 14.53, 0.77, 0.041, 0.137, 0x739da2);
+    for (const x of [0.15, 4.4]) g.box(x, 0.287, 14.53, 0.137, 0.568, 0.17, 0x929590);
+    g.box(2.3, 0.018, 15.96, 4.53, 0.03, 1.27, 0xada698);
+    for (let j = 0; j < 4; j++) g.box(0.56 + 1.16 * j, 0.014, 14.92, 1.15, 0.031, 0.74, 0xc3bbb1);
+  } else if (f) {
+    for (const [x, z] of [
+      [4, 5.68],
+      [5.4, 5.68],
+      [1.84, 8.1],
+    ])
+      g.box(x, 0.023, z, 0.139, 0.046, 1.33, 0xb68053);
+    g.box(4.7, 0.023, 4, 1.4, 0.046, 0.139, 0xb68053);
+    g.box(5.48, 0.024, 9.75, 0.137, 0.047, 1.6, 0xb68053);
+    // Wide cased openings with short white jambs and continuous wood flooring.
+    for (const [left, right] of [livingWall.kitchen, livingWall.hall]) {
+      g.box((left + right) / 2, 0.015, livingWall.z, right - left, 0.029, 0.137, 0xc28f60);
+      for (const x of [left, right]) {
+        const h = map ? 0.33 : 0.46;
+        g.box(x, h / 2, livingWall.z, 0.117, h, 0.205, cream);
+        g.box(x, 0.074, livingWall.z, 0.15, 0.148, 0.231, 0xfffbed);
+      }
+    }
+    // Exterior door on the left as you walk from dining toward the street.
+    const entry = brush([9.755, 0, 11.6], -Math.PI / 2);
+    entry.box(0, 1.055, 0, 1.46, 2.11, 0.14, 0x8b613e);
+    entry.box(0, 1.05, 0.061, 1.28, 2.035, 0.067, 0xf9f5dd);
+    for (const x of [-0.366, 0, 0.366])
+      for (const y of [1.27, 1.728]) {
+        entry.box(x, y, 0.104, 0.306, 0.41, 0.021, 0x709a98);
+        entry.box(x, y, 0.12, 0.249, 0.364, 0.014, 0xc7e3e8);
+      }
+    for (const x of [-0.277, 0.277]) entry.box(x, 0.565, 0.098, 0.463, 0.754, 0.044, 0xe4dac6);
+    entry.ell(0.51, 0.954, 0.159, 0.062, 0.062, 0.061, 0xc89749);
+    entry.box(0, 0.019, 0.54, 1.42, 0.032, 0.832, 0x537574);
+    for (let i = -3; i <= 3; i++) entry.box(i * 0.184, 0.041, 0.54, 0.026, 0.012, 0.731, 0x93ae99);
+    g.box(4.7, 0.011, 6.04, 1.06, 0.02, 3.66, 0x416d70);
+    for (const side of [-1, 1]) {
+      g.box(4.7 + side * 0.446, 0.024, 6.04, 0.027, 0.006, 3.57, 0xeccb94);
+      g.box(4.7 + side * 0.372, 0.024, 6.04, 0.012, 0.006, 3.56, 0xd69169);
+    }
+    for (let j = -2; j <= 2; j++) {
+      g.box(4.7, 0.024, 6.04 + j * 0.66, 0.217, 0.006, 0.217, 0xe3b973, 0, 0.785);
+      g.box(4.7, 0.029, 6.04 + j * 0.66, 0.133, 0.006, 0.133, 0xb86d46, 0, 0.785);
+    }
+  }
+  // The floor below the first eight treads belongs to the closet. Separate
+  // the landing from the garage but keep the pocket open to the coat rail.
+  // The overhead treads are only needed for a climb or a side view of the nook.
+  const reveal = !f && !climbing && !profile;
+  if (!f) {
+    for (let i = 0; i < 9; i++) {
+      const x = 0.096 + 0.183 * i;
+      g.box(x, 0.012, 9.379, 0.182, 0.014, 1.763, i % 2 ? 0xd6b182 : 0xdcbc8f);
+      if (i % 3 === 0) g.box(x, 0.021, 8.88 + i * 0.145, 0.181, 0.004, 0.008, 0xb18b6c);
+    }
+    // Side and low end close the pocket off from the garage.
+    g.box(1.654, 0.07, 9.363, 0.086, 0.14, 1.763, cream);
+    g.box(1.632, 0.071, 9.363, 0.113, 0.142, 1.763, cream);
+    const end = profile ? 1.018 : 0.17;
+    g.box(0.852, end * 0.5, 10.25, 1.672, end, 0.089, cream);
+    g.box(0.852, 0.07, 10.22, 1.646, 0.14, 0.118, cream);
+    if (profile) {
+      // Plaster under the treads slopes away to the low, closed end.
+      g.box(0.84, 1.56, 9.354, 1.613, 0.11, 2.33, 0xf6eddb, Math.atan(0.18 / 0.2135));
+      g.box(1.615, 1.567, 9.354, 0.067, 0.134, 2.323, cream, Math.atan(0.18 / 0.2135));
+    }
+  }
+  if (f) g.box(0.842, 0.013, 10, 1.651, 0.011, 3.02, 0x473c39);
+  for (let j = 0; j < 14; j++) {
+    const top = 0.012 + (14 - j) * 0.18;
+    const step = 0.2135,
+      z = 8.51 + step * (j + 0.5);
+    if (reveal && j < 8) {
+      // A slice at the right edge traces the overhead steps on the plan.
+      g.box(1.521, 0.167, z, 0.204, 0.142, step - 0.01, 0xaba493);
+      g.box(1.521, 0.241, z + step * 0.42, 0.209, 0.012, 0.024, cream);
+      continue;
+    }
+    const y = f ? 0.032 + (14 - j) * 0.004 : top;
+    if (!f && j < 8) {
+      g.box(0.858, y - 0.085, z, 1.43, 0.17, step, 0x746d65);
+      if (!profile) g.box(1.612, y * 0.5, z, 0.126, y, step + 0.001, 0xf2e7d3);
+    } else g.box(0.858, f ? y - 0.014 : y / 2, z, 1.43, f ? 0.026 : y, step, 0x746d65);
+    g.box(0.858, y, z, 1.465, 0.029, step - 0.012, f ? (j % 2 ? 0x696665 : 0x777170) : 0xa39d92);
+    g.box(0.858, y + 0.003, z + step * 0.45, 1.464, 0.022, 0.027, 0xd1c7aa);
+    if (j % 2 === 0) g.rod(1.582, y, z, 1.582, f ? 0.72 : y + 0.69, z, 0.022, 0x4b4942);
+  }
+  g.rod(
+    1.58,
+    f ? 0.74 : reveal ? 1.803 : 3.245,
+    reveal ? 10.25 : 8.54,
+    1.58,
+    0.74,
+    11.5,
+    0.042,
+    oak,
+  );
+  if (f) g.rod(0.118, 0.74, 8.54, 0.118, 0.74, 11.5, 0.042, oak);
+  if (f) livingBay(brush, map, lowView, fullBay);
+}
+
+// Hinges on the first jamb. The open leaf and its swing are also drawn on the plan.
+function insideDoor(brush, map, door, open) {
+  const { hinge, yaw, width, turn } = door;
+  const view = brush(hinge, yaw);
+  const height = map ? 0.33 : 0.46;
+  const trim = 0xfffbed,
+    edge = 0xc8bdaa,
+    metal = 0xb98643;
+  if (!map) {
+    for (const z of [0, width]) {
+      view.box(0, height / 2, z, 0.19, height, 0.106, trim);
+      view.box(0, height / 2, z, 0.205, height, 0.055, edge);
+    }
+  } else {
+    for (let j = 0; j < 14; j++) {
+      const a = (j * Math.PI) / 28,
+        b = a + 0.065;
+      view.rod(
+        turn * width * Math.sin(a),
+        0.056,
+        width * Math.cos(a),
+        turn * width * Math.sin(b),
+        0.056,
+        width * Math.cos(b),
+        0.014,
+        0x72513c,
+      );
+    }
+  }
+  const swing = turn * (map ? 1.28 : open * 1.56);
+  const leaf = brush(hinge, yaw + swing);
+  leaf.box(0, height * 0.5, width / 2, 0.057, height - 0.067, width - 0.075, map ? 0x83573e : 0xe3ddcd);
+  if (map) return;
+  // Keep the lower panels and a brass grip visible on the cut edge.
+  for (const sign of [-1, 1]) {
+    for (const z of [0.29, 0.71]) {
+      leaf.box(sign * 0.033, 0.228, z * width, 0.027, 0.315, width * 0.347, trim);
+      leaf.box(sign * 0.048, 0.228, z * width, 0.013, 0.241, width * 0.347 - 0.087, 0xf4f0e4);
+    }
+    leaf.rod(sign * 0.028, 0.327, width - 0.123, sign * 0.093, 0.327, width - 0.123, 0.019, metal);
+    leaf.ell(sign * 0.093, 0.327, width - 0.123, 0.036, 0.036, 0.036, metal);
+  }
+  view.rod(0, 0.21, 0.044, 0, 0.31, 0.044, 0.023, metal);
+}
+
+
+// Five tall windows follow a shallow bow toward the street. The ledge stays
+// low from the street side. The tree camera sees the full window surrounds.
+function livingBay(brush, map, lowView, fullBay = false) {
+  const center = 4.85,
+    width = 1.154,
+    white = 0xfffaec,
+    shadow = 0xccc2b3;
+  const open = fullBay && !map && !lowView;
+  for (let i = -2; i <= 2; i++) {
+    const z = open ? 17.07 - 0.061 * i * i : 16.734 - 0.014 * i * i;
+    const angle = i * (open ? 0.106 : 0.024);
+    const g = brush([center + i * width, 0, z], angle);
+    if (!open) {
+      g.box(0, 0.249, 0, width + 0.006, 0.165, 0.171, shadow);
+      g.box(0, 0.332, -0.03, width + 0.006, 0.036, 0.244, white);
+      g.box(0, 0.351, 0.018, width - 0.148, 0.008, 0.069, 0x95bbc1);
+      continue;
+    }
+    // Painted panels below the sill, fluted jambs and layered crown molding.
+    g.box(0, 0.235, -0.16, width + 0.026, 0.47, 0.38, 0xe9e0ce);
+    g.box(0, 0.281, -0.35, width - 0.14, 0.233, 0.022, 0xf6f1dd);
+    g.box(0, 0.451, -0.114, width + 0.024, 0.072, 0.495, shadow);
+    g.box(0, 0.516, -0.111, width + 0.05, 0.065, 0.56, white);
+    g.box(0, 2.496, 0, width + 0.032, 0.342, 0.203, 0xeee5d6);
+    for (const [y, d, h, color] of [
+      [2.342, 0.241, 0.078, white],
+      [2.402, 0.273, 0.039, shadow],
+      [2.444, 0.309, 0.056, white],
+      [2.637, 0.318, 0.054, white],
+      [2.69, 0.386, 0.055, white],
+      [2.755, 0.519, 0.083, 0xfff9ed],
+    ])
+      g.box(0, y, -0.041, width + 0.064, h, d, color);
+    for (const s of [-1, 1]) {
+      const x = (s * width) / 2;
+      g.box(x, 1.438, 0, 0.115, 1.832, 0.195, 0xf4e8d7);
+      g.box(x, 1.437, -0.103, 0.142, 1.846, 0.068, white);
+      g.box(x - s * 0.082, 1.435, 0.033, 0.054, 1.839, 0.088, shadow);
+      g.box(x - s * 0.108, 1.434, 0.032, 0.031, 1.834, 0.057, white);
+      g.box(x, 0.615, -0.104, 0.169, 0.139, 0.112, white);
+    }
+    // Cream roller blinds, each drawn to a slightly different height.
+    const h = 0.124 + Math.abs(i) * 0.043;
+    g.box(0, 2.319 - h / 2, 0.008, width - 0.179, h, 0.05, 0xefe6cd);
+    g.box(0, 2.32 - h, 0.003, width - 0.176, 0.026, 0.063, 0xd0bb92);
+    g.box(0, 0.566, 0.017, width - 0.166, 0.041, 0.083, 0xf1ead0);
+    if (!i) {
+      // Top of the raised sash doubles as the visitor's perch at 1.54 m.
+      g.box(0, 1.516, -0.046, 1.011, 0.048, 0.153, white);
+      g.box(0, 1.489, -0.057, 0.988, 0.012, 0.126, 0xb6aa8b);
+      g.box(0, 1.551, -0.071, 0.076, 0.026, 0.052, 0xc69952);
+    }
+  }
+  if (!open) return;
+  const g = brush([center, 0, 17.07]);
+  for (const s of [-1, 1]) {
+    const x = s > 0 ? 3.921 : -3.871;
+    g.box(x, 1.36, -0.36, s > 0 ? 2.082 : 1.982, 2.72, 0.131, 0xf1e8d6);
+    g.box(x, 2.428, -0.445, 2.043, 0.072, 0.072, white);
+    g.box(x, 2.731, -0.399, 2.075, 0.123, 0.349, white);
+    g.box(s * 2.879, 1.452, -0.196, 0.147, 2.196, 0.423, white);
+  }
+
+  // A shallow miniature streetscape behind the real openings. Cloud banks,
+  // eaves and trees occupy separate planes so they shift as the camera turns.
+  const { box: b, ell: e, rod: d } = g;
+  b(0, 1.248, 0.609, 6.75, 2.509, 0.035, 0xa5ddea);
+  e(-1.655, 1.742, 0.577, 0.208, 0.208, 0.012, 0xffdf89);
+  for (const [x, y, w] of [
+    [-2.62, 1.816, 0.42],
+    [-0.91, 1.522, 0.311],
+    [0.866, 1.73, 0.386],
+    [2.453, 1.534, 0.491],
+  ]) {
+    e(x, y, 0.552, w, 0.056, 0.015, 0xfffaec);
+    e(x - 0.101, y + 0.042, 0.547, w * 0.48, 0.09, 0.015, 0xfffaec);
+    e(x + 0.071, y + 0.07, 0.545, w * 0.387, 0.103, 0.016, 0xfffaec);
+  }
+  for (let i = -4; i <= 4; i++)
+    e(i * 0.754, 0.609, 0.515, 0.848, 0.588 + 0.075 * Math.sin(i * 2.5), 0.03, i % 2 ? 0x91bfad : 0x82b7b1);
+  b(0, 0.421, 0.445, 6.77, 0.716, 0.043, 0x99bc67);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.912 + 0.034,
+      y = 1.144 + 0.078 * Math.sin(i * 8);
+    const facade = [0xfac582, 0xf39d77, 0xf5deac, 0xffcf91, 0x93cabb, 0xe8ab90, 0xc2d79e][i + 3];
+    const roof = i % 2 ? 0x607b86 : 0xb66f54;
+    b(x, (y + 0.66) / 2, 0.384, 0.71, y - 0.66, 0.092, facade);
+    b(x + 0.211, y + 0.123, 0.373, 0.082, 0.227, 0.069, 0xc38462);
+    g.tri([x - 0.38, y, 0.333], [x, y + 0.207, 0.333], [x + 0.38, y, 0.333], facade);
+    for (const s of [-1, 1]) {
+      b(x + 0.193 * s, y + 0.112, 0.302, 0.459, 0.045, 0.063, roof, 0, 0, -s * 0.487);
+      b(x + 0.217 * s, y - 0.122, 0.331, 0.143, 0.166, 0.023, white);
+      b(x + 0.217 * s, y - 0.122, 0.316, 0.109, 0.131, 0.012, 0x6690a0);
+      b(x + 0.217 * s, y - 0.122, 0.306, 0.118, 0.013, 0.011, white);
+    }
+    b(x, 0.798, 0.321, 0.126, 0.231, 0.035, i % 2 ? 0xb9674e : 0x557678);
+    b(x, 0.915, 0.308, 0.186, 0.033, 0.066, white);
+  }
+  b(0, 0.653, 0.252, 6.7, 0.078, 0.034, 0xf7dfb9);
+  b(0, 0.409, 0.248, 6.7, 0.416, 0.038, 0x82919c);
+  for (let i = -8; i <= 8; i++) b(i * 0.397, 0.467, 0.217, 0.194, 0.017, 0.01, 0xffefbf);
+  for (let i = -3; i < 3; i++) {
+    const x = (i + 0.53) * 0.918,
+      y = 1.135 + 0.228 * Math.cos(i * 2.41);
+    d(x, 0.673, 0.204, x, y, 0.204, 0.036, 0x88573c, 0.021);
+    for (const s of [-1, 1]) {
+      d(x, y - 0.224, 0.204, x + s * 0.115, y, 0.204, 0.017, 0x88573c, 0.011);
+      e(x + 0.112 * s, y, 0.198, 0.145, 0.157, 0.079, s > 0 ? 0x88a656 : 0x76a566);
+    }
+    e(x, y + 0.095, 0.191, 0.161, 0.163, 0.078, 0xa0bf63);
+    e(x + 0.028, 0.713, 0.18, 0.207, 0.073, 0.044, 0x689563);
+  }
+  for (const [x, y, color] of [
+    [-1.34, 0.586, 0xef7451],
+    [1.405, 0.579, 0xf4c64f],
+  ]) {
+    b(x, y, 0.139, 0.431, 0.095, 0.065, color);
+    b(x, y + 0.064, 0.141, 0.278, 0.085, 0.06, color);
+    for (const s of [-1, 1]) {
+      b(x + 0.064 * s, y + 0.066, 0.102, 0.104, 0.052, 0.018, 0xb1d6db);
+      e(x + 0.136 * s, y - 0.042, 0.097, 0.043, 0.043, 0.018, 0x40444a);
+    }
+  }
+}
+
+
+// Add a cat activity here. The room-relative floor point [x,z] must be
+// reachable. A [x,y,z] landing adds a jump up and down (or a crawl at y=0).
+const houseWishes = [
+  // id, room, label, approach, yaw, pose, sound, reward, reaction, optional landing
+  [
+    "pen",
+    "study",
+    "Bat the pen",
+    [3.89, 1.3],
+    Math.PI / 2,
+    "bat",
+    "pawWood",
+    20,
+    "It was much too close to the edge.",
+    [4.68, 0.765, 1.3],
+  ],
+  [
+    "sniff",
+    "galley",
+    "Check the bowl",
+    [1.54, 3.11],
+    -Math.PI / 2,
+    "eat",
+    "grass",
+    15,
+    "Just checking for leftovers.",
+  ],
+  [
+    "quilt",
+    "guest",
+    "Nap on the quilt",
+    [2.2, 1.5],
+    Math.PI / 2,
+    "sleep",
+    "purr",
+    20,
+    "A small dent in a very big bed.",
+    [3.49, 0.59, 1.5],
+  ],
+  [
+    "scratchpost",
+    "closet",
+    "Rub the post",
+    [4.02, 0.81],
+    Math.PI,
+    "rub",
+    "rub",
+    15,
+    "A secret scratching post, all to yourself.",
+  ],
+  [
+    "hideaway",
+    "closet",
+    "Nap under the stairs",
+    [1.02, 3.04],
+    0.73,
+    "sleep",
+    "purr",
+    20,
+    "Nobody checks behind the coats.",
+  ],
+  ["mat", "shower", "Roll on the mat", [0.89, 2.16], 0, "roll", "rub", 20, "Fresh towel smell!"],
+  [
+    "laundry",
+    "garage",
+    "Sniff the laundry",
+    [1.13, 3.66],
+    -Math.PI / 2,
+    "eat",
+    "grass",
+    15,
+    "One warm sock. No sign of the other.",
+  ],
+  [
+    "bike",
+    "garage",
+    "Rub the bike",
+    [3.44, 3.35],
+    -Math.PI / 2,
+    "rub",
+    "rub",
+    15,
+    "The orange bike smells like you now.",
+  ],
+  [
+    "duvet",
+    "bedroom",
+    "Nest in the duvet",
+    [1.44, 2.1],
+    Math.PI / 2,
+    "sleep",
+    "purr",
+    20,
+    "You’ve claimed the warm side.",
+    [2.62, 0.63, 2.1],
+  ],
+  [
+    "tree",
+    "office",
+    "Watch the yard",
+    [4.6, 1.48],
+    Math.PI,
+    "sit",
+    "chirp",
+    25,
+    "There’s that blue bird again!",
+    [4.6, 1.33, 0.65],
+  ],
+  [
+    "windowBox",
+    "office",
+    "Climb the window steps",
+    [0.68, 2.01],
+    Math.PI,
+    "sit",
+    "chirp",
+    20,
+    "Five little steps to a garden view.",
+    [0.68, 0.95, 0.48],
+  ],
+  [
+    "hammock",
+    "office",
+    "Nap in the hammock",
+    [3.46, 1.54],
+    -2.49,
+    "sleep",
+    "purr",
+    20,
+    "A little sunshine behind the screen.",
+    [2.65, 1.54, 0.51],
+  ],
+  ["kibble", "office", "Crunch kibble", [4.6, 2.55], Math.PI / 2, "eat", "grass", 15, "Excellent crunch."],
+  ["tub", "bath", "Hunt a drip", [1.53, 1.27], -Math.PI / 2, "bat", "pawStone", 20, "Wet paw. Worth it."],
+  [
+    "table",
+    "dining",
+    "Hide under table",
+    [1.38, 2.02],
+    Math.PI / 2,
+    "sit",
+    "purr",
+    20,
+    "You can see ankles. Nobody can see you.",
+    [2.62, 0, 2.02],
+  ],
+  [
+    "fridge",
+    "kitchen",
+    "Ask for a snack",
+    [1.9, 1.46],
+    Math.PI,
+    "meow",
+    "voice",
+    15,
+    "Dinner was only five minutes ago.",
+  ],
+  [
+    "sofa",
+    "living",
+    "Claim the sofa",
+    [8.22, 2.79],
+    Math.PI / 2,
+    "sleep",
+    "purr",
+    20,
+    "A whole cushion to yourself.",
+    [9.01, 0.49, 2.79],
+  ],
+  [
+    "bay",
+    "living",
+    "Watch the street",
+    [4.85, 2.31],
+    0,
+    "sit",
+    "chirp",
+    25,
+    "The best seat between the armchairs.",
+    [4.85, 1.39, 3.3],
+  ],
+];
+const houseJobs = {
+  // room, local x and z, yaw, action, name in the activity list, clear floor access
+  coffee: ["galley", 3.22, 5.42, 0, "brew", "Make coffee"],
+  read: ["study", 3.945, 2.075, Math.PI / 2, "read", "Read in the office", [3.31, 2.075]],
+  wash: ["garage", 1.57, 5.34, -Math.PI / 2, "fold", "Fold laundry"],
+  book: ["bedroom", 1.12, 0.74, 0.35, "read", "Read by the window", [1.41, 1.55]],
+  work: ["office", 2.65, 1.45, Math.PI, "type", "Work at the desk", [2, 1.68]],
+  dinner: ["kitchen", 2.42, 2.66, Math.PI / 2, "cook", "Cook dinner"],
+  tv: ["living", 9.04, 2.15, -Math.PI / 2, "watchTV", "Watch TV", [8.22, 2.15]],
+};
+function createHouse(s, { P, pose, aim, play, stepSound, say, signal, finish, cancel }) {
+  const grids = [homeGrid(0), homeGrid(1)];
+  const actions = houseWishes.map(([id, room, label, point, yaw, anim, sound, pts, message, land]) => ({
+    id,
+    room,
+    label,
+    p: homePoint(room, ...point),
+    floor: homeRooms[room][0],
+    yaw,
+    anim,
+    sound,
+    pts,
+    message,
+    leg: !land ? 0 : id === "windowBox" ? 1.34 : 0.81,
+    to: land ? homePoint(room, land[0], land[2], land[1]) : null,
+  }));
+  const exit = { id: "outside", floor: 0, room: "study", p: [6.23, 0, 0.67], label: "Backyard" };
+  const stairs = [
+    { id: "up", floor: 0, room: "garage", p: [0.95, 0, 11.97], label: "Go upstairs" },
+    { id: "down", floor: 1, room: "living", p: [0.95, 0, 8.17], label: "Go downstairs" },
+  ];
+  const all = [...actions, exit, ...stairs];
+  const p = P(s.player.name, [6.23, 0, 1.54], 0.47),
+    q = P(s.cats[1].name, [8.1, 0, 2.3], -1.75);
+  const home = { floor: 0, active: false, all, actions, exit, stairs, p, q, people: [], grids, done: 0 };
+  const roomsOn = (f) => actions.filter((a) => a.floor === f);
+  let nextCat = 0,
+    stepMeters = 0;
+  function enter() {
+    if (s.ended || s.human.pickup || s.high() || s.away() || s.task?.cross) return;
+    if (s.player.peanut || s.player.loot) {
+      say("Leave your treasure outside first.");
+      return;
+    }
+    cancel();
+    s.innocent = s.meow = s.feedFocus = s.alarm = 0;
+    s.player.p = [1.25, 0, 5.18];
+    s.player.yaw = Math.PI;
+    pose(s.player, "idle");
+    s.risk = 0;
+    s.sprinting = false;
+    home.active = true;
+    home.task = home.target = home.travel = null;
+    setFloor(0);
+    p.spot = q.spot = null;
+    p.p = [6.23, 0, 1.58];
+    p.yaw = 0;
+    pose(p, "idle");
+    home.restTime = 0;
+    signal("rooms", true);
+    say("Tap a paw or pick a room from the wish list.", "", 3);
+  }
+  function setFloor(f) {
+    home.floor = home.view = f;
+    home.doorOpen = 0.95;
+    home.closetDoor = 0;
+    p.path = [];
+    q.p = f ? [4.74, 0, 6.05] : [4.85, 0, 2.44];
+    q.path = [];
+    q.job = null;
+    q.wait = 1.75;
+    pose(q, "idle");
+    home.people = f
+      ? [resident("Supervisor", ["work", "dinner"]), resident("Brian", ["tv", "book"])]
+      : [resident("Supervisor", ["coffee", "wash"]), resident("Brian", ["read", "coffee"])];
+    nextCat = f ? 2 : 0;
+  }
+  function resident(name, list) {
+    const a = P(name, [0, 0, 0]);
+    Object.assign(a, { list, index: 0, indoor: true, sit: 0, turn: 0, lean: 0 });
+    job(a, list[0], true);
+    return a;
+  }
+  function job(a, id, immediate = false) {
+    const [room, x, z, yaw, anim, , approach] = houseJobs[id];
+    const dest = homePoint(room, x, z);
+    const feet = approach ? homePoint(room, ...approach) : dest;
+    const start = a.job?.feet || feet;
+    a.job = { id, dest, feet, yaw, anim, sit: approach ? 1 : 0 };
+    a.wait = immediate ? (a.name === "Brian" ? 19 : 11) : 14 + Math.random() * 10;
+    if (immediate) {
+      a.p = dest;
+      a.yaw = yaw;
+      a.sit = a.job.sit;
+      pose(a, anim);
+      a.phase = "busy";
+      return;
+    }
+    a.path = grids[home.floor].route(start, feet) || [];
+    a.start = a.p;
+    a.startSit = a.sit;
+    a.stand = start;
+    a.phase = "rise";
+    a.elapsed = 0;
+    pose(a, "rest");
+  }
+  function changeJob(a, requested) {
+    if (!a || a.phase !== "busy") return;
+    const id = requested || a.list[(a.index + 1) % a.list.length];
+    if (home.people.some((b) => b.job.id === id)) return;
+    a.index = a.list.indexOf(id);
+    job(a, id);
+  }
+  function updateResident(a, dt) {
+    a.age += dt;
+    a.t = s.t;
+    a.speed = 0;
+    const j = a.job;
+    if (a.phase === "busy") {
+      if ((a.wait -= dt) <= 0) changeJob(a);
+    } else if (a.phase === "rise") {
+      const u = clamp((a.elapsed += dt * 1.54));
+      a.sit = a.startSit * (1 - u);
+      a.p = blend(a.start, a.stand, u);
+      if (u === 1) a.phase = "walk";
+    } else if (a.phase === "walk") {
+      follow(a, dt, 1.15, true);
+      if (!a.path.length) {
+        a.phase = "settle";
+        a.elapsed = 0;
+        pose(a, "rest");
+      }
+    } else {
+      const u = clamp((a.elapsed += dt * 1.55));
+      a.p = blend(j.feet, j.dest, u);
+      a.sit = j.sit * u;
+      aim(a, j.yaw, dt);
+      if (u === 1) {
+        a.yaw = j.yaw;
+        a.phase = "busy";
+        pose(a, j.anim);
+      }
+    }
+  }
+  function move(a, x, z, dt, person = false) {
+    const dx = x - a.p[0],
+      dz = z - a.p[2],
+      d = Math.hypot(dx, dz);
+    if (d < 0.00001) return;
+    a.p = [x, 0, z];
+    a.speed = d / dt;
+    a.stride += d * (person ? 5.9 : 12.8);
+    aim(a, Math.atan2(dx, dz), dt * 1.42);
+    pose(a, "walk");
+    if (a === p && (stepMeters += d) > 0.29) {
+      stepMeters = 0;
+      stepSound(["garage", "bath", "shower"].includes(roomAt(home.floor, p.p)) ? "stone" : "wood");
+    }
+  }
+  function follow(a, dt, speed, person = false) {
+    let x = a.p[0],
+      z = a.p[2],
+      left = speed * dt;
+    while (a.path.length && left > 0) {
+      const pt = a.path[0],
+        dx = pt[0] - x,
+        dz = pt[2] - z,
+        d = Math.hypot(dx, dz);
+      if (d <= left) {
+        left -= d;
+        x = pt[0];
+        z = pt[2];
+        a.path.shift();
+      } else {
+        x += (dx * left) / d;
+        z += (dz * left) / d;
+        left = 0;
+      }
+    }
+    move(a, x, z, dt, person);
+  }
+  function nearby() {
+    if (home.travel) return null;
+    // The washer is beside the stairs and the office perches share a window.
+    let closest,
+      gap = 0.79;
+    for (const a of all) {
+      if (a.floor !== home.floor) continue;
+      const d = dist(p.p, a.p);
+      if (d < gap) {
+        closest = a;
+        gap = d;
+      }
+    }
+    return closest;
+  }
+  function stop() {
+    p.spot = null;
+    home.target = null;
+    home.task = null;
+    home.after = null;
+    home.restTime = 0;
+    p.path = [];
+    p.speed = 0;
+    pose(p, "idle");
+  }
+  function go(a, run = false) {
+    if (home.travel || s.ended) return;
+    stop();
+    if (a.floor !== home.floor) {
+      home.after = a;
+      a = stairs[home.floor];
+    }
+    const path = grids[home.floor].route(p.p, a.p);
+    if (!path) {
+      say("Try a clear spot on the floor.");
+      return;
+    }
+    p.path = path;
+    home.target = { a, run, p: path.at(-1) || p.p, id: a.id };
+    if (a.id && dist(p.p, a.p) > 2.45)
+      say(a.label + " · " + (a === stairs[home.floor] ? "Stairs" : homeRooms[a.room][5]), "", 1.75);
+  }
+  function walk(pt, f = home.floor) {
+    go({ floor: f, p: pt });
+  }
+  function arrive(a) {
+    home.target = null;
+    pose(p, "idle");
+    if (!a.id) return;
+    if (a === exit) {
+      home.active = false;
+      signal("rooms", false);
+      say("Back in the yard.", "", 2);
+    } else if (a === stairs[home.floor]) {
+      home.travel = { time: 0, from: home.floor };
+      play("zoom");
+    } else if (a.id === "treats") {
+      play("treats");
+      finish(true);
+    } else {
+      home.task = {
+        a,
+        time: 0,
+        duration: 2 * a.leg + (a.anim === "sleep" ? 3.4 : a.anim === "bat" ? 1.77 : 2.52),
+      };
+      p.p = a.p.slice();
+    }
+  }
+  const windowSteps = [2.01, 1.6, 1.41, 1.22, 1.03, 0.84, 0.48];
+  function chore(m, c, dt) {
+    const a = m.a,
+      t = (m.time += dt),
+      d = m.duration;
+    const out = a.to && t > d - a.leg,
+      u = out ? d - t : t,
+      hop = a.to && u < a.leg;
+    const steps = a.id === "windowBox";
+    const walkIn = hop && (steps || !a.to[1]);
+    const phase = a.to ? clamp((u - 0.12) / (a.leg - 0.26)) : 0;
+    c.spot = c.p;
+    if (a.to) {
+      c.spot = blend(a.p, a.to, phase);
+      if (steps) {
+        // Follow the five carpeted treads in either direction, then the box rim.
+        const rung = phase * 6,
+          i = Math.min(5, Math.floor(rung)),
+          f = rung - i;
+        c.spot[2] = mix(windowSteps[i], windowSteps[i + 1], f);
+        c.spot[1] = mix(i * 0.16, Math.min(0.95, (i + 1) * 0.16), f * (2 - f));
+      } else if (!walkIn) c.spot[1] += 0.48 * 4 * phase * (1 - phase);
+    }
+    let yaw = a.yaw;
+    if (out) yaw += Math.PI;
+    else if (!hop && a.id === "hammock") yaw = Math.PI;
+    else if (!hop && (a.id === "table" || a.id === "sofa")) yaw = -1.36;
+    aim(c, yaw, dt * 1.6);
+    if (walkIn) {
+      pose(c, "walk");
+      c.speed = 1.2;
+      c.stride += dt * 17;
+    } else if (hop) {
+      c.flight = out ? 1 - phase : phase;
+      c.rise = out ? -a.to[1] : a.to[1];
+      pose(c, c.flight === 0 ? "gather" : c.flight === 1 ? "land" : "leap");
+    } else {
+      c.paw = -1;
+      const local = t - a.leg;
+      pose(c, a.anim === "bat" && local > 0.78 ? "sit" : a.anim);
+      if (!m.heard && local > 0.24) {
+        m.heard = true;
+        if (c === p) play(a.sound === "voice" ? c.name : a.sound);
+      }
+    }
+    if (t < d) return false;
+    pose(c, "idle");
+    c.spot = null;
+    if (c === p) {
+      s.energy = Math.min(100, s.energy + (a.anim === "sleep" ? 65 : 15));
+      if (!s.done[a.id]) {
+        s.done[a.id] = 1;
+        s.count++;
+        s.score += a.pts;
+        home.done++;
+        play(s.count === s.goal ? "complete" : "points");
+        signal("burst", { p: c.p.slice(), text: "+" + a.pts, big: s.count === s.goal });
+      }
+      say(s.count === s.goal ? "Four wishes! Collect treats or keep exploring." : a.message, "win", 2.65);
+    }
+    return true;
+  }
+  function companion(dt) {
+    q.age += dt;
+    q.t = s.t;
+    q.speed = 0;
+    q.spot = null;
+    if (q.job) {
+      if (q.job.a === home.task?.a || q.job.a === home.target?.a) {
+        q.job = null;
+        q.path = [];
+        q.wait = 0.35;
+        pose(q, "idle");
+      } else if (q.path.length) follow(q, dt, 1.35);
+      else if (chore(q.job, q, dt)) {
+        q.job = null;
+        q.wait = 2.8;
+      }
+    } else if ((q.wait -= dt) <= 0) {
+      const list = roomsOn(home.floor);
+      const a = list[nextCat++ % list.length];
+      q.wait = 0.62;
+      if (a === home.task?.a || a === home.target?.a || dist(a.p, p.p) < 1.12) return;
+      const path = grids[home.floor].route(q.p, a.p);
+      if (path) {
+        q.path = path;
+        q.job = { a, time: 0, duration: a.to ? 5.2 : 2.55 };
+      }
+    }
+  }
+  function tick(dt, input) {
+    p.age += dt;
+    p.t = s.t;
+    p.speed = 0;
+    p.spot = null;
+    s.cool = Math.max(0, s.cool - dt);
+    for (const a of home.people) updateResident(a, dt);
+    companion(dt);
+    if (!home.floor) {
+      const inDoorway = [p, q].some((c) => onClosetFloor(c.p) || dist(c.p, [4.5, 0, 7.87]) < 1.53);
+      home.closetDoor = mix(home.closetDoor, inDoorway ? 1 : 0, 1 - Math.exp(-8 * dt));
+      const atDoor = [p, q, ...home.people].some((c) => dist(c.p, [6.23, 0, 4.5]) < 1.64);
+      home.doorOpen = mix(home.doorOpen, atDoor ? 1 : 0.73, 1 - Math.exp(-7 * dt));
+    }
+    if (home.travel) {
+      const m = home.travel,
+        u = clamp((m.time += dt) / 2.5);
+      const v = m.from ? 1 - u : u;
+      const f = v >= 0.932 ? 1 : 0;
+      if (home.floor !== f) setFloor(f);
+      // Reveal each tread while the camera crosses the landing.
+      const z = mix(11.97, 8.17, v),
+        height = clamp((11.5 - z) / 2.99);
+      p.p = [0.95, Math.max(0, (Math.ceil(height * 14) - 14 * f) * 0.18), z];
+      p.yaw = m.from ? 0 : Math.PI;
+      p.speed = 1.8;
+      p.stride += dt * 20;
+      pose(p, "walk");
+      if (u >= 1) {
+        home.travel = null;
+        pose(p, "idle");
+        const a = home.after;
+        home.after = null;
+        if (a) go(a, true);
+        else say(f ? "Upstairs · Through the door to dining" : "Downstairs · Garage", "", 2);
+      }
+      return;
+    }
+    const direct = input.x || input.z;
+    if (direct && (home.task || home.target || home.restTime)) stop();
+    const run = !!(input.run || home.target?.run) && s.energy > 0 && !s.exhausted;
+    const speed = run ? (p.name === "Nova" ? 3.15 : 2.83) : 1.69;
+    if (direct) {
+      const free = grids[home.floor].free;
+      let [x, , z] = p.p;
+      const dx = input.x * speed * dt,
+        dz = input.z * speed * dt;
+      if (free(x + dx, z)) x += dx;
+      if (free(x, z + dz)) z += dz;
+      move(p, x, z, dt);
+      if (!p.speed) pose(p, "idle");
+    } else if (home.target) {
+      follow(p, dt, speed);
+      if (!p.path.length) arrive(home.target.a);
+    } else if (home.task) {
+      if (chore(home.task, p, dt)) home.task = null;
+    } else if ((home.restTime = Math.max(0, home.restTime - dt)) <= 0) pose(p, "idle");
+    s.sprinting = !!(p.speed && run);
+    if (s.sprinting) s.energy = Math.max(0, s.energy - 25 * dt);
+    else s.energy = Math.min(100, s.energy + dt * (p.speed ? 6 : 13));
+    if (!s.energy) s.exhausted = true;
+    if (s.energy >= 31) s.exhausted = false;
+  }
+  function rest(voice) {
+    if (home.travel || (voice && s.cool)) return;
+    stop();
+    if (voice) {
+      play(p.name);
+      s.meows++;
+      s.cool = 4;
+      signal("voice", p);
+    }
+    pose(p, voice ? "meow" : "sit");
+    home.restTime = voice ? 0.78 : 2.4;
+  }
+  function treats() {
+    if (s.count >= s.goal)
+      go({ ...actions.find((a) => a.id === "sniff"), id: "treats", label: "Collect treats" }, true);
+  }
+  return Object.assign(home, { enter, tick, nearby, go, stop, walk, rest, treats, changeJob });
+}
+
 function createGame(name, untimed, audio, signal) {
   const E = name === "Epsilon",
     other = E ? "Nova" : "Epsilon",
@@ -7925,16 +11594,7 @@ function createGame(name, untimed, audio, signal) {
         : "Wait for her to sit down again.");
       return;
     }
-    if (a.id === "home" && s.count < s.goal) {
-      say(
-        "Make " +
-          (s.goal - s.count) +
-          " more " +
-          (s.count === 3 ? "wish" : "wishes") +
-          " come true first.",
-      );
-      return;
-    }
+    if (a.id === "home" && s.count < s.goal) return s.house.enter();
     if (a.id === "back" || (a.id === "panel" && s.open)) {
       cross(a);
       return;
@@ -8563,6 +12223,12 @@ function createGame(name, untimed, audio, signal) {
       return;
     }
     s.warm = untimed ? 0.22 : 1 - s.time / 300;
+    if (s.house.active) {
+      // The round clock keeps running, but outdoor events wait for the cat.
+      dogAt += dt;
+      s.nextFeed += dt;
+      return s.house.tick(dt,input);
+    }
     if (
       input.x ||
       input.z ||
@@ -8720,6 +12386,7 @@ function createGame(name, untimed, audio, signal) {
     }
     return c.p;
   }
+  s.house=createHouse(s,{P,pose,aim,play,stepSound:x=>audio.step(x),say,signal,finish,cancel});
   return Object.assign(s, {
     tick,
     pursued,
@@ -9721,7 +13388,512 @@ function doorstep(brush) {
   for (let x of [-1.03, 3.16])
     g.box(x, 0.165, -0.29, x < 0 ? 2.58 : 1.5, 0.33, 0.43, 0xc6bdb1);
 }
+function houseScene(brush, home, f, overview, eye, time) {
+  const atPost = !overview && !f && home.task?.a.id === "scratchpost" && cam.angle > 0.94;
+  homeShell(brush, f, overview, {
+    lowView: home.task?.a.id === "table",
+    fullBay: !overview && home.task?.a.id === "bay" && cam.angle > 2.2,
+    profile: !overview && !f && home.task?.a.id === "hideaway" && cam.angle > 1.04,
+    atPost,
+    climbing: !overview && !!home.travel,
+  });
+  if (overview || !home.task) {
+    if (!f) {
+      insideDoor(
+        brush,
+        overview,
+        { hinge: [5.61, 0, 4.5], yaw: Math.PI / 2, turn: 1, width: 1.24 },
+        home.doorOpen,
+      );
+      insideDoor(
+        brush,
+        overview,
+        { hinge: [4.5, 0, 8.36], yaw: Math.PI, turn: -1, width: 0.98 },
+        home.closetDoor,
+      );
+      insideDoor(brush, overview, { hinge: [4.65, 0, 12.72], yaw: 0, turn: -1, width: 1.34 }, 0.99);
+      insideDoor(brush, overview, { hinge: [6.96, 0, 11.37], yaw: 0, turn: 1, width: 1.34 }, 0.97);
+    } else {
+      const doors = [
+        { hinge: [1.84, 0, 7.43], yaw: 0, turn: 1, width: 1.34 },
+        { hinge: [4, 0, 5.01], yaw: 0, turn: -1, width: 1.34 },
+        { hinge: [5.4, 0, 5.01], yaw: 0, turn: 1, width: 1.34 },
+        { hinge: [5.4, 0, 4], yaw: -Math.PI / 2, turn: -1, width: 1.4 },
+      ];
+      for (const d of doors) insideDoor(brush, overview, d, 0.987);
+    }
+  }
+  // Only build furnishings near the camera during ordinary play.
+  const visible = (x, z, w, d, room) => {
+    if (overview || !cam) return true;
+    // Cut away nearer rooms that would mask a close-up through a wall.
+    if (home.task?.a.room === "closet") return room === "closet";
+    if (home.task?.a.id === "bay") return room === "living";
+    if (home.task?.a.room === "office") return room === "office";
+    if (home.task && (z > eye[2] || (home.task.a.id === "table" && x < 5))) return false;
+    const dx = ((cam.span * innerWidth) / innerHeight) * 0.54 + 1.25,
+      dz = cam.span * 0.76 + 2.15;
+    return x < cam.x + dx && x + w > cam.x - dx && z < cam.z + dz && z + d > cam.z - dz;
+  };
+  homeFurnishings(f, brush, null, visible, time, !overview, atPost);
+}
+// Interactive details that move independently of the furniture.
+function houseDetails(brush, home, f) {
+  const { q, task } = home;
+  function effect(id) {
+    const m = task?.a.id === id ? task : q.job?.a.id === id && !q.path.length ? q.job : null;
+    return m ? Math.max(0, m.time - m.a.leg) : 0;
+  }
+  if (!f) {
+    const t = effect("pen"),
+      dx = clamp((t - 0.3) * 2.6);
+    const g = brush(homePoint("study", 4.996 - 0.27 * dx, 1.3 + 0.38 * dx, 0.779), 1.2 * dx - Math.PI / 2);
+    g.rod(-0.121, 0, 0, 0.104, 0, 0, 0.014, 0xe6a329);
+    g.rod(-0.151, 0, 0, -0.12, 0, 0, 0.004, 0x653831, 0.015);
+    g.rod(0.09, 0, 0, 0.126, 0, 0, 0.016, 0xb84438);
+  } else {
+    const t = effect("tub");
+    const g = brush([1.18, 0, 5.27]);
+    g.rod(-0.223, 0.54, 0, -0.223, 0.699, 0, 0.021, 0x818c90);
+    g.rod(-0.223, 0.698, 0, 0, 0.698, 0, 0.021, 0x9eaeb6);
+    g.rod(0, 0.698, 0, 0, 0.613, 0, 0.023, 0x9eaeb6);
+    const drop = (s.t * 1.37) % 1;
+    g.ell(0, 0.61 - 0.57 * drop * drop, 0, 0.018, 0.036, 0.018, 0x80d8ed);
+    if (t > 0)
+      for (let i = 0; i < 7; i++) {
+        const u = (t * 1.6 + i * 0.12) % 1;
+        g.ell(
+          u * 0.18 * Math.sin(i * 2),
+          0.05 + 0.56 * u * (1 - u),
+          0.22 * u,
+          0.014,
+          0.024,
+          0.014,
+          0x9cd7eb,
+        );
+      }
+    const bird = { t: s.t, age: s.t, action: "perch", flap: 0 };
+    const visit = effect("tree");
+    if (visit > 0 && task?.a.id !== "bay") {
+      const fly = 1 - clamp(visit * 2.7);
+      bird.flap = fly;
+      drawBlueBird(brush([3.92 - 0.45 * fly, 1.85 + 0.47 * fly, 0.265], 1.13), bird);
+    } else if (!s.map && task?.a.id === "bay" && cam.angle > 2.2)
+      drawBlueBird(brush([5.265, 1.54, 16.98], -2.38), bird);
+    else drawBlueBird(brush([5.265, 0.35, 16.73], -2.38), bird);
+  }
+}
+// View along the open side of each piece of furniture.
+const houseShots = {
+  table: [-1.55, 0.152, 1.94],
+  sofa: [-1.12, 0.76, 2.64],
+  fridge: [-0.48, 0.64, 2.65],
+  pen: [-0.85, 0.68, 2.66],
+  sniff: [0.7, 0.71, 2.63],
+  bike: [0.85, 0.61, 3.14],
+  laundry: [1.15, 0.86, 3.18],
+  mat: [-0.24, 0.87, 2.65],
+  tree: [-0.35, 0.48, 2.89],
+  quilt: [-0.85, 0.63, 3],
+  duvet: [-0.86, 0.66, 3.45],
+  scratchpost: [1.957, 0.409, 2.59],
+  hideaway: [1.66, 0.294, 2.14],
+  windowBox: [0.48, 0.5, 3.05],
+  hammock: [0.59, 0.46, 3.25],
+  bay: [Math.PI - 0.27, 0.38, 3.35],
+  tub: [0.56, 0.65, 2.8],
+};
+function houseCamera(dt) {
+  advanceZoom(dt);
+  const h = s.house,
+    p = h.p.p,
+    ratio = innerWidth / innerHeight;
+  if (s.map)
+    return (cam = {
+      x: 4.9,
+      y: 0.36,
+      z: 8.35,
+      angle: 0,
+      pitch: 1.3,
+      span: Math.max(innerHeight < 520 ? 24.6 : 20.2, 11.05 / ratio),
+    });
+  const m = h.task;
+  const near = m
+    ? clamp(
+        Math.min(m.time, m.duration - m.time) * (m.a.id === "bay" || m.a.id === "scratchpost" ? 1.42 : 2.1),
+      )
+    : 0;
+  const focus = h.p.spot || p;
+  const [azimuth, elevation, zoom] = houseShots[m?.a.id] || [0.26, 0.55, 2.65];
+  // A straight press follows the long halls and the line through the slider.
+  // Ease into a slight angle only after stepping out of these corridors.
+  const hallDistance = h.floor
+    ? Math.min(Math.abs(p[0] - 4.7), Math.abs(p[2] - 8.1), Math.abs(p[0] - 6.77))
+    : Math.abs(p[0] - 6.23);
+  const turn = clamp(hallDistance - 0.76) * (!h.floor && p[0] > 6.23 ? -0.178 : 0.157);
+  const closet = !h.floor && !h.travel && onClosetFloor(p);
+  const a = {
+    angle: mix(closet ? 0.21 : turn, azimuth, near),
+    pitch: mix(closet ? 1.1 : ratio < 0.87 ? 1.015 : 0.89, elevation, near),
+    span: mix(
+      closet ? Math.max(4.58, 3.62 / ratio) : Math.max(5.65, 5.08 / ratio),
+      Math.max(zoom, 2.93 / ratio),
+      near,
+    ),
+    x: mix(clamp(p[0], closet ? 1.57 : 2.33, 7.47), focus[0], near),
+    y: mix(
+      0.37,
+      focus[1] +
+        (m?.a.id === "bay"
+          ? 0.1
+          : m?.a.id === "scratchpost"
+            ? 0.815
+            : m?.a.id === "hideaway"
+              ? 0.63
+              : 0.35),
+      near,
+    ),
+    z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
+  };
+  if (manualSpan != null) {
+    // Wall-edge framing can push the cat offscreen at close manual zoom.
+    a.span = manualSpan;
+    a.x = focus[0];
+    a.z = mix(focus[2], a.z, near);
+  }
+  if (h.travel) {
+    a.x = 1.34;
+    a.angle = 0.31;
+    a.y = p[1] + 0.56;
+    a.pitch = 0.86;
+  }
+  if (!cam || cam.level !== h.floor) cam = { ...a, level: h.floor };
+  else for (const k in a) cam[k] = mix(cam[k], a[k], 1 - Math.exp(-dt * 9.3));
+  return cam;
+}
+function houseFrame(dt) {
+  const h = s.house,
+    f = s.map ? h.view : h.floor;
+  r.frame(houseCamera(dt), s, (brush) => {
+    houseScene(brush, h, f, s.map, h.p.p, s.t);
+    houseDetails(brush, h, f);
+    if (f !== h.floor) return;
+    const lookingOutside = !s.map && h.task?.a.id === "bay";
+    const insideCloset = !s.map && h.task?.a.room === "closet";
+    for (const person of h.people) {
+      if (insideCloset) continue;
+      if (lookingOutside && roomAt(f, person.p) !== "living") continue;
+      drawHuman(brush(person.p, person.yaw), person);
+    }
+    for (const c of [h.q, h.p]) {
+      const pos = c.spot || c.p;
+      if (insideCloset && !onClosetFloor(pos)) continue;
+      if (lookingOutside && roomAt(f, pos) !== "living") continue;
+      drawCat(brush(pos, c.yaw, 1.19), c);
+    }
+    const ring = (pt, size, col) => {
+      const g = brush(pt, s.t * 0.24);
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        g.ell(size * Math.cos(a), 0.042, size * Math.sin(a), 0.019, 0.009, 0.047, col, 0, -a);
+      }
+    };
+    if ((!h.task && !h.travel) || s.map) ring(h.p.p, s.map ? 0.47 : 0.36, 0xffe296);
+    if (h.target) ring(h.target.p, 0.16, 0xfff7cf);
+  });
+  houseHud();
+}
+// Caption positions on the floor plan, kept clear of the action pins.
+const planLabels = {
+  galley: [2.58, 2.24],
+  study: [7.55, 3.41],
+  shower: [8.38, 10.81],
+  guest: [7.12, 7.83],
+  closet: [2.0, 7.67],
+  garage: [3.17, 9.18],
+  bedroom: [7.66, 4.7],
+  office: [2.6, 3.55],
+  bath: [2.27, 6.73],
+  dining: [7.86, 7.1],
+  kitchen: [3.65, 11.65],
+  living: [5.16, 13.91],
+};
+function roomTransition(on) {
+  release();
+  audio.setIndoors(on);
+  queued = null;
+  cam = null;
+  dirty = true;
+  effects = [];
+  $("effects").replaceChildren();
+  $("jokes").replaceChildren();
+  document.body.classList.toggle("indoors", on);
+  $("map").setAttribute("aria-label", on ? "Toggle floor plan" : "Toggle yard map");
+  $("map").title = on ? "Floor plan (Tab)" : "Yard map (Tab)";
+  $("yard").setAttribute(
+    "aria-label",
+    on ? "A two-storey home with an office, garage and rooms for the cats" : "Backyard with two gardens",
+  );
+  qsel("#watch i").innerHTML = icon(on ? "home" : "eye");
+  set(qsel("#sit span"), on ? "Sit" : "Innocent");
+  $("movement").innerHTML = on
+    ? "<kbd>WASD</kbd> Move · Click the floor"
+    : "<kbd>WASD</kbd> Move or click the yard";
+  show("markers", !on);
+  show("roomPins", on);
+  for (const id of ["floorPick", "floorSwitch", "collect", "routes", "novatag", "yards", "maplabel"])
+    show(id, false);
+  if (!on) return;
+  $("roomPins").replaceChildren();
+  for (const id of Object.keys(planLabels)) {
+    const el = document.createElement("span");
+    el.id = "plan-" + id;
+    el.className = "planLabel";
+    el.textContent = homeRooms[id][5];
+    $("roomPins").append(el);
+  }
+  for (const a of s.house.all) {
+    const el = document.createElement("button");
+    el.className = "mark";
+    el.id = "house-" + a.id;
+    el.setAttribute("aria-label", a.label);
+    el.innerHTML = "<i></i><span>" + a.label + "</span>";
+    el.onclick = () => sendHomeCat(a);
+    $("roomPins").append(el);
+  }
+}
+function enterHouse() {
+  if (!s || s.ended || s.task?.cross || s.human.pickup) return;
+  if (s.map) map();
+  if (s.house.active) return sendHomeCat(s.house.exit);
+  if (s.high() || s.away())
+    return signal("text", { message: "Come down in our yard to use the slider.", time: 2.7 });
+  if (s.player.loot || s.player.peanut)
+    return signal("text", { message: "Leave your treasure outside first.", time: 2.5 });
+  release();
+  const a = s.by("home");
+  if (dist(s.player.p, a.p) < 0.84) return s.house.enter();
+  s.walk(a.p, "home");
+  queued = s.target ? { id: "inside", p: a.p } : null;
+}
+function sendHomeCat(a) {
+  if (s.map) map();
+  if (dialog) dismiss();
+  release();
+  if (a === "treats") s.house.treats();
+  else s.house.go(a);
+}
+function houseAction() {
+  if (s.map) map();
+  const h = s.house;
+  if (h.travel) return;
+  if (h.task || h.target) return h.stop();
+  const a = h.nearby();
+  if (a) sendHomeCat(a);
+  else roomList();
+}
+function housePointer(e) {
+  const h = s.house;
+  if (h.travel) return;
+  if (groundTaps.repeat(e, h.target)) return;
+  if (!s.map) {
+    for (const person of h.people) {
+      const [x, y] = r.project(person.p, person.sit ? 0.86 : 1.13);
+      if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(23, (innerHeight * 0.32) / cam.span)) {
+        const who = person.name === "Brian" ? "Brian" : "Eylem";
+        if (person.phase === "busy") h.changeJob(person);
+        const title = houseJobs[person.job.id][5];
+        signal("text", { message: who + " · " + title, time: 2.3 });
+        return;
+      }
+    }
+  }
+  const floor = s.map ? h.view : h.floor;
+  // Hit only the six visible treads. The exposed floor beyond is the closet.
+  if (!s.map && !floor && !h.task && !onClosetFloor(h.p.p)) {
+    const [x0, y0] = r.project([0.858, 0.08, 11.5]);
+    const [x1, y1] = r.project([0.858, 1.092, 10.218]);
+    const u = (e.clientY - y0) / (y1 - y0);
+    if (u >= 0 && u <= 1 && Math.abs(e.clientX - mix(x0, x1, u)) < (0.715 * innerHeight) / cam.span) {
+      sendHomeCat(h.stairs[0]);
+      return;
+    }
+  }
+  const pt = r.unproject(e.clientX, e.clientY, true);
+  const fromMap = s.map;
+  if (fromMap) map();
+  if (pt) {
+    h.walk(pt, floor);
+    if (!fromMap) groundTaps.remember(e, h.target);
+  }
+}
+function roomList() {
+  const h = s.house;
+  if (h.travel) return;
+  let html =
+    '<h2 id="heading">House wishes</h2><p>Choose a wish to walk there, even on another floor. Tap Eylem or Brian in a room to change their activity.</p>';
+  const buttons = {};
+  for (const f of [h.floor, 1 - h.floor]) {
+    html +=
+      '<div class="roomLegend">' + (f ? "Upstairs" : "Downstairs") + '</div><div class="list indoorList">';
+    for (const a of h.actions.filter((a) => a.floor === f)) {
+      const key = "w-" + a.id,
+        done = !!s.done[a.id];
+      html +=
+        '<button id="' +
+        key +
+        '" class="' +
+        (done ? "checked" : "") +
+        '"><span><small>' +
+        homeRooms[a.room][5] +
+        "</small>" +
+        a.label +
+        "</span><b>" +
+        (done ? icon("check") : "+" + a.pts) +
+        "</b></button>";
+      buttons[key] = () => sendHomeCat(a);
+    }
+    html += "</div>";
+  }
+  html +=
+    '<div class="row"><button id="outDoor">' +
+    icon("home") +
+    ' Backyard</button><button id="showPlan">' +
+    icon("map") +
+    " Floor plan</button></div>";
+  buttons.outDoor = () => sendHomeCat(h.exit);
+  buttons.showPlan = () => {
+    dismiss();
+    if (!s.map) map();
+  };
+  if (s.count >= s.goal) {
+    html += '<button id="getTreats" class="main">Collect treats</button>';
+    buttons.getTreats = () => sendHomeCat("treats");
+  }
+  popup("list", html, buttons);
+}
+function houseHud() {
+  const h = s.house,
+    p = h.p;
+  const f = s.map ? h.view : h.floor;
+  const room = roomAt(f, p.p);
+  const name = h.travel ? "Stairs" : room ? homeRooms[room][5] : "Hall";
+  set(qsel("#watch span"), name);
+  $("watch").classList.remove("danger");
+  set(qsel("#player span"), String(s.score));
+  set(
+    qsel("#wishes span"),
+    (s.count >= s.goal ? "✓ " + s.count : s.count + "/" + s.goal) +
+      (innerWidth > 720 && innerHeight > 500 ? " wishes" : ""),
+  );
+  const secs = Math.ceil(s.time);
+  set(
+    qsel("#clock span"),
+    untimed ? "Free" : Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"),
+  );
+  $("clock").classList.toggle("late", secs < 33);
+  set(qsel("#call span"), s.cool ? Math.ceil(s.cool) + "s" : "Meow");
+  $("call").disabled = !!s.cool;
+  $("sit").classList.toggle("held", p.action === "sit" && !h.task);
+  $("dash").classList.toggle("held", s.sprinting);
+  $("dash").classList.remove("zoom");
+  set(qsel("#dash span"), "Dash");
+  qsel("#power>div").style.transform = "scaleX(" + s.energy / 100 + ")";
+  $("power").classList.toggle("low", s.exhausted || s.energy < 25);
+  $("progress").style.transform = "scaleX(" + (h.task ? h.task.time / h.task.duration : 0) + ")";
+  const a = h.nearby();
+  set(
+    qsel("#act span"),
+    h.travel
+      ? "On the stairs"
+      : h.task
+        ? h.task.a.label
+        : h.target
+          ? "Stop walking"
+          : a
+            ? a.label
+            : "House wishes",
+  );
+  const glyph = qsel("#act i");
+  if (glyph.dataset.i !== "paw") {
+    glyph.innerHTML = icon("paw");
+    glyph.dataset.i = "paw";
+  }
+  $("act").classList.toggle("idle", !a && !h.task && !h.target);
+  const free = !s.map && !h.travel;
+  show("floorSwitch", free);
+  show("return", free);
+  show("collect", free && s.count >= s.goal);
+  set($("return").lastChild, "Backyard");
+  set(qsel("#floorSwitch span"), f ? "Downstairs" : "Upstairs");
+  qsel("#floorSwitch i").style.transform = f ? "rotate(180deg)" : "";
+  show("floorPick", !!s.map);
+  $("loPlan").setAttribute("aria-pressed", f === 0);
+  $("hiPlan").setAttribute("aria-pressed", f === 1);
+  $("wishes").disabled = $("map").disabled = !!h.travel;
+  if (s.t >= noticeEnd) set($("notice"), "");
+  if (s.map)
+    for (const [id, [u, v]] of Object.entries(planLabels)) {
+      const el = $("plan-" + id);
+      el.hidden = homeRooms[id][0] !== f;
+      if (el.hidden) continue;
+      const [x, y] = r.project([u, 0.12, v]);
+      el.style.transform = "translate(" + x + "px," + y + "px) translate(-50%,-50%)";
+    }
+  for (const spot of h.all) {
+    const el = $("house-" + spot.id);
+    const active = !s.map && (spot === a || h.target?.a === spot);
+    // Mark the stair flight and the washer itself. Their floor access
+    // points are close together in the narrow space between them.
+    const pin =
+      spot.id === "up"
+        ? [0.95, 0, s.map ? 10.99 : 11.22]
+        : spot.id === "hideaway" && s.map
+          ? [1.02, 0, 9.05]
+          : spot.id === "laundry" && s.map
+            ? [1.13, 0, 12.94]
+            : spot.p;
+    let [x, y] = r.project(pin, s.map ? 0.14 : active ? 1.08 : 0.58);
+    if (s.map) {
+      // Keep the nearby office and garage actions individually tappable.
+      const pad = Math.max(0, 34 - innerHeight / cam.span);
+
+      if (spot.id === "laundry") y += pad * 0.39;
+      if (spot.id === "hideaway") y -= pad * 0.32;
+      if (spot.id === "tree") {
+        x += pad * 0.48;
+        y -= pad * 0.62;
+      }
+      if (spot.id === "kibble") {
+        x += pad * 0.48;
+        y += pad * 0.54;
+      }
+      if (spot.id === "hammock") x -= pad * 0.51;
+    }
+    el.hidden =
+      spot.floor !== f ||
+      (spot.id === "hideaway" && !s.map && !onClosetFloor(p.p) && room !== "guest") ||
+      (!s.map && (h.task || h.travel)) ||
+      x < 10 ||
+      x > innerWidth - 10 ||
+      y < 17 ||
+      y > innerHeight - 10;
+    if (el.hidden) continue;
+    const key = !spot.pts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
+    el.className =
+      "mark" + (active ? " active" : "") + (!spot.pts ? " door" : s.done[spot.id] ? " done" : "");
+    if (el.dataset.kind !== key) {
+      el.firstChild.innerHTML = icon(key);
+      el.dataset.kind = key;
+    }
+    el.style.transform = "translate(" + x + "px," + y + "px)";
+    el.lastChild.style.marginLeft = clamp(x, 78, innerWidth - 78) - x + "px";
+  }
+  drawEffects();
+}
+
 function gameFrame(dt) {
+  if(s.house.active)return houseFrame(dt);
   r.frame(camera(dt), s, (brush) => {
     if (s.map || s.player.p[2] > -1) doorstep(brush);
     drawHuman(brush(s.human.p, s.human.yaw), s.human);
@@ -9806,6 +13978,7 @@ function layout() {
 }
 window.addEventListener("resize", layout);
 function playing(on) {
+  if(document.body.classList.contains("indoors"))roomTransition(false);
   for (let id of ["hud", "markers", "map", "pause", "clock"]) show(id, on);
   show("title", !on);
   show("help", !on);
@@ -9821,7 +13994,7 @@ function playing(on) {
   cam = null;
   queued = null;
 }
-function start() {
+function start(indoors = false) {
   dismiss();
   release();
   playing(true);
@@ -9881,6 +14054,8 @@ function start() {
       : "Space for a nearby wish. B to jump on the fence or railing.",
     time: 5,
   });
+  s.startedInside = indoors;
+  if (indoors) s.house.enter();
 }
 function title() {
   dismiss();
@@ -9889,6 +14064,7 @@ function title() {
   s = null;
 }
 function signal(type, data) {
+  if(type==="rooms")return roomTransition(data);
   if (type === "finish") {
     report();
     return;
@@ -9937,6 +14113,7 @@ function wishDone(a) {
   return stealing(a) ? s.mischief.wishes.seat.done : !!s.done[(a.wish || a).id];
 }
 function label(a) {
+  if (a.id === "home") return s.count >= s.goal ? "Collect treats" : "Go inside";
   if (a.id === "clover" && s.hiding) return s.task ? "Hiding…" : "Come out";
   if (stealing(a)) return "Steal her seat";
   if (a.id === "catnip" && s.task?.a === a && s.task.phase) return s.task.phase;
@@ -10151,14 +14328,14 @@ function updateHud() {
     !h.pickup &&
       !s.high() &&
       !s.leap &&
-      !s.player.loot && !s.player.peanut && (ready || s.away()) &&
+      !s.player.loot && !s.player.peanut &&
       current?.id !== "home" &&
       s.target?.id !== "home",
   );
   show("maplabel", !!s.map);
   set(
     $("return").lastChild,
-    s.away() ? (s.open ? "Slip back" : "Jump on fence") : "Head home",
+    s.away() ? (s.open ? "Slip back" : "Jump on fence") : ready ? "Head home" : "Go inside",
   );
   if (s.map) {
     const [x, y] = r.project([-3.99, 1.6, -6]);
@@ -10249,7 +14426,7 @@ function updateHud() {
       (!s.map && h.job === a.id && !h.path.length) ||
       (exit && !s.open) ||
       a.p[0] < -4 !== s.away() ||
-      (home && !ready) ||
+      (home && (s.player.loot || s.player.peanut)) ||
       (!s.map && (s.feedFocus > 0 || s.social || playingStick())) ||
       (!s.map &&
         s.task &&
@@ -10287,6 +14464,9 @@ function updateHud() {
       (home || exit ? " home" : "");
     if (el.className !== cls) el.className = cls;
   }
+  drawEffects();
+}
+function drawEffects(){
   effects = effects.filter((f) => {
     const age = (s.t - f.t) / 1.55;
     if (age >= 1) {
@@ -10309,10 +14489,18 @@ function updateHud() {
     return true;
   });
 }
-$("go").onclick = start;
+$("go").onclick = () => start();
+$("goInside").onclick=()=>start(true);
+$("floorSwitch").onclick=()=>sendHomeCat(s.house.stairs[s.house.floor]);
+$("collect").onclick=()=>sendHomeCat("treats");
+for(const [i,id] of ["loPlan","hiPlan"].entries())$(id).onclick=()=>{
+  s.house.view=i;dirty=true;audio.play("click");
+};
 function map() {
   if (!s || dialog || s.ended || s.task?.cross || s.human.pickup) return;
   release();
+  if(s.house.travel)return;
+  s.house.view=s.house.floor;
   s.map = !s.map;
   cam = null;
   dirty = true;
@@ -10333,6 +14521,7 @@ function choose(a) {
   if (s.target?.id === a.id) queued = a;
 }
 function action() {
+  if(s?.house.active)return houseAction();
   if (!s || s.ended || dialog || s.task || s.human.pickup) return;
   if (s.map) map();
   queued = null;
@@ -10383,12 +14572,14 @@ function hello() {
   );
 }
 function innocent() {
+  if(s.house.active)return s.house.rest(false);
   if (!s.map && !s.high()) {
     queued = null;
     s.actInnocent();
   }
 }
 function call() {
+  if(s.house.active)return s.house.rest(true);
   if (!s.map && !s.cool) {
     queued = null;
     s.meowNow();
@@ -10399,7 +14590,7 @@ $("sit").onclick = innocent;
 $("call").onclick = call;
 $("map").onclick = map;
 $("return").onclick = () =>
-  s.away() && !s.open
+  s.house.active || (!s.away() && s.count<s.goal) ? enterHouse() : s.away() && !s.open
     ? jump("fence")
     : choose(s.by(s.away() ? "back" : "home"));
 window.addEventListener("pointerdown", (e) => {
@@ -10409,6 +14600,7 @@ window.addEventListener("pointercancel", groundTaps.clear);
 $("yard").addEventListener("pointerdown", (e) => {
   if (!s || dialog || e.button !== 0 || s.ended || !cam) return;
   if (e.pointerType === "touch" && !e.isPrimary && dash == null) return;
+  if(s.house.active)return housePointer(e);
   if (groundTaps.repeat(e, s.target)) return;
   // Test the visible timber segment before unprojecting onto the ground.
   function hitTrack(id) {
@@ -10525,7 +14717,11 @@ function tutorial() {
     '<h2 id="heading">How to play</h2>' +
       tip(
         "paw",
-        "Grant four different wishes. Follow the home marker down both flights of steps to collect your treats.",
+        "Grant four wishes in the house or yard, then collect your treats.",
+      ) +
+      tip(
+        "home",
+        "Start indoors or use the slider by the patio. Choose a room from the wish list to walk there. Tap a person to change their activity."+(touch?"":" H for the door, U for the stairs."),
       ) +
       tip(
         "map",
@@ -10597,7 +14793,7 @@ function pause() {
       (s.count === 1 ? "wish" : "wishes") +
       ". " +
       (s.count >= 4
-        ? "Head home for treats whenever you’re ready."
+        ? "Collect your treats whenever you’re ready."
         : "Try " + (4 - s.count) + " more to earn treats.") +
       '</p><button class="main" id="resume">' +
       icon("play") +
@@ -10618,11 +14814,12 @@ function pause() {
 function confirmExit() {
   popup(
     "exit",
-    '<h2 id="heading">Leave the yard?</h2><p>This round’s progress will be lost.</p><div class="row"><button id="keep">Keep playing</button><button id="leave">End round</button></div>',
+    '<h2 id="heading">End this round?</h2><p>This round’s progress will be lost.</p><div class="row"><button id="keep">Keep playing</button><button id="leave">End round</button></div>',
     { keep: dismiss, leave: title },
   );
 }
 function wishlist() {
+  if(s?.house.active&&!dialog&&!s.ended)return roomList();
   if (!s || s.ended || dialog || s.task?.cross || s.human.pickup) return;
   if (s.high()) {
     if (s.map) map();
@@ -10663,6 +14860,10 @@ function wishPage(tricks) {
       ? "You can head home for treats."
       : "Grant any four, then go home.") +
     '<br>Pick a wish to walk over and try it.</p><div class="list">';
+  if(!loot&&!s.away()) {
+    html+='<button class="climb" id="w-inside">'+icon("home")+'Explore house</button>';
+    btn["w-inside"]=()=>{dismiss();enterHouse();};
+  }
   for (let a of s.acts) {
     if (
       (!s.heist.available(a) && (!a.item || loot)) ||
@@ -10782,8 +14983,12 @@ function wishPage(tricks) {
 function accolade() {
   if (!s.won) return "";
   const d = s.done;
-  if (s.count === s.acts.filter((a) => a.pts).length)
+  if (s.acts.filter((a) => a.pts).every(wishDone) && s.house.done === s.house.actions.length)
     return "Inspector of Absolutely Everything";
+  if (s.house.done === s.house.actions.length) return "Inspector of Every Room";
+  if (d.duvet && d.quilt && d.sofa) return "Chief Cushion Tester";
+  if (d.tree && d.pen) return "Office Manager";
+  if (s.house.done >= s.goal) return "Household Supervisor";
   if (s.visits.grooms > 1) return "Official Ear Washer";
   if (s.bluffs >= 2) return "The Picture of Innocence";
   if (s.trip && d.clover && !s.caught) return "Undercover in the Clover";
@@ -10809,10 +15014,10 @@ function report() {
       ? choice +
         (s.trip
           ? " visited next door and still made it home."
-          : " earned an extra 25 points for coming inside.")
+          : " earned an extra 25 points for collecting treats.")
       : s.count >= 4
         ? "Four wishes granted, but the treats went cold."
-        : "Next time, try four different wishes and head home.") +
+        : "Next time, try four different wishes and collect your treats.") +
     '</p><div class="metrics">' +
     [
       [s.count, "Wishes"],
@@ -10823,9 +15028,10 @@ function report() {
       .map(([v, k]) => "<span><b>" + v + "</b>" + k + "</span>")
       .join("") +
     "</div>" +
-    (s.visits.grooms || s.visits.pounces || s.jumps || s.sneaks || s.stick.swats
+    (s.house.done || s.visits.grooms || s.visits.pounces || s.jumps || s.sneaks || s.stick.swats
       ? '<p class="moments">' +
         [
+          [s.house.done, "indoor wish", "indoor wishes"],
           [s.jumps, "jump", "jumps"],
           [s.stick.swats, "stick swat", "stick swats"],
           [s.sneaks, "escape by Nova", "escapes by Nova"],
@@ -10858,7 +15064,7 @@ function report() {
     '<button id="again" class="main">Play again ' +
     icon("arrow") +
     '</button><div class="row"><button id="menu">Choose a cat</button></div>';
-  popup("report", html, { again: start, menu: title });
+  popup("report", html, { again: () => start(s.startedInside), menu: title });
 }
 $("pause").onclick = pause;
 $("clock").onclick = pause;
@@ -10935,6 +15141,8 @@ window.addEventListener("keydown", (e) => {
       "arrowup",
       "arrowdown",
       "q",
+      "h",
+      "u",
       "g",
       "j",
       "f",
@@ -10967,6 +15175,12 @@ window.addEventListener("keydown", (e) => {
     ].includes(k)
   )
     map();
+  if(k==="h")return enterHouse();
+  if(s.house.active){
+    if(s.map&&(k==="i"||k==="m"))return;
+    if(k==="u")return sendHomeCat(s.house.stairs[s.house.floor]);
+    if(["1","2","3","4","f","b","g","j","t"].includes(k))return;
+  }
   if (["1", "2", "3", "4"].includes(k)) {
     const option = s.landings()[Number(k) - 1];
     if (option) jump(option.id);
@@ -11047,7 +15261,8 @@ function step(dt) {
     if (queued && !s.target && !s.task && !s.ended) {
       let a = queued;
       queued = null;
-      if (s.nearby() === a) s.use(a);
+      if(a.id==="inside"&&dist(s.player.p,a.p)<.84)s.house.enter();
+      else if (s.nearby() === a) s.use(a);
       else if (a.item) signal("text", { message: "She’s using it! Try again in a moment.", time: 2 });
       else if (a.id === "sun" && !s.alarm) choose(a);
     }
