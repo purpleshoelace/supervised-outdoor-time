@@ -1,4 +1,4 @@
-/* Epsilon vs. the Ants — a best-of-three kitchen race.
+/* Epsilon vs. the Ants — one kitchen race at home, best of three in Arcade.
    The shadow root keeps controls separate from the paused house. */
 (() => {
   "use strict";
@@ -87,11 +87,11 @@
       align-items:center;flex-direction:column;justify-content:center;gap:clamp(7px,1.5vh,16px);height:24%;pointer-events:none}
     footer button{pointer-events:auto}
     p{margin:0;text-align:center;max-width:min(92vw,940px);font-size:clamp(16px,2.5vh,24px);text-shadow:0 1px #fff4cc}
-    #go{font-size:clamp(21px,3.3vh,34px);padding:0 1.65em;height:clamp(52px,8vh,78px);gap:14px;
+    #go,.primary{font-size:clamp(21px,3.3vh,34px);padding:0 1.65em;height:clamp(52px,8vh,78px);gap:14px;
       color:#fff9e6;background:linear-gradient(#e7642b,#c8471d);box-shadow:0 6px #912e15,0 10px 20px #87381644;
       letter-spacing:.01em;border:2px solid #f48448}
-    #go:active{box-shadow:0 2px #912e15}
-    #back{background:#205140;color:#fff7df;box-shadow:0 5px #13352a;font-size:clamp(16px,2.5vh,24px)}
+    #go:active,.primary:active{box-shadow:0 2px #912e15}
+    #back:where(:not(.primary)){background:#205140;color:#fff7df;box-shadow:0 5px #13352a;font-size:clamp(16px,2.5vh,24px)}
     .playing footer{height:13%;flex-direction:row;gap:3vw;background:#173f36;color:#fff7dd;padding:4px 14px max(7px,env(safe-area-inset-bottom));border-top:4px solid #563820}
     .playing #go{font-size:clamp(18px,2.6vh,26px);height:clamp(40px,7.5vh,66px);min-height:0}
     .playing p{text-shadow:none;text-align:left;font-size:clamp(15px,2.15vh,21px)}
@@ -111,9 +111,11 @@
       #go,#back,.playing #go{font-size:16px;min-height:34px;height:40px;padding:0 15px}
     }`;
   let running = false;
-  function open({ onReturn, onMute, muted = false, returnLabel = "Back to house" } = {}) {
+  function open({ onReturn, onMute, muted = false, singleRace = false, returnLabel = "Back to house" } = {}) {
     if (running) throw Error("A kitchen race is already open");
     running = true;
+    const goal = singleRace ? 1 : 2;
+    const objective = singleRace ? "Beat the ants to the bowl!" : "Win two races for breakfast!";
     const host = document.createElement("div"),
       focus = document.activeElement;
     host.style.cssText = "position:fixed;inset:0;display:block;z-index:2147483647;overflow:hidden";
@@ -132,7 +134,7 @@
       '<button id="exit" aria-label="Exit to house" title="Exit to house">' +
       icon('<path d="m6 6 12 12M6 18 18 6"/>') +
       "</button></nav></header>" +
-      '<canvas aria-label="Epsilon runs in the upper lane. The ants race below. First to two bowls wins."></canvas>' +
+      '<canvas aria-label="Epsilon runs in the upper lane. The ants race below. ' + objective + '"></canvas>' +
       '<footer><p id="hint"></p><nav><button id="back" hidden>Back to house</button><button id="go">Loading…</button></nav></footer>' +
       '<span id="status" role="status"></span></section>';
     document.body.appendChild(host);
@@ -827,7 +829,7 @@
       ant(right, ground, s * 2.33, t * 4.8, true, -1);
       if (portrait) {
         words(
-          "Win two races for breakfast!",
+          objective,
           X,
           H * 0.428,
           min(W * 0.049, H * 0.036),
@@ -840,7 +842,7 @@
         const yy = H * 0.391,
           fs = min(25 * m, H * 0.042);
         block(X - 186 * m, yy - 22 * m, 372 * m, 44 * m, ink, 40 * m);
-        words("Win two races for breakfast!", X, yy + 1 * m, fs, cream);
+        words(objective, X, yy + 1 * m, fs, cream);
       }
       block(0, H * 0.765, W, H * 0.235, gradient(H * 0.765, H * 0.235, "#ffedbf29", "#ffedbf", "#ffe8b9"));
     }
@@ -959,13 +961,18 @@
       const m = [2, 0, 2.5, 3, 0, 2.5, 0, 3, 4, 0, 3, 0, 2.5, 3, 2, 0][n % 16];
       if (m) note(bass * m, 0.17, 0, 0.023, "sine");
     }
+    function returningHome() {
+      return singleRace && !!onReturn && (state === "win" || state === "loss");
+    }
     function change(next) {
       state = next;
       const done = next === "win" || next === "loss";
       const results = done || next === "between";
       const playing = ["count", "run", "finish"].includes(next);
       section.classList.toggle("playing", playing);
-      $("replay").hidden = !results;
+      const returnOnly = returningHome();
+      $("replay").hidden = !results || returnOnly;
+      $("go").hidden = returnOnly;
       $("pause").hidden = !playing || next === "finish";
       $("exit").hidden = !onReturn || done;
       $("back").hidden = !onReturn || !done;
@@ -979,9 +986,9 @@
         win: "Race again",
         loss: "Try again",
       }[next];
-      $("go").textContent = action;
+      $("go").textContent = returnOnly ? "" : action;
       $("go").disabled = next === "count" || next === "finish";
-      if (!playing) $("go").insertAdjacentHTML("beforeend", icon('<path d="M4 12h16m-7-7 7 7-7 7"/>'));
+      if (!playing && !returnOnly) $("go").insertAdjacentHTML("beforeend", icon('<path d="M4 12h16m-7-7 7 7-7 7"/>'));
       $("hint").textContent = {
         ready: "Jump to catch fish for a speed boost. Miss one and the ants get it!",
         count: "Epsilon runs on top. Beat the ants to the bowl!",
@@ -1060,6 +1067,7 @@
       if (state === "loading" || state === "count" || state === "finish") return;
       if (state !== "run") {
         if (state !== "ready" && phase < 0.25) return;
+        if (returningHome()) return;
         if (state !== "between") match = { cat: 0, ants: 0, fish: 0, missed: 0, hits: 0, time: 0 };
         startRound();
         return;
@@ -1104,7 +1112,7 @@
       (cat ? [523, 659, 784, 1047] : [392, 330, 262, 196]).forEach((n, i) =>
         note(n, 0.36, 0.13 * i, 0.095),
       );
-      if (max(match.cat, match.ants) === 2) {
+      if (max(match.cat, match.ants) === goal) {
         const res = {
           game: "ants",
           status: cat ? "won" : "lost",
@@ -1137,7 +1145,7 @@
         phase += dt;
         if (phase > 1.08) {
           phase = 0;
-          change(max(match.cat, match.ants) === 2 ? (winner ? "win" : "loss") : "between");
+          change(max(match.cat, match.ants) === goal ? (winner ? "win" : "loss") : "between");
         }
         return;
       }
@@ -1265,8 +1273,8 @@
       local(px, py, s, () => {
         block(-102, -31, 204, 62, cat ? ink : plum, 32);
         words(cat ? "Epsilon" : "Ants", -44, 1, 22, cream);
-        for (let j = 0; j < 2; j++) {
-          const dx = 21 + 46 * j;
+        for (let j = 0; j < goal; j++) {
+          const dx = singleRace ? 48 : 21 + 46 * j;
           circle(dx, 0, 20, 20, "#ffffff2b");
           if (n > j) bowl(dx, 9, 0.205);
           else circle(dx, 0, 12, 12, "#0000002a");
@@ -1303,7 +1311,7 @@
       }
       const h = portrait ? yy + 111 : yy;
       words(msg, mid, h - 11, portrait ? 47 : 31 * q, delta < -13 ? plum : ink, portrait ? 12 : 8, "Story");
-      const detail = "Race " + roundNo + "  ·  " + left + " m left";
+      const detail = (singleRace ? "" : "Race " + roundNo + "  ·  ") + left + " m left";
       words(detail, mid, h + (portrait ? 43 : 19 * q), portrait ? 30 : 20 * q, ink, portrait ? 10 : 6);
       const w = portrait ? 460 : 260 * q;
       const y0 = h + (portrait ? 82 : 44 * q);
@@ -1813,6 +1821,10 @@
       if (k === "tab" || (k === "enter" && ui.activeElement?.tagName === "BUTTON")) return;
       e.preventDefault();
       if (e.repeat) return;
+      if (returningHome()) {
+        if (k === " " || k === "enter") leave();
+        return;
+      }
       if ([" ", "arrowup", "w", "enter"].includes(k)) act();
       if (k === "p" || k === "escape") {
         if (state === "pause") act();
@@ -1830,6 +1842,7 @@
     $("go").disabled = true;
     $("pause").hidden = true;
     $("back").textContent = returnLabel;
+    $("back").classList.toggle("primary", singleRace);
     if (returnLabel !== "Back to house") {
       $("exit").title = returnLabel;
       $("exit").setAttribute("aria-label", returnLabel);

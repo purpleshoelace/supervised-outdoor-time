@@ -9,7 +9,7 @@ Tap a paw or open the wish list to walk to an activity. On a keyboard, use **WAS
 <details>
 <summary>Where can I find the minigames?</summary>
 
-Choose **Indoors**, open **House wishes**, and select **Crunch kibble** in the upstairs office. Wait for your cat to notice a visitor. Either cat can discover the encounter.
+Choose **Indoors**, open **House wishes**, and select **Crunch kibble** in the upstairs office. Wait for your cat to notice a visitor. Either cat can discover the encounter. Race the ants once, then choose **Back to house** to pick up where you left off. The full best-of-three match is available in **Arcade**.
 
 As **Nova**, choose **Claim the sofa** in the upstairs living room, or walk over and stop beside it. Choose **Investigate the squeaking**. Press **Space** to launch, then use **←** and **→** or tap either side of the table. Light the three paw bumpers, shoot under the sofa and tap the glowing paw as the mouse runs by. Use **P** for pause and rules.
 

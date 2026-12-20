@@ -19,10 +19,10 @@ In the upstairs office, choose **Crunch kibble**. The camera follows the cat to 
 | Notice | One ant on the rim of a familiar bowl | The surprise belongs to this place. Walking through the room or watching the other cat eat leaves the player alone. |
 | Decide | **Defend breakfast!** or **Maybe later** | The ordinary wish is already complete. A player who came for a quiet snack can have one. |
 | Imagine | Epsilon races a colony through a kitchen obstacle course | A golden fish boosts whoever gets it. Miss one and the ants take it. The tiny rival in the headband is now leading the pack. |
-| Resolve | The first to two bowls wins the match | Each race ends with somebody eating. Epsilon licks his nose or watches his breakfast disappear, ears drooping. Even a loss has a payoff. |
+| Resolve | One race decides who gets breakfast | Each race ends with somebody eating. Epsilon licks his nose or watches his breakfast disappear, ears drooping. Even a loss has a payoff. |
 | Come back | The same cat is still beside the same dish. One ant scurries away. | The whole epic struggle cost the household one crumb. Nobody else noticed. |
 
-The first **Crunch kibble** grants one wish and 15 points. The first match win adds **25 points once per household round**. A loss, a skipped race or an early exit costs nothing. Repeat visits let you race again. Replaying an ending changes no scores. The invitation and the race pause the house clock, including in the five-minute game.
+The first **Crunch kibble** grants one wish and 15 points. The first race win adds **25 points once per household round**. A loss, a skipped race or an early exit costs nothing. Repeat visits let you race again. After either ending, **Back to house** returns the player to the dish. Arcade keeps the first-to-two format and lets the player replay the ending. The invitation and the race pause the house clock, including in the five-minute game.
 
 The downstairs kitchenette bowl still means **Check the bowl**. The upstairs fridge still means **Ask for a snack**. Both are useful activities in their own right.
 
@@ -103,7 +103,7 @@ When playtesting, ask what the player thought the human saw, what the cat believ
 
 ## Integration notes
 
-The player’s completed `kibble` action in [the house](index.html) sends `officeBowl`. The house owns the invitation, time, selected cat, score and once-per-round reward. [The race](arcade/ants.js) owns the course, controls, artwork, sound and endings. It returns a match result when the player leaves. The public site needs only static files.
+The player’s completed `kibble` action in [the house](index.html) sends `officeBowl`. The house owns the invitation, time, selected cat, score and once-per-round reward. [The race](arcade/ants.js) owns the course, controls, artwork, sound and endings. It returns the race result when the player leaves. The public site needs only static files.
 
 The sofa scene uses the house renderer, the player’s selected art style and Nova’s existing model. [The table](arcade/nova/table.js) owns the physics, [the artwork](arcade/nova/art.js) draws the playfield and [the controller](arcade/nova/nova.js) returns a result when the player leaves. The house controls the reward and the two residents’ trips to the sofa.
 
