@@ -10,6 +10,8 @@ Brian, Eylem, Nova or Epsilon checks off each goal. Complete the list for a fami
 
 **Continue** resumes the adventure in the same browser on the same device. Progress, both cats’ positions and the current cat save automatically in local storage. If you close the page during a minigame, you return to the house. Choose **Back to house** after a win to register it.
 
+To start over, open **Pause → Main menu → Reset game**. Choose **Cancel** to keep playing or confirm **Reset game** to clear the saved adventure in this browser. Sound, art style and the separate pinball record stay as they are.
+
 On a keyboard, use **WASD** or the arrow keys to move, **Space** to interact, **C** to switch cats, **L** for goals, **Q** for wishes, **Tab** for the map and **P** to pause. **U** takes the stairs and **H** heads for the door.
 
 In the living room by the kitchen, open **House wishes** or tap a paw. As Epsilon, choose **Climb the gray chair** to take the two padded steps up to the seat. Both cats can **Drink water** beside the steps. Nova laps from the bowl. Epsilon dips a paw and licks it dry.
@@ -27,7 +29,7 @@ Brian gets up to open a can of soft food for Epsilon. Make enough noise and Nova
 
 Tap the duvet to walk, swipe a bedside object to swat it, release **Meow** on mint, or tap Brian’s paw when it turns mint. Release **Purr** before Brian tunes you out. On a keyboard, move with WASD or arrows, hold Space to meow or R to purr, use K to swat and F to pounce. P opens the pause screen and controls.
 
-Open **House wishes** and select **Crunch kibble** in the upstairs office. Wait for your cat to notice a visitor. Either cat can discover the encounter. Race the ants once, then choose **Back to house** to pick up where you left off. The full best-of-three match is available in **Arcade**.
+Open **House wishes** and select **Crunch kibble** in the upstairs office. Wait for your cat to notice a visitor. Either cat can discover the encounter. Race the ants once, then choose **Back to house** to pick up where you left off.
 
 With ten hearts, play as **Nova** and choose **Claim the sofa** in the upstairs living room, or walk over and stop beside it. Choose **Investigate the squeaking** to play [Nova’s Mouse Trap](arcade/nova/index.html). Press **P** for pause and rules.
 
@@ -38,7 +40,7 @@ With ten hearts, play as **Nova** and choose **Claim the sofa** in the upstairs 
 
 Nudge with the middle button or **Space** during play. Repeated nudges can tilt the table and briefly lock the paws. Launches have a short ball save. Spell **NOVA** on the top lanes to renew it. Each flip rotates the lit letters.
 
-After a discovery, **Arcade** appears on the title screen. Replays there are just for fun. You can also open [Epsilon vs. the Ants](arcade/index.html) or [Nova’s Mouse Trap](arcade/nova/index.html) directly.
+Revisit the same spot in the house to play again. You can also open the best-of-three version of [Epsilon vs. the Ants](arcade/index.html) or [Nova’s Mouse Trap](arcade/nova/index.html) directly.
 
 </details>
 

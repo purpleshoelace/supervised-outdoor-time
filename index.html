@@ -1532,9 +1532,21 @@ body:not(.mapping) .planLabel {
   }
 }
 
-.playing #arcade, .sofaMovie :is(#hud, #roomPins, #effects, #tools, #return, #floorSwitch) {display:none}
-#arcade {background:var(--glass);box-shadow:var(--shadow);padding:0 15px;min-height:40px;gap:6px}
-#arcade svg {width:19px;height:19px}
+.playing #resetGame, .sofaMovie :is(#hud, #roomPins, #effects, #tools, #return, #floorSwitch) { display: none }
+#resetGame {
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  padding: 0 15px;
+  min-height: 44px;
+  gap: 7px;
+  font-size: 15px;
+}
+#dialog .row #confirmReset { background: var(--orange); color: white }
+#dialog:has(#confirmReset) h2 { padding: 0 22px }
+#dialog #resetError { color: #9a321e }
+@media (max-width: 720px), (max-height: 500px) {
+  #resetGame { min-height: 40px; font-size: 13px; padding: 0 12px }
+}
 body.nightGame > :not(#yard, #breakfastClub) { display:none !important }
 body.nightGame { background:#14172d }
 .sofaMovie {background:#172824}
@@ -1659,10 +1671,9 @@ body.nightGame { background:#14172d }
  </div>
 </main>
 <div id="tools">
- <button hidden id="arcade"><i data-i="play"></i>Arcade</button>
+ <button hidden id="resetGame" aria-haspopup="dialog"><i data-i="reset"></i>Reset game</button>
  <button class="round" id="map" hidden title="Yard map (Tab)" aria-label="Toggle yard map"><i data-i="map"></i></button>
  <button class="round" id="sound" aria-label="Mute sound"></button>
- <button class="round" id="help" title="How to play" aria-label="How to play"><i data-i="help"></i></button>
  <button class="round" id="pause" title="Pause (P)" hidden aria-label="Pause"><i data-i="pause"></i></button>
 </div>
 <section id="hud" hidden>
@@ -6624,7 +6635,7 @@ const symbols = {
   sound: '<path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14"/>',
   mute: '<path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6"/>',
   arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
-  help: '<path d="M7.4 8a4.7 4.7 0 1 1 7.2 3.5c-1.7 1.1-2.6 1.7-2.6 4"/><circle cx="12" cy="20" r=".6"/>',
+  reset: '<path d="M3 4v6h6M3.5 10a8.7 8.7 0 1 1 .9 6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 1.6"/>',
   infinity: '<path d="M12 12C-1 30-1-6 12 12s13-18 0 0Z"/>',
   meow: '<path d="M5 16q-2-3-1-6L3 4l6 3q3-1 6 0l6-3-1 6q1 3-1 6c-3 5-11 5-14 0ZM8 12h.1m8 0h-.1m-5 3q1-1 2 0v1q-1 2-2 0Z"/>',
@@ -14056,17 +14067,48 @@ const skinButtons = skins.map((skin) => {
   $("skins").append(button);
   return { button, skin };
 });
+const introPitch = qsel(".pitch").innerHTML;
 function options() {
   for (const { button, skin } of skinButtons)
     button.setAttribute("aria-pressed", skin === selectedSkin);
   for (let n of ["Epsilon", "Nova"])
     $(n).setAttribute("aria-pressed", n === choice);
   $("go").innerHTML = (adventure ? "Continue as " : "Play as ") + choice + icon("arrow");
-  if (adventure) {
-    const count = goalCount(adventure.goals);
-    qsel(".pitch").innerHTML = "Welcome back! " + count + " of " + goals.length + " goals complete.<br>Pick a cat to continue.";
-  }
+  show("resetGame", !!adventure);
+  qsel(".pitch").innerHTML = adventure
+    ? "Welcome back! " + goalCount(adventure.goals) + " of " + goals.length + " goals complete.<br>Pick a cat to continue."
+    : introPitch;
 }
+function resetGame() {
+  if (s || dialog !== "reset") return;
+  try {
+    // Only the adventure and the former menu's discovery flags belong to this save.
+    for (const id of ["nova", "ants", "breakfast"]) localStorage.removeItem("sot.arcade." + id);
+    localStorage.removeItem("sot." + adventureKey);
+  } catch {
+    show("resetError", true);
+    return;
+  }
+  adventure = null;
+  lastSave = "";
+  nextSave = 0;
+  saveFailed = false;
+  options();
+  dismiss();
+}
+$("resetGame").onclick = () => {
+  if (s || dialog || !adventure) return;
+  popup("reset",
+    '<h2 id="heading">Reset game?</h2>' +
+    '<p id="resetWarning">This will erase both cats’ hearts, completed goals and saved locations in this browser. You can’t undo this.</p>' +
+    '<p hidden id="resetError" role="alert">Your browser couldn’t clear the save. Check your storage settings and try again.</p>' +
+    '<div class="row"><button id="cancelReset">Cancel</button><button id="confirmReset">Reset game</button></div>',
+    { cancelReset: dismiss, confirmReset: resetGame },
+  );
+  $("dialog").setAttribute("aria-describedby", "resetWarning");
+  $("title").inert = $("tools").inert = true;
+  $("cancelReset").focus({ preventScroll: true });
+};
 for (let n of ["Epsilon", "Nova"]) {
   $(n).firstElementChild.innerHTML = portrait(n);
   optionClick($(n), () => {
@@ -14607,12 +14649,6 @@ function houseScene(brush, home, f, overview, eye, time) {
 }
 // The sofa belongs to the main game. Only load the pinball table on request.
 let sofaMovie = null;
-const arcadeUnlocks = new Set(["nova", "ants", "breakfast"].filter((id) => saved("arcade." + id, "") === "1"));
-function discoverArcade(id) {
-  arcadeUnlocks.add(id);
-  save("arcade." + id, "1");
-  show("arcade", true);
-}
 const arcadeScripts = new Map();
 function arcadeScript(file) {
   if (!arcadeScripts.has(file)) {
@@ -14635,21 +14671,20 @@ function arcadeScript(file) {
 }
 async function playArcade(id) {
   const round = s;
-  const inHouse = !!round;
   const token = {};
   currentArcade = token;
   const night = id === "breakfast";
-  if (inHouse && night) {
+  if (night) {
     // Keep the sleeping cat visible while the miniature bedroom loads.
     release();
     dialog = "arcade";
     audio.pause(true);
-  } else if (inHouse) {
+  } else {
     sofaMovie = { phase: "eyes", age: 0 };
     $("dialog").replaceChildren();
     show("modal", false);
     dialog = "pinball";
-  } else popup("arcade", '<h2 id="heading">Opening the arcade…</h2>', {});
+  }
   try {
     if (night) {
       await arcadeScript("breakfast.js?v=4");
@@ -14658,8 +14693,8 @@ async function playArcade(id) {
       audio.start();
       breakfast = window.BreakfastClub.open({
         render: (...args) => r.frame(...args), project: (...args) => r.project(...args),
-        drawNap: inHouse ? houseFrame : null,
-        drawCat, icon, audio, muted, inHouse,
+        drawNap: houseFrame,
+        drawCat, icon, audio, muted, inHouse: true,
         onMute(value) {
           muted = value;
           save("mute", +value);
@@ -14667,39 +14702,30 @@ async function playArcade(id) {
         },
         onReturn(won) {
           breakfast = null;
-          if (inHouse && won) round.achieve("breakfast");
+          if (won) round.achieve("breakfast");
           dismiss();
           dirty = true;
         },
       });
       return;
     }
-    if (id === "nova") {
-      for (const file of ["table.js?v=2", "art.js?v=2", "nova.js?v=3"]) await arcadeScript("nova/" + file);
-      if (inHouse && sofaMovie?.phase === "eyes") await new Promise((resolve) => (sofaMovie.ready = resolve));
-    } else if (!(await loadAntGame())) throw new Error("Ant race unavailable");
-    if (currentArcade !== token || s !== round || dialog !== (inHouse ? "pinball" : "arcade")) return;
-    const game = id === "nova" ? window.NovaPinball : window.KitchenRace;
-    if (inHouse) {
-      sofaMovie = null;
-      $("mouseCaption").hidden = true;
-      show("modal", false);
-    }
-    game.open({
+    for (const file of ["table.js?v=2", "art.js?v=2", "nova.js?v=3"]) await arcadeScript("nova/" + file);
+    if (sofaMovie?.phase === "eyes") await new Promise((resolve) => (sofaMovie.ready = resolve));
+    if (currentArcade !== token || s !== round || dialog !== "pinball") return;
+    sofaMovie = null;
+    $("mouseCaption").hidden = true;
+    show("modal", false);
+    window.NovaPinball.open({
       muted,
       onMute(value) {
         muted = value;
         save("mute", +value);
         soundIcon();
       },
-      returnLabel: inHouse ? "Back to house" : "Back to menu",
+      returnLabel: "Back to house",
       onReturn: (result) => {
         if (currentArcade !== token) return;
         currentArcade = null;
-        if (!inHouse) {
-          dismiss();
-          return;
-        }
         if (result.status === "quit") {
           dismiss();
           return;
@@ -14720,27 +14746,12 @@ async function playArcade(id) {
     clearSofa();
     popup(
       "arcade",
-      '<h2 id="heading">The arcade is unavailable</h2><p>Keep the arcade folder beside the house and try again.</p><button class="main" id="arcadeBack">Go back</button>',
+      '<h2 id="heading">This minigame is unavailable</h2><p>Keep the arcade folder beside the house and try again.</p><button class="main" id="arcadeBack">Go back</button>',
       { arcadeBack: dismiss },
     );
   }
 }
 let currentArcade = null, breakfast = null;
-$("arcade").onclick = () => {
-  const buttons = {};
-  let html = '<h2 id="heading">Arcade</h2><p>Replay a discovery for fun.</p>';
-  for (const [id, title] of [
-    ["nova", "Nova’s Mouse Trap"],
-    ["ants", "Epsilon vs. the Ants"],
-    ["breakfast", "3 AM Breakfast Club"],
-  ]) {
-    if (!arcadeUnlocks.has(id)) continue;
-    html += '<div class="row"><button id="play-' + id + '">' + icon("play") + title + "</button></div>";
-    buttons["play-" + id] = () => playArcade(id);
-  }
-  popup("arcade", html, buttons);
-};
-show("arcade", arcadeUnlocks.size > 0);
 function clearSofa() {
   currentArcade = null;
   if (!sofaMovie && !document.body.classList.contains("sofaMovie")) return;
@@ -14762,7 +14773,6 @@ function sofaEncounter() {
   release();
   h.mouseFound = true;
   saveAdventure();
-  discoverArcade("nova");
   dialog = "mouse";
   audio.pause(true);
   document.body.classList.add("sofaMovie");
@@ -15511,7 +15521,6 @@ function offerLitter(m) {
 }
 
 function offerAntRace() {
-  discoverArcade("ants");
   const ready = loadAntGame();
   const line = choice === "Nova"
     ? "Nova spots an ant in the kibble. She calls in Epsilon."
@@ -15826,7 +15835,6 @@ function playing(on) {
   if(document.body.classList.contains("indoors"))roomTransition(false);
   for (let id of ["hud", "markers", "map", "pause"]) show(id, on);
   show("title", !on);
-  show("help", !on);
   document.body.classList.toggle("playing", on);
   document.body.classList.remove("mapping");
   $("markers").replaceChildren();
@@ -15947,7 +15955,6 @@ function signal(type, data) {
   }
   if (type === "breakfast") {
     if (!canAttempt("breakfast")) return;
-    discoverArcade("breakfast");
     return playArcade("breakfast");
   }
   if (type === "sofa") return sofaEncounter();
@@ -16557,6 +16564,11 @@ $("yard").addEventListener("pointerdown", (e) => {
   }
 });
 function dismiss() {
+  if (dialog === "reset") {
+    $("title").inert = $("tools").inert = false;
+    $("dialog").removeAttribute("aria-describedby");
+    $(adventure ? "resetGame" : "go").focus({ preventScroll: true });
+  }
   clearSofa();
   if (dialog === "litter" && s.house.task?.outside == null) s.house.stop();
   if (dialog === "ants") s.house.leftBowl = s.t;
@@ -16640,14 +16652,12 @@ function tutorial() {
         "jump",
         (touch ? "Tap a double arrow" : "Click a double arrow or press B") +
           " to jump on the fence or railing. Tap along the top to move, then choose a landing.",
-      ),
-    tip(
-      "fence",
-      "Push the panel at the back left corner to slip through to the next yard. Nova might sneak out after Epsilon’s second push. Meow to call her back. If the panel shuts behind you, jump home.",
-    ) +
-      '<button id="ok" class="main">' +
-      (s ? "Keep playing" : "Got it") +
-      "</button>",
+      ) +
+      tip(
+        "fence",
+        "Push the panel at the back left corner to slip through to the next yard. Nova might sneak out after Epsilon’s second push. Meow to call her back. If the panel shuts behind you, jump home.",
+      ) +
+      '<button id="ok" class="main">Keep playing</button>',
     { ok: dismiss },
   );
 }
@@ -16817,7 +16827,6 @@ function wishPage(tricks) {
   popup("list", html, btn);
 }
 $("pause").onclick = pause;
-$("help").onclick = tutorial;
 $("wishes").onclick = wishlist;
 $("modal").onclick = (e) => {
   if (e.target === $("modal")) dismiss();

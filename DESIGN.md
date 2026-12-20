@@ -36,7 +36,7 @@ Only Brian gets up to serve breakfast. Epsilon turns toward the sound of the can
 
 Eylem’s breathing on the left gives away her next turn. She rolls periodically in her sleep, and stepping on her or knocking things off her nightstand can bring the next roll closer. Epsilon has a moment to get to Brian’s side or the red throw. If the roll knocks him onto the rug, the attempt ends. He also loses if Brian sleeps until 4 AM.
 
-Every ending has one **Back to house** button. Return with breakfast to check off the goal. Arcade replays return to the title screen and leave the shared goals alone.
+Every ending has one **Back to house** button. Return with breakfast to check off the goal.
 
 ### One tiny ant
 
@@ -50,7 +50,7 @@ In the upstairs office, choose **Crunch kibble**. The camera follows the cat to 
 | Resolve | One race decides who gets breakfast | Each race ends with somebody eating. Epsilon licks his nose or watches his breakfast disappear, ears drooping. Even a loss has a payoff. |
 | Come back | The same cat is still beside the same dish. One ant scurries away. | The whole epic struggle cost the household one crumb. Nobody else noticed. |
 
-The first **Crunch kibble** grants one heart. Win the race and return to the house to check off the goal. A loss, a skipped race or an early exit costs nothing. Repeat visits let you race again. Arcade keeps the first-to-two format and lets the player replay the ending.
+The first **Crunch kibble** grants one heart. Win the race and return to the house to check off the goal. A loss, a skipped race or an early exit costs nothing. Repeat visits let you race again. The standalone race keeps the first-to-two format and lets the player replay the ending.
 
 The downstairs kitchenette bowl still means **Check the bowl**. The upstairs fridge still means **Ask for a snack**. Both are useful activities in their own right.
 
@@ -72,7 +72,7 @@ On a catch, Nova lifts her paw for a look. The mouse runs away. She checks the o
 
 **Claim the sofa** earns one heart for the household. With ten hearts, Nova can also discover the mouse by walking up to the sofa. Her first catch checks off one goal. A second checkmark comes when both humans arrive to look under the sofa. If the player leaves early, the investigation can finish the next time either cat is upstairs.
 
-A loss or an early exit costs nothing. Try again through **House wishes → Investigate the squeaking**. Discovered encounters also appear in **Arcade** on the title screen. Menu replays leave the household checklist unchanged.
+A loss or an early exit costs nothing. Try again through **House wishes → Investigate the squeaking**.
 
 ### Mind the rim
 
