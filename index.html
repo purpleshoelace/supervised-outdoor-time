@@ -8045,7 +8045,8 @@ const homePoint = (id, x, z, y = 0) => [homeRooms[id][1] + x, y, homeRooms[id][2
 const underStairs = { side: 1.66, start: 8.5, end: 10.25 };
 // Looking from the sofa, the kitchen and the hall open along one wall.
 // Use the same jambs for the visible trim and for both cats' routes.
-const livingWall = { z: 12.75, kitchen: [1.34, 4.18], hall: [5.96, 8.78] };
+const entryRecess = { x: 8.4, z: 10.36, outer: 9.8 };
+const livingWall = { z: 12.75, kitchen: [1.34, 4.18], hall: [5.96, entryRecess.x] };
 function onClosetFloor([x, y, z]) {
   return (
     y < 0.15 &&
@@ -8255,8 +8256,12 @@ function homeGrid(f) {
   const add = (x, z, w, d) => rects.push([x - 0.18, z - 0.18, x + w + 0.18, z + d + 0.18]);
   partitions(f, add);
   homeFurnishings(f, null, add, null, 0);
-  if (f) add(0, 8.54, 1.66, 2.96);
-  else {
+  if (f) {
+    add(0, 8.54, 1.66, 2.96);
+    // The corner beyond the dining window and the front door is outdoors.
+    const { x, z, outer } = entryRecess;
+    add(x, z, outer - x, livingWall.z - z);
+  } else {
     const { side, start, end } = underStairs;
     add(side, start, 0, end - start);
     add(0, end, side, 11.5 - end);
@@ -10340,27 +10345,106 @@ function homeWindow(g, x, y, w, h, slider = false) {
   g.box(x, y, 0.24, 0.055, h, 0.062, frame);
   g.box(x, y - h * 0.5, 0.24, w + 0.2, 0.064, 0.25, frame);
 }
+// The dining window faces the table. The front door is around its inside corner.
+function frontEntry(brush, center, low, eye) {
+  const { x, z, outer } = entryRecess;
+  const w = outer - x;
+  const frame = brush([(x + outer) / 2, 0, z]);
+  const cream = 0xfff9e9;
+  // Cut away both faces of the corner when the cat is behind it.
+  const cut = low
+    ? 1
+    : clamp((eye[0] - x + 0.55) * 2.5) *
+      clamp((eye[2] - z + 1.9) * 1.6) *
+      clamp((z + 0.22 - eye[2]) * 4);
+  const sill = mix(0.57, 0.16, cut);
+  const pane = mix(0.69, 0.032, cut);
+  frame.box(0, sill / 2, 0, w + 0.1, sill, 0.116, 0xece3d3);
+  frame.box(0, 0.082, 0, w + 0.12, 0.164, 0.156, cream);
+  frame.box(0, sill - 0.06, 0, w - 0.12, 0.115, 0.155, 0xe3dbc8);
+  frame.box(0, sill, 0, w, 0.055, 0.24, cream);
+  for (const side of [-1, 1]) {
+    frame.box(side * (w / 2 - 0.036), sill + pane, 0, 0.176, 2 * pane + 0.11, 0.141, 0xeee5d6);
+    frame.box(side * (w / 2 - 0.139), sill + pane, 0, 0.073, 2 * pane, 0.179, cream);
+  }
+  for (const row of [0, 1]) {
+    const y = sill + (row + 0.5) * pane;
+    frame.box(0, y, 0, w - 0.32, pane, 0.049, row ? 0x86b1bb : 0x608997);
+    if (pane > 0.32) {
+      for (const dx of [-0.28, -0.16])
+        frame.box(dx + row * 0.23, y, 0, dx < -0.2 ? 0.106 : 0.039, pane, 0.054, row ? 0xa6cad0 : 0x80a7af, 0, 0, -0.34);
+    }
+  }
+  frame.box(0, sill + pane, 0, w - 0.29, 0.046, 0.123, cream);
+  frame.box(0, sill + 2 * pane + 0.041, 0, w + 0.107, 0.099, 0.172, 0xf3e9d6);
+  frame.box(0, sill + 2 * pane + 0.107, 0, w + 0.15, 0.041, 0.208, cream);
+
+  if (low) frame.box(0, sill + 2 * pane + 0.14, 0, w - 0.25, 0.026, 0.105, 0x63a8ae);
+
+  const entry = brush([x, 0, center], -Math.PI / 2);
+  const top = mix(2.11, 0.32, cut);
+  function panel(offset, y, depth, width, height, thickness, color) {
+    const bottom = y - height / 2;
+    const visible = Math.min(top - bottom, height);
+    if (visible > 0)
+      entry.box(offset, bottom + visible / 2, depth, width, visible, thickness, color);
+  }
+  panel(0, 1.055, 0, 1.46, 2.11, 0.14, 0xd9cbb4);
+  panel(0, 1.05, 0, 1.28, 2.035, 0.18, cream);
+  for (const side of [-1, 1]) {
+    panel(side * 0.692, 1.055, 0, 0.095, 2.11, 0.216, 0xf4ead9);
+    for (const y of [1.27, 1.728]) {
+      panel(side * 0.27, y, 0, 0.496, 0.415, 0.195, 0x709a98);
+      panel(side * 0.27, y, 0, 0.446, 0.365, 0.204, 0xb5d6df);
+    }
+    panel(side * 0.277, 0.565, 0, 0.463, 0.754, 0.197, 0xe4dac6);
+    panel(side * 0.277, 0.565, 0, 0.395, 0.687, 0.206, 0xf7efdb);
+  }
+  entry.box(0, top, 0, 1.515, 0.083, 0.234, cream);
+  if (top > 1.016) entry.ell(0.56, 0.954, 0.145, 0.062, 0.062, 0.061, 0xc89749);
+  entry.box(0, 0.019, 0.54, 1.42, 0.032, 0.832, 0x537574);
+  for (let i = -3; i <= 3; i++) entry.box(i * 0.184, 0.041, 0.54, 0.026, 0.012, 0.731, 0x93ae99);
+}
+
 function homeShell(
   brush,
   f,
   map,
-  { lowView = false, fullBay = false, profile = false, atPost = false, climbing = false } = {},
+  { eye, lowView = false, fullBay = false, profile = false, atPost = false, climbing = false } = {},
 ) {
   const g = brush([0, 0, 0]),
     depth = 16.7,
     cream = 0xfff5df,
     oak = 0xb67745;
   // End grain along the cut edge, honey oak boards and two runs of tile.
-  g.box(4.9, -0.126, depth / 2, 9.97, 0.23, depth + 0.15, 0x76523f);
-  g.box(4.9, -0.032, depth / 2, 9.83, 0.05, depth, 0x9b643d);
+  function slab(y, h, overhang, endPad, color) {
+    const { x, z, outer } = entryRecess;
+    const strip = (width, start, end) =>
+      g.box(width / 2, y, (start + end) / 2, width + 2 * overhang, h, end - start, color);
+    if (!f) return strip(outer, -endPad, depth + endPad);
+    strip(outer, -endPad, z);
+    strip(x, z, livingWall.z);
+    strip(outer, livingWall.z, depth + endPad);
+  }
+  slab(-0.126, 0.23, 0.085, 0.075, 0x76523f);
+  slab(-0.032, 0.05, 0.015, 0, 0x9b643d);
   const colors = f ? [0xd9a468, 0xe3b579, 0xd8a46e, 0xe2af70] : [0xd8b181, 0xe3bf90, 0xd8ae7d, 0xdcb185];
   for (let i = 0; i < 49; i++) {
     const end = f ? depth : 8.5;
+    const x = 0.1 + 0.2 * i;
+    function board(start, stop, color) {
+      if (stop - start > 0.006)
+        g.box(x, -0.012, (start + stop) / 2, 0.199, 0.024, stop - start - 0.006, color);
+    }
     let a = 0,
       b = 0.79 + ((i * 1.71) % 2.6);
     for (let j = 0; a < end; j++) {
       b = Math.min(b, end);
-      g.box(0.1 + 0.2 * i, -0.012, (a + b) / 2, 0.199, 0.024, b - a - 0.006, colors[(i * 17 + j * 11) % 4]);
+      const color = colors[(i * 17 + j * 11) % 4];
+      if (f && x > entryRecess.x) {
+        board(a, Math.min(b, entryRecess.z), color);
+        board(Math.max(a, livingWall.z), b, color);
+      } else board(a, b, color);
       a = b;
       b += 2.36 + ((j * 11 + i * 31) % 7) * 0.146;
     }
@@ -10398,10 +10482,17 @@ function homeShell(
     wall(9.8, 0, 0, 4.5, 2.34, 0xe7decd);
     wall(9.8, 4.5, 0, 4, 2.29, 0xceded6);
     wall(9.8, 8.5, 0, depth - 8.5, 0.26, 0xd2e2d8);
-  } else if (f && !map && !lowView) {
-    wall(9.8, 0, 0, 6.56, 2.39, 0xeadbce);
-    wall(9.8, 6.56, 0, 6.34, 0.26, 0xd2e2d8);
-    wall(9.8, 12.9, 0, 3.8, 2.09, 0xe6daca);
+  } else if (f) {
+    const { x, z, outer } = entryRecess;
+    const low = map || lowView;
+    wall(outer, 0, 0, 6.56, low ? 0.26 : 2.39, 0xeadbce);
+    wall(outer, 6.56, 0, z - 6.56, 0.26, 0xd2e2d8);
+    wall(outer, livingWall.z, 0, depth - livingWall.z, low ? 0.26 : 2.09, 0xe6daca);
+    const center = (z + livingWall.z) / 2;
+    const flank = (livingWall.z - z - 1.46) / 2;
+    wall(x, z, 0, flank, low ? 0.29 : interiorWallHeight, 0xf1e9d8);
+    wall(x, center + 0.73, 0, flank, low ? 0.29 : interiorWallHeight, 0xf1e9d8);
+    frontEntry(brush, center, low, eye);
   } else wall(9.8, 0, 0, depth, 0.26, 0xd2e2d8);
   wall(0, depth, 9.8, 0, 0.21, 0xf5e5ca);
   partitions(f, (x, z, w, d) => {
@@ -10499,19 +10590,6 @@ function homeShell(
         g.box(x, 0.074, livingWall.z, 0.15, 0.148, 0.231, 0xfffbed);
       }
     }
-    // Exterior door on the left as you walk from dining toward the street.
-    const entry = brush([9.755, 0, 11.6], -Math.PI / 2);
-    entry.box(0, 1.055, 0, 1.46, 2.11, 0.14, 0x8b613e);
-    entry.box(0, 1.05, 0.061, 1.28, 2.035, 0.067, 0xf9f5dd);
-    for (const x of [-0.366, 0, 0.366])
-      for (const y of [1.27, 1.728]) {
-        entry.box(x, y, 0.104, 0.306, 0.41, 0.021, 0x709a98);
-        entry.box(x, y, 0.12, 0.249, 0.364, 0.014, 0xc7e3e8);
-      }
-    for (const x of [-0.277, 0.277]) entry.box(x, 0.565, 0.098, 0.463, 0.754, 0.044, 0xe4dac6);
-    entry.ell(0.51, 0.954, 0.159, 0.062, 0.062, 0.061, 0xc89749);
-    entry.box(0, 0.019, 0.54, 1.42, 0.032, 0.832, 0x537574);
-    for (let i = -3; i <= 3; i++) entry.box(i * 0.184, 0.041, 0.54, 0.026, 0.012, 0.731, 0x93ae99);
     g.box(4.7, 0.011, 6.04, 1.06, 0.02, 3.66, 0x416d70);
     for (const side of [-1, 1]) {
       g.box(4.7 + side * 0.446, 0.024, 6.04, 0.027, 0.006, 3.57, 0xeccb94);
@@ -13754,6 +13832,7 @@ function doorstep(brush) {
 function houseScene(brush, home, f, overview, eye, time) {
   const atPost = !overview && !f && home.task?.a.id === "scratchpost" && cam.angle > 0.94;
   homeShell(brush, f, overview, {
+    eye,
     lowView: home.task?.a.id === "table",
     fullBay: !overview && home.task?.a.id === "bay" && cam.angle > 2.2,
     profile: !overview && !f && home.task?.a.id === "hideaway" && cam.angle > 1.04,
@@ -14277,9 +14356,13 @@ function houseCamera(dt) {
     ? Math.min(Math.abs(p[0] - 4.7), Math.abs(p[2] - 8.1), Math.abs(p[0] - 6.77))
     : Math.abs(p[0] - 6.23);
   const turn = clamp(hallDistance - 0.76) * (!h.floor && p[0] > 6.23 ? -0.178 : 0.157);
+  // Look into the recessed doorway from the hall so the door never covers the mat.
+  const atEntry = h.floor
+    ? clamp((p[0] - 6.95) * 1.25) * clamp(p[2] - entryRecess.z + 1.65) * clamp(livingWall.z + 0.48 - p[2])
+    : 0;
   const closet = !h.floor && !h.travel && onClosetFloor(p);
   const a = {
-    angle: mix(closet ? 0.21 : turn, azimuth, near),
+    angle: mix(closet ? 0.21 : mix(turn, -0.28, atEntry), azimuth, near),
     pitch: mix(closet ? 1.1 : ratio < 0.87 ? 1.015 : 0.89, elevation, near),
     span: mix(
       closet ? Math.max(4.58, 3.62 / ratio) : Math.max(5.65, 5.08 / ratio),
