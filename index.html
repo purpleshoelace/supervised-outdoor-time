@@ -15253,7 +15253,7 @@ async function playArcade(id) {
       });
       return;
     }
-    for (const file of ["table.js?v=2", "art.js?v=2", "nova.js?v=3"]) await arcadeScript("nova/" + file);
+    for (const file of ["table.js?v=2", "art.js?v=2", "nova.js?v=4"]) await arcadeScript("nova/" + file);
     if (sofaMovie?.phase === "eyes") await new Promise((resolve) => (sofaMovie.ready = resolve));
     if (currentArcade !== token || s !== round || dialog !== "pinball") return;
     sofaMovie = null;

@@ -35,7 +35,7 @@ Tap the duvet to walk, swipe a bedside object to swat it, release **Meow** on mi
 
 Open **House wishes** and select **Crunch kibble** in the upstairs office. Wait for your cat to notice a visitor. Either cat can discover the encounter. Race the ants once, then choose **Back to house** to pick up where you left off.
 
-With ten hearts, play as **Nova** and choose **Claim the sofa** in the upstairs living room, or walk over and stop beside it. Choose **Investigate the squeaking** to play [Nova’s Mouse Trap](arcade/nova/index.html). Press **P** for pause and rules.
+With ten hearts, play as **Nova** and choose **Claim the sofa** in the upstairs living room, or walk over and stop beside it. Choose **Investigate the squeaking** to play [Nova’s Mouse Trap](arcade/nova/index.html). Only the **Pause** button at the top pauses pinball and shows the rules.
 
 1. Hold **Launch ball** or **Space**. Release when the pointer reaches the gold letter for a skill shot. Tap for a quick launch.
 2. Tap either half of the table or use **←** and **→** or **A** and **D**. Hold a paw up to trap a returning ball. Release it, then flip early to aim up the middle or later to hit the opposite ramp.

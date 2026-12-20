@@ -149,7 +149,7 @@
       </section>
       <div id="tools"><div id="mini">Nova’s Mouse Trap</div>
         <button class="tool" id="sound"></button>
-        <button class="tool" id="pause" aria-label="Pause and rules" title="Pause and rules (P)">${icon("M8 5v14m8-14v14")}</button>
+        <button class="tool" id="pause" aria-label="Pause and rules" title="Pause and rules">${icon("M8 5v14m8-14v14")}</button>
         <button class="tool" id="exit" aria-label="Back to house" title="Back to house">${icon("M5 5l14 14M5 19L19 5")}</button>
       </div>
       <div id="veil" hidden><section role="dialog" aria-modal="true" aria-labelledby="headline" id="panel">
@@ -646,12 +646,6 @@
       $("again").focus({ preventScroll: true });
       $("panel").scrollTop = 0;
     }
-    function pause() {
-      if (paused || !$("veil").hidden) return;
-      paused = true;
-      audio?.suspend();
-      modal("pause");
-    }
     function action() {
       if (!$("veil").hidden) {
         $("veil").hidden = true;
@@ -734,7 +728,12 @@
     };
     soundButton();
     songButton();
-    $("pause").onclick = pause;
+    $("pause").onclick = () => {
+      if (paused || !$("veil").hidden) return;
+      paused = true;
+      audio?.suspend();
+      modal("pause");
+    };
     $("restart").onclick = () => {
       paused = false;
       action();
@@ -792,13 +791,8 @@
       if (k === "tab" || (k === "enter" && ui.activeElement?.tagName === "BUTTON")) return;
       e.preventDefault();
       if (e.repeat) return;
-      if (k === "p" || k === "escape") {
-        if (paused) action();
-        else pause();
-        return;
-      }
       if (!$("veil").hidden) {
-        if (k === " " || k === "enter") action();
+        if (k === " " || k === "enter" || (paused && (k === "p" || k === "escape"))) action();
         return;
       }
       if ([" ", "enter", "arrowup"].includes(k)) {
@@ -814,15 +808,13 @@
       if (Object.hasOwn(keyMap, k)) input(k, null);
     });
     listen(window, "resize", resize);
-    function onBlur() {
-      clear();
-      if (!["ready", "won", "lost"].includes(g.phase)) pause();
-    }
+    // A missed tap can move focus to the browser. Release held controls
+    // without interrupting play. Only the top button opens the pause menu.
     listen(window, "blur", (e) => {
-      if (e.target === window) onBlur();
+      if (e.target === window) clear();
     });
     listen(document, "visibilitychange", () => {
-      if (document.hidden) onBlur();
+      if (document.hidden) clear();
     });
     function animateNova(now) {
       const dt = prev ? Math.min(0.066, Math.max(0, (now - prev) / 1000)) : 0;
