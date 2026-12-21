@@ -1706,6 +1706,11 @@ body:has(#panic:not([hidden])) #messages { margin-top: 28px }
 body:not(.playing) #gameTime, .mapping #gameTime { display:none }
 .season { display:flex; align-items:center; justify-content:center; gap:10px; font-weight:800 }
 .season select { padding:9px; border:1px solid #adbcaa; border-radius:12px; color:inherit; font:inherit; background:#fffdf8 }
+
+.season + .season { margin-top: 6px }
+.season select { width: min(210px, 56vw); min-width: 0; font-size: 16px }
+.conditions { margin: 12px 0; line-height: 1.5; font-size: 14px; color: #415442 }
+.conditions a { color: inherit; font-size: 12px }
 </style>
 </head>
 <body>
@@ -3318,6 +3323,7 @@ function makeAudio() {
   let ctx,
     master,
     air,
+    shower,
     birds,
     indoors = false,
     muted = false,
@@ -3695,6 +3701,16 @@ function makeAudio() {
         }
       });
     }
+    if (id === "rain")
+      return render(6, mix => {
+        const patter = noise(380, 4600);
+        mix(0, 6, t => patter() * 0.34 * env(t, 6, 0.04, 0.04));
+        // Short, irregular ticks against the glass over a softer wash of rain.
+        for (let at = 0; at < 5.9; at += 0.02 + 0.085 * (1 + white())) {
+          const hz = 1500 + white() * 720, drop = noise(450, hz * 1.6);
+          mix(at, 0.09, t => (drop() + 0.13 * sin(TAU * hz * t)) * exp(-t * 85));
+        }
+      });
     if (id === "air")
       return render(7.2, (mix) => {
         const wind = noise(126, 530),
@@ -3922,6 +3938,7 @@ function makeAudio() {
     pawStone: 0.038,
     squeak: 0.072,
     air: 0.019,
+    rain: 0.055,
     birds: 0.008,
   };
   const ui = new Set(["click", "home", "timeout", "start", "squeak", "bikeBell"]);
@@ -3997,7 +4014,7 @@ function makeAudio() {
     if (paused || muted) {
       clearTimeout(birds);
       for (const event of live) if (muted || !ui.has(event.id)) fade(event);
-      air = null;
+      shower = air = null;
     } else if (indoors) {
       clearTimeout(birds);
       for (const event of live) if (event === air || event.id === "birds") fade(event);
@@ -4080,6 +4097,23 @@ function makeAudio() {
       0.89 + Math.random() * 0.22,
     );
   }
+  function rain(amount) {
+    if (!ctx || paused || muted) return;
+    if (amount < 0.01) {
+      if (shower) fade(shower);
+      shower = null;
+      return;
+    }
+    if (!shower) {
+      shower = emit("rain", 1, true);
+      shower.gain.gain.cancelScheduledValues(ctx.currentTime);
+      shower.gain.gain.value = 0;
+    }
+    if (ctx.currentTime < shower.next) return;
+    shower.next = ctx.currentTime + 0.15;
+    const level = levels.rain * Math.sqrt(amount) * (indoors ? 0.48 : 1);
+    shower.gain.gain.setTargetAtTime(level, ctx.currentTime, 0.22);
+  }
   function wind(strength) {
     if (!air || ctx.currentTime < air.nextWind) return;
     air.nextWind = ctx.currentTime + 0.09;
@@ -4094,7 +4128,7 @@ function makeAudio() {
     const event = emit(id, speed, loop, true);
     if (event) return () => { if (live.has(event)) fade(event); };
   }
-  return { start, mute, pause, play, step, wind, setIndoors, arcadeVoice };
+  return { start, mute, pause, play, step, wind, rain, setIndoors, arcadeVoice };
 }
 
 
@@ -5462,6 +5496,52 @@ function drinkBeat(name, age) {
   };
 }
 
+// Dampness travels with each cat, even when the player switches cats.
+// Use distance instead of a timer so a cat waiting at the slider leaves
+// just one trail, and a fast run spaces the pads like a walk.
+function tickWetPaws(s, dt) {
+  const prints = s.wetPrints ??= [];
+  while (prints.length && prints[0].until <= s.t) prints.shift();
+  for (const c of s.cats) {
+    if (!c.indoors && s.sky.wet && !c.perch && !c.nap && c.action !== "carried") {
+      c.dampUntil = s.t + 14;
+      c.wetSteps = 12;
+      c.lastPrint = null;
+      if (c.name === "Epsilon" && c.action === "idle" && !c.watchingNova && !c.loot && !c.peanut) {
+        c.wetIdle = (c.wetIdle || 0) + dt;
+        if (c.wetIdle >= 0.38 && s.t >= (c.shookAt ?? -10) + 9) c.shookAt = s.t;
+        continue;
+      }
+    }
+    c.wetIdle = 0;
+    if (c.shookAt != null && s.t - c.shookAt < 1.1) c.shookAt = null;
+    const a = c.inside;
+    if (a.floor !== 0 || !c.wetSteps || s.t >= c.dampUntil || a.p[1] > 0.01) continue;
+    // The first indoor step is already past the threshold.
+    const start = c.lastPrint || s.house.exit.p;
+    const length = dist(start, a.p);
+    if (length < 0.24 || (c.lastPrint && a.action !== "walk")) continue;
+    const yaw = dir(start, a.p);
+    for (let d = 0.24; d <= length && c.wetSteps; d += 0.24) {
+      const p = c.lastPrint = blend(start, a.p, d / length);
+      const offset = (c.wetSteps % 2 ? 1 : -1) * 0.068;
+      const point = [p[0] + offset * Math.cos(yaw), 0.006, p[2] - offset * Math.sin(yaw)];
+      prints.push({ point, yaw, size: 0.55 + 0.04 * c.wetSteps, until: s.t + 13 });
+      c.wetSteps--;
+    }
+  }
+}
+
+function drawWetPaws(brush, s, floor) {
+  if (floor || s.map) return;
+  for (const { point, yaw, size, until } of s.wetPrints || []) {
+    const g = brush(point, yaw, size * clamp((until - s.t) / 9));
+    g.ell(0, 0, 0, 0.045, 0.004, 0.036, 0x70523d);
+    for (const i of [-1.5, -0.5, 0.5, 1.5])
+      g.ell(i * 0.029, 0, 0.063 - i * i * 0.01, 0.013, 0.004, 0.017, 0x70523d, 0, i * 0.23);
+  }
+}
+
 function drawCat(g, c, lifting) {
   const { sin, cos, min, max, PI } = Math;
   const E = c.name === "Epsilon",
@@ -5481,6 +5561,10 @@ function drawCat(g, c, lifting) {
   const tracking = c.action === "idle" && c.trackedAt != null
     ? ease(age / 0.15) * (1 - ease((t - c.trackedAt) / 0.26)) : 0;
   const easeIn = ease(age / 0.18);
+  // Lift a wet paw, flick twice and set it down. A move or action wins
+  // immediately because the reaction never replaces the current pose.
+  const wet = c.shookAt != null && c.action === "idle" && !c.watchingNova ? t - c.shookAt : -1;
+  const shake = ease(wet / 0.24) - ease((wet - 0.82) / 0.28);
   const pose = (key) => (c.action === key ? easeIn : 0);
   // A leap uses the caller's foot trajectory. Load the haunches, extend
   // the forelegs, then swing the hind feet under the belly for landing.
@@ -5560,7 +5644,7 @@ function drawCat(g, c, lifting) {
 
   // Load the opposite paw, then reach forward a beat before sweeping across.
   // The body settles last so the striking paw has time to plant again.
-  const batting = c.action === "bat",
+  const batting = c.action === "bat" || c.action === "leaf",
     side = c.paw < 0 ? -1 : 1,
     bat = batting ? ease(age / 0.16) - ease((age - 0.4) / 0.28) : 0,
     thrust = batting ? ease((age - 0.15) / 0.2) - ease((age - 0.39) / 0.22) : 0,
@@ -5628,6 +5712,7 @@ function drawCat(g, c, lifting) {
     paw = E ? 0xffc975 : 0x463539;
   const chest = E ? 0xffbb63 : 0xf8d4a3;
   const sway =
+    -0.024 * shake +
     0.016 * sideOfCall * listening +
     0.012 * step * sin(phase) -
     0.009 * brush +
@@ -5895,6 +5980,20 @@ function drawCat(g, c, lifting) {
           elbow += wash * (0.147 - elbow);
           elbowZ += wash * (0.036 - elbowZ);
         }
+        if (shake && s === 1) {
+          const flick = sin(25 * (wet - 0.21));
+          x += shake * (0.041 + 0.045 * flick);
+          footY += shake * (0.096 + 0.018 * cos(25 * wet));
+          footZ += shake * (0.088 - 0.022 * flick);
+          elbow += 0.051 * shake;
+          elbowZ -= 0.021 * shake;
+          for (const at of [0.24, 0.49]) {
+            const u = (wet - at) / 0.32;
+            if (u >= 0 && u < 1)
+              g.ell(0.126 + 0.185 * u, 0.122 + 0.075 * u - 0.189 * u * u, 0.2 + 0.068 * u,
+                0.011, 0.016, 0.011, 0x92dbee);
+          }
+        }
         if (swat) {
           // Paw center at 0.30 s is [side * 0.05, 0.03, 0.30] before scaling.
           const wind = ease((age - 0.02) / 0.14) - ease((age - 0.16) / 0.14);
@@ -6103,7 +6202,7 @@ function drawCat(g, c, lifting) {
     0.16 * groomed -
     0.34 * dodge +
     side * (0.12 * bat - 0.31 * swing) +
-    rest * 0.88 * cheek +
+    0.41 * shake + rest * 0.88 * cheek +
     0.055 * step * sin(phase);
   const roll =
     -0.17 * sideOfCall * (ease((heard - 0.37) / 0.36) - ease((heard - 1.07) / 0.56)) +
@@ -6118,7 +6217,7 @@ function drawCat(g, c, lifting) {
     rest * 0.35 * cheek -
     0.075 * shift;
   let nod =
-    0.42 * tracking - 0.1 -
+    0.55 * shake + 0.42 * tracking - 0.1 -
     (listen?.rise || 0) * chin -
     0.07 * curious * sin(t * 1.83) * (1 - chin) -
     0.81 * sky - 0.23 * guilty + 0.34 * wash + 0.16 * pawLick +
@@ -6587,7 +6686,7 @@ layout(location=0) in vec3 pt;
 layout(location=1) in vec3 norm;
 layout(location=2) in vec3 color;
 uniform vec3 center,view,right,up,span,offset;
-uniform float time,wireDip,wireX,inside,nearPlane;
+uniform float time,wireDip,wireX,inside,nearPlane,wireSway;
 uniform vec3 breeze,wind;
 uniform vec3 wireStart,wireEnd;
 out vec3 pos,n,c,light,localPoint;
@@ -6613,12 +6712,17 @@ float press(vec3 at,float radius){
  return (1.-smoothstep(.23,1.,dot(delta,delta)))*(1.-smoothstep(.05,.42,abs(at.y-wind.x)));
 }
 void main(){pos=pt*.0005+offset;localPoint=pt*.0005;n=norm;c=color;
- // Only the lowest span moves. Taper to zero at both fixed insulators.
- if(wireDip!=0.){
+ // All spans sway between fixed insulators. The lookout's feet follow
+ // the damped vertical spring on the lower one.
+ if(wireDip!=0. || wireSway!=0.){
    float u=(pos.x-wireStart.x)/(wireEnd.x-wireStart.x);
    float z=mix(wireStart.z,wireEnd.z,u);
    float run=pos.x<wireX ? wireX-wireStart.x : wireEnd.x-wireX;
-   if(abs(pos.z-z)<.04)pos.y-=wireDip*max(0.,1.-abs(pos.x-wireX)/run);
+   float lane=round((z-pos.z)/.39);
+   float reach=clamp(abs(pos.x-wireX)/run,0.,1.);
+   if(lane==0.)pos.y-=wireDip*(1.-reach);
+   float arc=sin(3.14159*(lane==0.?reach:clamp(u,0.,1.)));
+   pos.z+=wireSway*arc*sin(2.3*time+lane*1.5+u*3.);
  }
  // Rooted plants move most at their tips. Fig stems and hanging fruit share a bend.
  if(wind.x>0.){
@@ -6654,7 +6758,7 @@ in vec3 pos,n,c,light,localPoint;
 out vec4 pixel;
 uniform float time,portrait,ambient,inside,cutaway;
 uniform vec3 daylight,foliage;
-uniform float mist,shower;
+uniform float mist,shower,damp;
 uniform vec3 cat,other,person,sunspot,center,view,breeze;
 uniform sampler2D sm;
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -6727,7 +6831,14 @@ void main(){
  col=mix(col,late,afternoon);
  // The playable sun patch should still stand out under the canopy.
  float spot=shadePatch(pos,sunspot,vec2(1.22,.92))*(1.-.6*portrait);
- col+=vec3(.24,.162,.041)*spot;
+ col+=vec3(.24,.162,.041)*spot*direct;
+ // Wood and stone stay dark and glossy while the rainwater drains.
+ if(damp>0. && normal.y>.7){
+   float pools=smoothstep(.32,.72,noise(pos.xz*2.2)+.14*noise(pos.xz*17.));
+   float sheen=pow(1.-clamp(dot(view,normal),0.,1.),3.);
+   col*=1.-damp*(.13+.13*pools);
+   col+=damp*pools*(.09+.35*sheen)*vec3(.64,.83,1.);
+ }
  #else
  vec3 col=tone*(vec3(.75,.698,.707)+.088*normal.y+vec3(.40,.37,.307)*d*(.55+.45*vis));
  float edge=1.-clamp(dot(view,normal),0.,1.);
@@ -6780,14 +6891,15 @@ void main(){
      col*=mix(vec3(1.),vec3(.79,.78,.9)+lamps*vec3(.62,.37,.11),night);
      col+=tone*vec3(.23,.10,.015)*warmth;
    }else{
-     float haze=mist*(.1+.38*smoothstep(0.,7.,length(center-pos)));
+     // Keep the cat crisp while successive layers of the garden fade.
+     float haze=mist*smoothstep(.65,8.,length(center-pos))*(.82-.16*smoothstep(2.,6.,pos.y));
      col=mix(col,vec3(.78,.84,.86),haze);
      col*=mix(vec3(1.),vec3(.82,.92,1.04),daylight.z);
      col*=mix(vec3(1.),vec3(1.19,.97,.79),warmth);
      col*=mix(vec3(1.),vec3(.47,.58,.82),night);
      float porch=1.-smoothstep(.35,3.25,length(pos-vec3(1.25,1.,5.24)));
      col+=tone*vec3(.72,.43,.16)*porch*night;
-     col+=vec3(.085,.12,.155)*shower*pow(max(0.,normal.y),6.)*(.2+.8*vis);
+     col+=vec3(.035,.055,.08)*shower*pow(max(0.,normal.y),6.)*(.2+.8*vis);
    }
  }
  float fog=smoothstep(.95,5.6,dot(center-pos,view))*portrait;
@@ -6871,6 +6983,8 @@ void main(){
     Groundcover: [1.62, 0.15, 0],
     Citrus: [1.62, 0.036, 0],
   };
+  const wetSurfaces = new Set(["Lower_landing", "Deck_main", "Deck_west", "Deck_east",
+    "Stairs_lower_06", "Stairs_lawn_03", "Upper_terrace", "Pavers", "Neighbor_rock_bed"]);
   const fixed = Object.entries(offsets),
     flex = new Set(["Panel_cover", "Grow_bag", "White_box"]);
   let shadow = gl.createTexture(),
@@ -7235,7 +7349,11 @@ void main(){
         continue;
       scene.v("wind", planting[id] || [0, 0, 0]);
       scene.f("undergrowth", id === "Neighbor_grass" || id === "Neighbor_clover" ? 1 : 0);
-      if (id === "Power_lines") scene.f("wireDip", state.wireDip || 0);
+      scene.f("damp", weather && wetSurfaces.has(id) ? weather.damp || 0 : 0);
+      if (id === "Power_lines") {
+        scene.f("wireDip", state.wireDip || 0);
+        scene.f("wireSway", (state.breeze?.strength || 0) * 0.085);
+      }
       const shift = state.cover ?? state.push;
       scene.v(
         "offset",
@@ -7246,7 +7364,10 @@ void main(){
             : [0, 0, 0],
       );
       gl.drawArrays(gl.TRIANGLES, i, n);
-      if (id === "Power_lines") scene.f("wireDip", 0);
+      if (id === "Power_lines") {
+        scene.f("wireDip", 0);
+        scene.f("wireSway", 0);
+      }
     }
     common(actor);
     paint(brush);
@@ -8424,7 +8545,14 @@ function createDaylight() {
     Summer: [7.2, [1.06, 1.00, 0.83], ["Fog", "Fog", "Clear", "Clear", "Clear"]],
     Fall:   [5.6, [1.31, 0.91, 0.75], ["Clear", "Fog", "Clear", "Clouds", "Clear"]],
   };
-  const sky = { minutes: 480, season: seasonInSF(), setSeason, update };
+  let report;
+  const sky = { minutes: 480, season: seasonInSF(), mode: "simulated", setSeason, setWeather, update };
+  function setWeather(mode, data, status) {
+    sky.mode = mode;
+    sky.status = status;
+    report = mode === "simulated" ? null : data;
+    update(sky.minutes);
+  }
   function setSeason(value) {
     sky.season = seasons.includes(value) ? value : seasonInSF();
     update(sky.minutes);
@@ -8438,16 +8566,37 @@ function createDaylight() {
     sky.foliage = foliage;
     sky.day = smoothStep((altitude + 1) / 2);
     sky.gold = smoothStep(1 - Math.abs(altitude - 0.45) / 1.9);
-    // The fog rolls in and showers ease off over twelve seconds at each change.
-    const slot = Math.floor(minutes / 180);
-    const weather = forecast[slot % forecast.length];
-    const last = forecast[(slot + forecast.length - 1) % forecast.length];
-    const blend = smoothStep(minutes % 180 / 12);
-    const weight = kind => mix(+(last === kind), +(weather === kind), blend);
-    sky.rain = weight("Drizzle");
-    sky.fog = weight("Fog");
-    sky.clouds = weight("Clouds") * 0.6 + sky.fog * 0.72 + sky.rain * 0.95;
-    sky.weather = blend < 0.5 ? last : weather;
+    if (report && sky.mode === "live") {
+      Object.assign(sky, report.live);
+    } else {
+      // Real forecasts follow each hour of today's SF day. Offline weather
+      // follows the seasonal three-hour rotation. Both ease into the next sky.
+      const real = !!report;
+      const span = real ? 60 : 180;
+      const slot = real ? Math.floor(hour) : Math.floor(minutes / span);
+      const now = real ? report.hours[slot] : forecast[slot % forecast.length];
+      const last = real ? report.hours[slot - 1] || report.previous :
+        forecast[(slot + forecast.length - 1) % forecast.length];
+      const age = minutes % span;
+      const blend = smoothStep(age / (real ? 6 : 12));
+      if (real) {
+        for (const key of ["rain", "fog", "clouds", "temperature", "wind"])
+          sky[key] = mix(last[key], now[key], blend);
+        sky.weather = now.weather;
+      } else {
+        const weight = kind => mix(+(last === kind), +(now === kind), blend);
+        sky.rain = weight("Drizzle");
+        sky.fog = weight("Fog");
+        sky.clouds = weight("Clouds") * 0.6 + sky.fog * 0.72 + sky.rain * 0.95;
+        sky.weather = blend < 0.5 ? last : now;
+        sky.temperature = 6 + half + 5 * sky.day - 3 * sky.clouds;
+        sky.wind = 10 + 12 * sky.rain + 4 * sky.clouds;
+      }
+      // Reconstruct dampness from the previous hour, even after loading a save.
+      const wasRaining = real ? last.rain : last === "Drizzle";
+      sky.damp = sky.rain > 0 || (real && now.rain) ? 1 : wasRaining ? clamp(1 - age / 60) : 0;
+    }
+    sky.wet = sky.rain > 0 || sky.damp > 0.01;
   }
   update(sky.minutes);
   return sky;
@@ -8459,8 +8608,134 @@ function clockLabel(sky) {
 }
 
 
+// The request uses a fixed SF location and includes no device coordinates or game state.
+const forecastFields = "temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,visibility";
+const forecastURL = "https://api.open-meteo.com/v1/forecast?latitude=37.77&longitude=-122.42" +
+  "&timezone=America%2FLos_Angeles&forecast_days=1&past_days=1&hourly=" + forecastFields + "&current=" + forecastFields;
+const sfCalendar = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit",
+});
+function sfReport(data, date) {
+  const { hourly, current } = data;
+  const day = sfCalendar.format(date);
+  if (!current.time.startsWith(day + "T")) throw Error("Old weather report");
+  function read(source, i) {
+    const values = forecastFields.split(",").map(key => i == null ? source[key] : source[key][i]);
+    if (!values.every(Number.isFinite)) throw Error("Missing weather data");
+    const [temperature, mm, code, cover, wind, visibility] = values;
+    const rainy = mm > 0 || code >= 51;
+    const rain = rainy ? clamp(Math.max(code >= 61 ? 0.52 : 0.23, mm / 3)) : 0;
+    const fog = code === 45 || code === 48 ? 1 : clamp(1 - visibility / 2000);
+    const clouds = Math.max(cover / 100, fog * 0.75, rain * 0.85);
+    const weather = rain ? (rain < 0.5 ? "Drizzle" : "Rain") :
+      fog > 0.3 ? "Fog" : clouds > 0.45 ? "Clouds" : "Clear";
+    return { weather, rain, fog, clouds, temperature, wind };
+  }
+  // Index by SF wall-clock label rather than the device's time zone.
+  const hours = [];
+  let previous;
+  hourly.time.forEach((time, i) => {
+    if (time.startsWith(day + "T")) hours[Number(time.slice(11, 13))] = read(hourly, i);
+    else if (time < day && time.endsWith("T23:00")) previous = read(hourly, i);
+  });
+  // On the spring clock change the game still plays the missing 2 am hour.
+  if (!hours[2] && hours[1] && hours[3]) hours[2] = hours[3];
+  if (!previous || hours.length !== 24 || hours.filter(Boolean).length !== 24) throw Error("Partial SF day");
+  const live = read(current);
+  const now = Number(current.time.slice(11, 13));
+  const last = hours[now - 1] || previous;
+  live.damp = live.rain || hours[now].rain ? 1 : last.rain ? 1 - Number(current.time.slice(14)) / 60 : 0;
+  return { day, hours, previous, live };
+}
+
+// The forecast and live view share a single request. The simulation never waits
+// for a response. Retry on a timer, including after a laptop or phone wakes.
+function weatherFeed(sky, notify) {
+  const period = 15 * 60 * 1000;
+  let mode, report, expires = 0, request, timer;
+  function apply(status) {
+    sky.setWeather(mode, report, status);
+    notify();
+  }
+  function stop() {
+    clearInterval(timer);
+    request?.abort();
+    request = null;
+  }
+  async function refresh() {
+    if (request) return;
+    const date = new Date();
+    if (report && report.day !== sfCalendar.format(date)) {
+      report = null;
+      apply("loading");
+    }
+    if (report && date.getTime() < expires) return;
+    const controller = request = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(forecastURL, {
+        credentials: "omit", referrerPolicy: "no-referrer", signal: controller.signal,
+      });
+      if (!response.ok) throw Error("Weather unavailable");
+      const data = await response.json();
+      if (request !== controller) return;
+      report = sfReport(data, new Date());
+      expires = Date.now() + period;
+      save("sfForecast", JSON.stringify({ expires, data }));
+    } catch {
+      if (request !== controller) return;
+      report = null;
+    } finally {
+      clearTimeout(timeout);
+      if (request === controller) request = null;
+    }
+    apply(report ? "ready" : "offline");
+  }
+  function choose(value) {
+    stop();
+    mode = ["live", "simulated"].includes(value) ? value : "forecast";
+    if (mode === "simulated") return apply("simulated");
+    report = null;
+    try {
+      const cached = JSON.parse(saved("sfForecast", "null"));
+      if (cached && cached.expires > Date.now() && cached.expires <= Date.now() + period) {
+        report = sfReport(cached.data, new Date());
+        expires = cached.expires;
+      }
+    } catch { /* Ignore stale or incomplete reports. */ }
+    apply(report ? "ready" : "loading");
+    refresh();
+    timer = setInterval(refresh, 60000);
+  }
+  return { choose, stop };
+}
+
+
 const figSize = { radius: 0.076, stem: 0.15 };
 const leafLifetime = 17;
+
+// Keep the wish, routes and rendered light on one walkable arc across the lawn.
+function yardSunspot(s) {
+  const angle = (s.sky.hour - 12.5) * Math.PI / 12;
+  s.sun[0] = 1.52 + 0.74 * Math.sin(angle);
+  s.sun[2] = -2.29 + 0.62 * Math.cos(angle);
+}
+
+// A short dash after a freshly fallen leaf. Never send a cat through a fence.
+function nearestLeaf(s, cat) {
+  let best = null, range = 3.2;
+  for (const leaf of s.breeze.leaves) {
+    const [x, , z] = leaf.p;
+    if (!leaf.grounded || leaf.age > leafLifetime - 3 ||
+        (x < nav.chairSide.inner) !== (cat.p[0] < nav.chairSide.inner) || !free(x, z)) continue;
+    const d = dist(cat.p, leaf.p);
+    if (d > 0.45 && d < range) {
+      best = leaf;
+      range = d;
+    }
+  }
+  return best;
+}
 
 // One clock drives the wind, shade, loose leaves and ripe fruit. Pause freezes all four.
 function createBreeze(s, dropFig) {
@@ -8488,7 +8763,8 @@ function createBreeze(s, dropFig) {
     leaf.age += dt;
     const t = leaf.age * 4 + phase;
     const lift = leaf.grounded ? 0 : 1;
-    const push = lift ? 0.44 + air.strength * 1.7 : Math.max(0, air.strength - 0.38) * 1.6;
+    const push = lift ? 0.25 + air.strength * 1.85
+      : Math.max(0, air.strength - 0.32) * 1.6 * (1 - 0.82 * (s.sky.damp || 0));
     leaf.speed = mix(leaf.speed, push, 1 - Math.exp(-dt * 4));
     const x = p[0] + dt * (leaf.speed + lift * 0.43 * sin(t));
     const z = p[2] + dt * (leaf.speed * 0.41 + lift * 0.35 * cos(t * 0.73));
@@ -8514,9 +8790,12 @@ function createBreeze(s, dropFig) {
       nextGust += 8.5 + random() * 3;
     }
     const wave = sin(Math.PI * clamp((elapsed - gustStart) / 4.8));
-    air.strength = 0.14 + 0.07 * sin(elapsed * 1.6) + 0.78 * wave * wave;
-    air.strength = Math.min(1, air.strength + 0.12 * s.sky.rain);
-    air.bend = air.strength * (0.033 + 0.009 * sin(elapsed * 4));
+    // Forecast wind sets sustained pressure. Short gusts still bend the limbs
+    // enough to shake ripe fruit loose between weather changes.
+    const wind = clamp((s.sky.wind ?? 8) / 45);
+    const steady = 0.04 + wind * (0.64 + 0.10 * sin(elapsed * 1.6));
+    air.strength = mix(steady, 0.78 + 0.22 * wind, wave * wave);
+    air.bend = air.strength * (0.034 + 0.018 * wind + 0.01 * sin(elapsed * 4));
     air.drift += (0.025 + 0.2 * air.strength) * dt;
     for (let i = 0; i < air.hanging.length; i++)
       air.hanging[i][0] = bentX(figTips[i]);
@@ -12405,7 +12684,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
       handoff = null;
       shift = 0;
       escaped = peanuts = false;
-      if (!home.waiting && home.target?.a !== home.exit && home.after !== home.exit)
+      if (!home.departing)
         for (const a of adults) if (onDuty(a) && freeToLeave(a)) headIn(a);
       return;
     }
@@ -12438,6 +12717,18 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   }
   function tick(dt) {
     sky.update(sky.minutes + dt);
+    // Recheck before a chaperone can open the slider. A shower can start
+    // anywhere on the route, including while Nova waits for the door.
+    if (home.departing && home.staysDry(s.player)) home.stop();
+    if (!outside() && !home.departing) {
+      for (const a of adults) {
+        const r = a.inside;
+        if (!a.indoors || r.goal !== "outside") continue;
+        if (r.phase === "threshold") gap = 0;
+        home.send(r, r.resume || normal(a));
+        r.resume = null;
+      }
+    }
     gap = Math.max(0, gap - dt);
     home.slider = mix(home.slider || 0, gap > 0 ? 1 : 0, 1 - Math.exp(-9 * dt));
     for (const a of adults) {
@@ -12753,6 +13044,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     to: homePoint("living", 8.19, 2.64, 0.522), yaw: -1.76,
     message: "Two cats, one cushion.",
   };
+  function spareCushion(m) {
+    if (!m?.sleeping || m.roll || (m.a !== sofa && m.a.id !== "snuggle")) return null;
+    return m.a.to === snuggle.to ? { ...snuggle, to: sofa.to, yaw: -1.36 } : snuggle;
+  }
   // Indoor and outdoor rigs retain their own poses. A floor of -1 keeps the
   // indoor rig offstage, even when the other cat goes up or down the stairs.
   for (const c of s.cats) {
@@ -12773,7 +13068,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     get blanketCat() { return blanketNap() ? (home.task?.a === blanket ? p : q) : null; },
     get fold() { return blanketNap()?.fold || 0; },
     get checker() { return residents().find(a => a.goal === "peek"); },
-    get snuggleReady() { return q.job?.sleeping && (q.job.a === sofa || q.job.a.id === "snuggle"); },
+    get snuggleReady() { return !!spareCushion(q.job); },
+    get departing() { return home.waiting || home.target?.a === exit || home.after === exit; },
     get cooking() { return home.people.some(a => a.job.id === "dinner" && a.phase === "busy"); },
     get dinnerReady() {
       return p.name === "Epsilon" && home.cooking &&
@@ -12787,7 +13083,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     peopleOn(f) { return f < 0 ? [] : [s.human.inside, s.brian.inside].filter(a => a.floor === f); },
   };
   const roomsOn = (f) => available.filter((a) => a.floor === f && !["litter", "grayChair", "water"].includes(a.id));
-  let nextCat = 0,
+  let retreatAt = 0,
+    nextCat = 0,
     stepMeters = 0;
   function selectCat() {
     [p, q] = s.cats.map(c => c.inside);
@@ -12824,7 +13121,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     pose(p, "idle");
     home.restTime = 0;
     signal("rooms", true);
-    say("Tap a paw or pick a room from the wish list.", "", 3);
+    if (prefersDryPaws(p)) {
+      retreatAt = s.t + 2;
+      say("Wet paws! Nova’s heading for her blanket.", "", 3);
+    } else say("Tap a paw or pick a room from the wish list.", "", 3);
   }
   function setFloor(f) {
     home.quietSofa = false;
@@ -13035,6 +13335,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     return closest;
   }
   function stop() {
+    retreatAt = 0;
     p.spot = null;
     home.waiting = false;
     home.target = null;
@@ -13045,8 +13346,16 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     p.speed = 0;
     pose(p, "idle");
   }
+  const prefersDryPaws = cat => cat.name === "Nova" && s.sky.wet;
+  function staysDry(cat) {
+    if (!prefersDryPaws(cat)) return false;
+    say(s.player === cat || p === cat
+      ? "Nova says no to wet paws. Switch to Epsilon to go outside!"
+      : "Nova’s keeping her paws dry. Try again when the yard dries.", "", 4);
+    return true;
+  }
   function go(a, run = false) {
-    if (home.travel) return;
+    if (home.travel || (a === exit && staysDry(p))) return;
     if (a.id === "cuddle" && a.host && !availableHuman(a.host))
       return say("Wait until that lap is free.");
     if (a === snuggle && !home.snuggleReady)
@@ -13154,8 +13463,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       home.quietSofa = a === belly || a.extra;
       if (a.anim === "sleep") {
         if (a === snuggle) {
-          if (!home.snuggleReady) return;
-          if (q.job.a.to === snuggle.to) a = { ...a, to: sofa.to, yaw: -1.36 };
+          a = spareCushion(q.job);
+          if (!a) return;
         }
         p.p = a.p.slice();
         const m = napVisit(a);
@@ -13487,7 +13796,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   function companion(dt) {
     if (q.floor < 0) return;
     const together = p.floor === q.floor;
-    const busy = a => together && (a.p === home.task?.a.p || a.p === home.target?.a.p);
+    const busy = a => together && (a.p === home.target?.a.p ||
+      (a.p === home.task?.a.p && !(a.id === "snuggle" && spareCushion(home.task))));
     q.age += dt;
     q.t = s.t;
     q.speed = 0;
@@ -13505,13 +13815,20 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       }
     } else if ((q.wait -= dt) <= 0) {
       const list = roomsOn(q.floor);
-      const a = list[nextCat++ % list.length];
+      // On a cold day, join a sleeping player once between ordinary visits.
+      const join = together && s.sky.temperature < 13 && home.task?.settled &&
+        !home.task.hadCompany && spareCushion(home.task);
+      const a = join || list[nextCat++ % list.length];
       q.wait = 0.62;
-      if (busy(a) || (together && dist(a.p, p.p) < 1.12)) return;
+      if (!join && (busy(a) || (together && dist(a.p, p.p) < 1.12))) return;
       const path = grids[q.floor].route(q.p, a.p);
       if (path) {
         q.path = path;
         q.job = a.id === "windowBox" ? windowVisit(a, q) : { a, time: 0, duration: a.to ? 5.2 : 2.55 };
+        if (join) {
+          home.task.hadCompany = true;
+          q.job.duration = 18;
+        }
       }
     }
   }
@@ -13565,7 +13882,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       return;
     }
     const direct = input.x || input.z;
-    if (direct && (home.task || home.target || home.restTime)) stop();
+    if (direct && (home.task || home.target || home.restTime || retreatAt)) stop();
+    if (retreatAt && s.t >= retreatAt) go(blanket);
     const run = !!(input.run || home.target?.run) && s.energy > 0 && !s.exhausted;
     const speed = run ? (p.name === "Nova" ? 3.15 : 2.83) : 1.69;
     if (direct) {
@@ -13605,7 +13923,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   }
   return Object.assign(home, {
     send, updateResident, selectCat, resumeWindow, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
-    checkBlanket, canCuddle: availableHuman, pinned, saveNap, resumeNaps,
+    staysDry, checkBlanket, canCuddle: availableHuman, pinned, saveNap, resumeNaps,
   });
 }
 
@@ -14620,10 +14938,15 @@ function createGame(name, audio, signal) {
       stroll(
         q,
         dt,
-        q.silly ? 2.9 : q.name === "Nova" && aiIndex % 3 === 0 ? 2.07 : 0.79,
+        q.silly || aiTask === "leaf" ? 2.9 : q.name === "Nova" && aiIndex % 3 === 0 ? 2.07 : 0.79,
       );
       if (!q.path.length) {
         wait = 3 + Math.random() * 4;
+        if (aiTask === "leaf") {
+          pose(q, "leaf");
+          wait = 0.8;
+          return;
+        }
         if (aiTask === "chairs") {
           if (
             h.mode === "chair" &&
@@ -14684,6 +15007,14 @@ function createGame(name, audio, signal) {
               "catnip",
             ];
       aiTask = list[aiIndex++ % list.length];
+      const leaf = s.sky.wind >= 16 && nearestLeaf(s, q);
+      if (leaf && paths(q, leaf.p.slice())) {
+        aiTask = "leaf";
+        wait = 1;
+        return;
+      }
+      if (s.sky.day > 0.5 && s.sky.clouds < 0.35 && !s.sky.wet && aiIndex % 3 === 0)
+        aiTask = "sun";
       if (s.open && !away() && aiIndex % 3 === 0 && dist(p.p, loc.panel) > 1.45)
         aiTask = "panel";
       if (
@@ -14739,6 +15070,9 @@ function createGame(name, audio, signal) {
       a.pinnedTime = !a.indoors && s.pinned(a) ? (a.pinnedTime || 0) + dt : 0;
     }
     s.household.tick(dt);
+    tickWetPaws(s, dt);
+    audio.rain?.(s.sky.rain);
+    if (p.nap !== "sun" && q.nap !== "sun") yardSunspot(s);
     if (!b.rescuing && s.household.onDuty(b)) tickBrian(dt);
     if (s.house.active) {
       if (!h.rescuing && s.household.onDuty(h) && h.mode !== "chair") {
@@ -14775,10 +15109,6 @@ function createGame(name, audio, signal) {
     for (let k of ["innocent", "meow", "cool", "alarm"])
       s[k] = Math.max(0, s[k] - dt);
     s.cover = mix(s.cover, s.push, 1 - Math.exp(-9 * dt));
-    if (p.nap !== "sun" && q.nap !== "sun") {
-      s.sun[0] = 1.32 + 0.58 * Math.sin(s.t * 0.114);
-      s.sun[2] = -1.86 - 0.22 * Math.sin(s.t * 0.097);
-    }
     events(dt);
     if (q.indoors) s.house.companion(dt);
     const available = !q.indoors && !q.nap && s.rescue.passenger !== q;
@@ -15098,6 +15428,7 @@ function createGame(name, audio, signal) {
     reachableSnack: twig.reachableSnack,
     snatch: twig.snatch,
     meet(kind) {
+      if (q.indoors && s.house.staysDry(q)) return false;
       if (p.nap && !s.task) stop();
       return visits.begin(kind);
     },
@@ -15414,13 +15745,18 @@ function gardenProps(brush, s) {
 // world coordinates so they stay in place when the player turns the camera.
 function drizzle(brush, t, amount, wind) {
   const g = brush([0, 0, 0]);
-  for (let i = 1; i <= 132 * amount; i++) {
+  const slant = 0.04 + wind * 0.39;
+  const length = 0.08 + 0.12 * amount;
+  for (let i = 1; i <= 210 * amount; i++) {
     const age = (t * (1.15 + (i % 5) * 0.04) + i * 0.617) % 1;
-    const x = (i * 5.71) % 12 - 8 + age * wind * 0.72;
+    const x = (i * 5.71) % 16 - 12 + age * slant * 6;
     const z = (i * 7.024) % 12 - 6;
-    const y = 5.8 * (1 - age);
-    if (y < ground(x, z)) continue;
-    g.rod(x, y, z, x - wind * 0.02, y + 0.14, z, 0.006, 0xc3d8e9, 0.002);
+    const y = 6 * (1 - age), floor = ground(x, z);
+    if (y >= floor) g.rod(x, y, z, x - slant * length, y + length, z, 0.005, 0xc3d8e9, 0.002);
+    else if (floor - y < 0.35) {
+      const spread = (floor - y) * 0.13;
+      g.ell(x - slant * (floor - y), floor + 0.01, z, spread, 0.005, spread, 0xb0cbd7);
+    }
   }
 }
 
@@ -17068,6 +17404,7 @@ function houseFrame(dt, dreamSeconds = 0) {
   }
   r.frame(view, s, (brush) => {
     houseScene(brush, h, f, s.map, h.p.p, s.t);
+    drawWetPaws(brush, s, f);
     houseDetails(brush, h, f);
     if (f !== h.floor) {
       for (const a of h.peopleOn(f)) drawResident(brush, h, a);
@@ -17771,6 +18108,7 @@ function playing(on) {
   cam = null;
   queued = null;
 }
+let weather;
 function start() {
   if ($("go").disabled) return;
   dismiss();
@@ -17779,6 +18117,8 @@ function start() {
   const selected = choice;
   s = createGame(adventure?.cats.active || choice, audio, signal);
   s.sky.setSeason(saved("season", "auto"));
+  weather = weatherFeed(s.sky, updateForecast);
+  weather.choose(saved("weather", "forecast"));
   if (adventure) {
     restoreAdventure(adventure);
     if (s.player.name !== selected) s.switchCat();
@@ -17865,6 +18205,7 @@ function title() {
   dismiss();
   audio.pause(true);
   playing(false);
+  weather.stop();
   s.dispose();
   s = null;
 }
@@ -18561,7 +18902,7 @@ function tutorial() {
           : "Click a paw to walk over and act. Or move with WASD or arrows, hold Shift to run and press Space to act.",
       ) +
       tip("heart", "Use House wishes to curl up together. Claim the sofa, switch cats and choose Cuddle with the other cat. Nova can hide under the blanket. Check it to peek without waking her.") +
-      tip("clock", "A minute of play lasts one game hour. Choose a season in Pause or let it follow San Francisco.") +
+      tip("clock", "A minute of play lasts one game hour. Pause to choose the season and weather. Today’s SF forecast follows the game clock. Live SF follows the real clock. Nova waits for dry ground.") +
       tip("eye", "Twist two fingers to turn. Drag both together to turn or tilt, or drag with the right mouse button. Pinch or hold + or − to zoom. Auto or R restores the camera." +
         (touch ? "" : " You can also scroll, press + or −, or press 0 for Auto.")) +
       tip(
@@ -18610,6 +18951,19 @@ function tutorial() {
     { ok: dismiss },
   );
 }
+function updateForecast() {
+  dirty = true;
+  if (dialog !== "pause") return;
+  const sky = s.sky;
+  const source = sky.status === "loading" ? "Checking SF weather…" :
+    sky.status === "offline" ? "SF unavailable · Simulated weather" :
+    sky.mode === "simulated" ? "Seasonal simulation" :
+    sky.mode === "live" ? "SF now" : "SF forecast at " + clockLabel(sky);
+  set($("source"), source);
+  $("credit").hidden = sky.mode === "simulated";
+  set($("forecast"), sky.weather + " · " + Math.round(sky.temperature * 1.8 + 32) + "°F · " +
+    Math.round(sky.wind / 1.609) + " mph" + (sky.wet ? " · Wet paws" : ""));
+}
 function pause() {
   if (!s) return;
   saveAdventure();
@@ -18623,7 +18977,12 @@ function pause() {
       '<p>' + choice + " · " + s.hearts + " ♥ · " + goalCount(s.goals) + " of " + goals.length + " goals<br>" +
       (saveFailed ? "Storage unavailable. Keep this page open." : "Saved on this device.") +
       '</p><label class="season">Season<select id="season">' + choices.join("") +
-      '</select></label><p id="forecast"></p><button class="main" id="resume">' + icon("play") +
+      '</select></label><label class="season">Weather<select id="weather">' +
+      '<option value="forecast">Today’s SF forecast</option><option value="live">Live SF</option>' +
+      '<option value="simulated">Simulated</option></select></label>' +
+      '<div class="conditions"><b id="forecast"></b><div id="source"></div>' +
+      '<a id="credit" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo</a></div>' +
+      '<button class="main" id="resume">' + icon("play") +
       'Resume</button><div class="row"><button id="learn">How to play</button><button id="toggle">' +
       (muted ? "Sound off" : "Sound on") +
       '</button></div><div class="row"><button id="exit">Main menu</button></div>',
@@ -18632,13 +18991,17 @@ function pause() {
   const picker = $("season");
   picker.value = saved("season", "auto");
   if (!picker.value) picker.value = "auto";
-  const forecast = () => set($("forecast"), clockLabel(sky) + " · " + sky.weather + " · 1 min per hour");
-  forecast();
+  const mode = $("weather");
+  mode.value = sky.mode;
+  mode.onchange = () => {
+    save("weather", mode.value);
+    weather.choose(mode.value);
+  };
+  updateForecast();
   picker.onchange = () => {
     save("season", picker.value);
     sky.setSeason(picker.value);
-    forecast();
-    dirty = true;
+    updateForecast();
   };
 }
 function wishlist() {
