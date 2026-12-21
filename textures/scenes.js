@@ -1,7 +1,7 @@
 'use strict';
 // The high byte identifies a surface. The original paint stays in RGB.
-const [TABBY,SEAL,FLEECE,VELVET,WOOD,HAIR,PLUME,STONE,LINEN,LEAF] =
-  Array.from({length:10},(_,i)=>(i+1)<<24);
+const [FLEECE,VELVET,WOOD,HAIR,PLUME,STONE,LINEN,LEAF] =
+  Array.from({length:8},(_,i)=>(i+3)<<24);
 function material(g,tag) {
   const paint=(name,index)=>(...args)=>{
     args[index] |= tag;
@@ -36,7 +36,7 @@ function duvet(g,t) {
   }
 }
 
-function livingRoom(brush,t,nova,cat){
+function livingRoom(brush,t,nova,cat,pose){
   const room=brush([0,0,0]),wood=material(room,WOOD);
   sectional(material(room,LINEN));
   wood.box(8,0,2,6,.04,8,0xc38a5a);
@@ -55,8 +55,7 @@ function livingRoom(brush,t,nova,cat){
   // Lay the throws across the seats and turn the fabric over the lip.
   function drape(g,x0,z0,width,length,drop,color){
     let previous;
-    // Keep both throws under 1,500 triangles so the fleece and a full
-    // Cinematic groom fit together in the renderer's 4,096 triangle slots.
+    // Reserve room in the instance buffer for the folded fleece.
     const rows=12, columns=30;
     for(let j=0;j<=rows;j++){
       const row=[],u=j/rows;
@@ -82,7 +81,7 @@ function livingRoom(brush,t,nova,cat){
   drape(wool,8.555,1.165,.653,1.49,.217,0x757788);
   if(nova){
     const p=[8.97,.548,1.96];
-    duvet(material(brush(p,-Math.PI/2),FLEECE),t);
+    if(pose==='front'||pose==='curious')duvet(material(brush(p,-Math.PI/2),FLEECE),t);
     cat(p,-1.5,1,'Nova','idle');
     return;
   }
@@ -143,7 +142,9 @@ function garden(brush,t,cat,portrait){
   }
 }
 
-function compose(index,t,aspect,zoom){
+function compose(index,t,aspect,zoom,pose){
+  const sleeping=pose==='sleep'&&index<2;
+  const angleOffset=pose==='quarter' ? .75 : pose==='profile' ? 1.51 : 0;
   const indoor=index===1||index===2;
   const [x,y,z,pitch,angle,width,height]=[
     [-8.54,2.277,-2.86,.11,.06,.405,.47],
@@ -152,16 +153,34 @@ function compose(index,t,aspect,zoom){
     [-8.54,2.13,-2.91,.19,.074,1.29,1.45]
   ][index];
   const camera={x,y,z,pitch,angle,span:Math.max(width/aspect,height)/zoom};
+  if(sleeping){
+    Object.assign(camera,index===0?{x:-8.54,y:2.03,z:-2.91}:{x:8.97,y:.66,z:1.96});
+    camera.pitch=.75;
+    camera.span=Math.max(.57/aspect,.53)/zoom;
+  }
   const sky={day:1,gold:index===0 ? .93 : indoor ? .37 : .04,clouds:index===3 ? .74 : .12,
     rain:0,damp:1,foliage:[.91,1,.98],fog:.85};
   const off={p:[100,100,100],floor:2};
   const state={t,sky,house:{active:indoor,floor:1,p:off,q:off},cats:[off,off],human:off,sun:[x,1.54,z],push:0};
   function paint(brush){
     function cat(p,yaw,size,name,action){
-      const {level,softness}=state;
-      drawCat(material(brush(p,yaw,size),name==='Epsilon'?TABBY:SEAL),{name,t,action,level,softness,detail:Math.min(1,.66/camera.span)*(.25+.75*state.detail)});
+      const nova=name==='Nova';
+      if(sleeping)action='sleep';
+      const asleep=action==='sleep';
+      const turn=asleep?undefined:.18*Math.sin((t-2.19)*1.22);
+      if(!asleep){
+        const pivot=nova ? .16 : .05;
+        const next=angle+angleOffset;
+        p=[p[0]+pivot*(Math.sin(yaw)-Math.sin(next)),p[1],p[2]+pivot*(Math.cos(yaw)-Math.cos(next))];
+        yaw=next;
+      }
+      state.model=null;
+      if(state.level){
+        state.model={nova,sleeping:asleep,p,yaw,size,turn:turn||0,curious:!asleep&&pose==='curious',
+          coverage:Math.min(1,.7/camera.span)};
+      }else drawCat(brush(p,yaw,size),{name,t,action,turn,curious:pose==='curious'});
     }
-    if(indoor)livingRoom(brush,t,index===1,cat);
+    if(indoor)livingRoom(brush,t,index===1,cat,pose);
     else garden(brush,t,cat,index===0);
   }
   return {camera,state,paint};

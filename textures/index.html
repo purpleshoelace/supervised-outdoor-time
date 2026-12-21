@@ -70,13 +70,14 @@ section{width:100%;gap:4px}header{padding-left:max(env(safe-area-inset-left),12p
   .tune input{width:100%;flex:none;height:29px}
   section{gap:1px}.pair label{height:35px}
 }
+#pose{pointer-events:auto;background:#102b27db;border:1px solid #fff4c955;border-radius:22px;padding:0 12px;min-height:40px;font-size:16px}
 </style>
 <main>
 <canvas aria-label="Live WebGL comparison"></canvas>
 <div id="wipe" role="slider" aria-label="Comparison divider" tabindex="0" aria-valuemin="0" aria-valuemax="100">
 <div id="line"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></div>
 </div>
-<header><h1>Coat study</h1><span id="meter" title="Rendered frames per second and render pixels per CSS pixel">Loading</span></header>
+<header><select id="pose" aria-label="Cat view"><option value="front">Front</option><option value="quarter">¾ turn</option><option value="profile">Profile</option><option value="curious">Curious</option><option value="sleep">Asleep</option></select><h1 hidden>Coat study</h1><span id="meter" title="Rendered frames per second and render pixels per CSS pixel">Loading</span></header>
 <button id="back" hidden>Show controls</button>
 <div id="notice">Warming up the garden…</div>
 </main>
@@ -103,11 +104,13 @@ section{width:100%;gap:4px}header{padding-left:max(env(safe-area-inset-left),12p
 <button id="expand" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 </div>
 </section></footer>
-<script src="garden.js"></script>
-<script src="models.js"></script>
-<script src="nap.js"></script>
-<script src="renderer.js"></script>
-<script src="materials.js"></script>
-<script src="scenes.js"></script>
-<script src="study.js"></script>
+<script src="garden.js?cats=2"></script>
+<script src="models.js?cats=2"></script>
+<script src="nap.js?cats=2"></script>
+<script src="anatomy.js?cats=2"></script>
+<script src="coat.js?cats=2"></script>
+<script src="renderer.js?cats=2"></script>
+<script src="materials.js?cats=2"></script>
+<script src="scenes.js?cats=2"></script>
+<script src="study.js?cats=2"></script>
 </html>

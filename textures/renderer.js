@@ -787,13 +787,18 @@ void main(){
       p.k("sm", 0);
     };
     const { scene, actor } = active;
+    function drawActors(){
+      paint(brush);
+      actor.v("contactPoint",state.model?.p || [-100,-100,-100]);
+      for(const form of Object.values(forms))form.draw();
+      if(state.model)paintCat(state.model,state,common);
+    }
     if (indoor) {
       common(actor);
       const floor = state.map ? state.house.view : state.house.floor;
       for (const [key, c] of [["cat", state.house.p], ["other", state.house.q]])
         actor.v(key, c.floor === floor ? c.spot || c.p : [-100, -100, -100]);
-      paint(brush);
-      for(const form of Object.values(forms))form.draw();
+      drawActors();
       return;
     }
     common(scene);
@@ -807,9 +812,9 @@ void main(){
       gl.drawArrays(gl.TRIANGLES, i, n);
     }
     common(actor);
-    paint(brush);
-    for (let f of Object.values(forms)) f.draw();
+    drawActors();
   }
+  const paintCat=catPainter(gl,program,head,attrib,buffer);
   setSkin(initialSkin);
   return { frame, setSkin };
 }

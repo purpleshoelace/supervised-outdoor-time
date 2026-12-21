@@ -7,7 +7,7 @@ const sides=[$('left'),$('right')],motion=$('motion'),wipe=$('wipe');
 const looks=[...skins,realistic,realistic,realistic];
 const modeName=()=>mode===1?'Split':'Solo '+(mode?'B':'A');
 for(const side of sides)
-  ['Original','Needle Felt','Enhanced Original','Soft Realism','Cinematic'].forEach((label,i)=>side.add(new Option(label,i)));
+  ['Original','Needle Felt','Animated Film','Realistic','Maximum Realism'].forEach((label,i)=>side.add(new Option(label,i)));
 
 function invalidate(){
   dirty=true;
@@ -34,6 +34,8 @@ function update(){
     label.textContent=side.selectedOptions[0].text;
     label.classList.toggle('long',label.textContent.length>14);
   }
+  $('pose').hidden=scene>1;
+  document.querySelector('h1').hidden=scene<2;
   wipe.hidden=mode!==1;
   motion.setAttribute('aria-label',playing?'Pause motion':'Play motion');
   motion.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path style="fill:currentColor" d="'+
@@ -42,7 +44,7 @@ function update(){
   invalidate();
 }
 function reset(){
-  scene=0;mode=1;t=2.19;playing=!reduced;
+  $('pose').value='front';scene=0;mode=1;t=2.19;playing=!reduced;
   resolution=matchMedia('(pointer:coarse)').matches?1.8:2;
   sides[0].value=0;sides[1].value=3;
   $('zoom').value=100;$('soft').value=58;$('detail').value=75;
@@ -59,6 +61,7 @@ $('expand').onclick=()=>expand(true);
 $('back').onclick=()=>expand(false);
 motion.onclick=()=>{playing=!playing;update()};
 document.onkeydown=e=>{if(e.key==='Escape'&&footer.hidden)expand(false)};
+$('pose').onchange=()=>{t=2.19;update()};
 footer.oninput=update;
 footer.onchange=update;
 const drag=e=>{
@@ -76,7 +79,7 @@ document.onvisibilitychange=()=>{previous=0;invalidate()};
 function draw(now){
   if(playing||dirty){
     if(playing&&previous)t+=Math.min(.08,(now-previous)/1000);
-    const {camera,state,paint}=compose(scene,t,canvas.clientWidth/canvas.clientHeight,$('zoom').value/100);
+    const {camera,state,paint}=compose(scene,t,canvas.clientWidth/canvas.clientHeight,$('zoom').value/100,$('pose').value);
     const boundary=mode===1?split:mode===0?1:0;
     for(const i of [0,1]){
       const start=i?boundary:0,end=i?1:boundary;

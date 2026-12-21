@@ -872,6 +872,10 @@ function drawCat(g, c) {
     yaw = mix(yaw, Math.atan2(u, max(z, 0.022)), offered);
     nod = mix(nod, Math.atan2(-v, Math.hypot(u,z)), offered);
   }
+  if (c.turn != null) {
+    yaw=c.turn;
+    nod=-.108-.042*sin(1.7*t)-(c.curious ? .14 : 0);
+  }
   const cosy = Math.cos(yaw),
     siny = Math.sin(yaw),
     cosx = Math.cos(nod),
@@ -901,9 +905,8 @@ function drawCat(g, c) {
   const mask = E ? fur : 0x473036;
   ball(0, 0, 0, 0.121, 0.105, 0.102, E ? fur : 0x725145);
   if (!E) ball(0, -0.009, 0.038, 0.113, 0.099, 0.076, mask);
-  if (c.level) groom(g,head,ball,E,c);
   const blink =
-    1 - ease((Math.abs(((t + (E ? 0.68 : 1.7)) % 4.07) - 2) - 0.039) / 0.075);
+    1 - ease((Math.abs(((t + (E ? 0 : 1.2)) % 5.9) - 4.6) - .02) / .12);
   const open =
     1 -
     max(
@@ -950,7 +953,6 @@ function drawCat(g, c) {
     const a = head(0.033 * s, 0.07, 0.046),
       b = head(0.117 * s, 0.026, 0.011),
       d = head(0.067 * s, 0.054, -0.071);
-    if (c.level) earTufts(g,a,b,apex,E,c);
     g.tri(a, b, apex, point);
     g.tri(b, d, apex, E ? back : 0x3d2c34);
     g.tri(d, a, apex, E ? fur : 0x493039);
@@ -964,7 +966,7 @@ function drawCat(g, c) {
       ),
       E ? 0xf09a76 : 0xbf8173,
     );
-    if (E && !c.level)
+    if (E)
       line(
         0.023 * s,
         0.094,
@@ -1048,7 +1050,7 @@ function drawCat(g, c) {
       0.025,
       E ? 0xffe5ad : 0x936958,
     );
-    if (!c.level) for (let j = 0; j < 2; j++)
+    for (let j = 0; j < 2; j++)
       line(
         s * 0.046,
         -0.028 - j * 0.01,
@@ -1061,7 +1063,7 @@ function drawCat(g, c) {
         0.0004,
       );
   }
-  if (E && !c.level) line(0, 0.1, 0.033, 0, 0.04, 0.098, 0.009, stripe, 0.003);
+  if (E) line(0, 0.1, 0.033, 0, 0.04, 0.098, 0.009, stripe, 0.003);
   ball(
     0,
     -0.057 - 0.004 * growl,
