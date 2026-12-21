@@ -4312,7 +4312,7 @@ function fleece(g, time, fold) {
 
 // Gather the long fleece over bent knees. The hem on the near side
 // dips below the seat, leaving the inside corner free for Nova.
-function couchFleece(g, time, settle) {
+function couchFleece(g, time, settle, tuck) {
   const { sin, cos } = Math;
   let prev;
   for (let j = 0; j <= 24; j++) {
@@ -4321,10 +4321,12 @@ function couchFleece(g, time, settle) {
       const u = i / 9 - 1, arch = Math.sqrt(Math.max(0, 1 - u ** 4));
       const folds = sin(v * 28 + 2.4 * u + sin(5 * u)) + 0.38 * sin(51 * v - 6 * u);
       const knees = Math.exp(-28 * (v - 0.55 + 0.12 * u) ** 2);
-      const x = u * (0.383 + 0.012 * folds) - 0.083 * (1 - v);
+      // Pull the far edge forward around the sleeping cat behind the knees.
+      const hollow = tuck * Math.exp(-17 * (v - 0.43) ** 2) * (1 - u) / 2;
+      const x = u * (0.383 + 0.012 * folds) - 0.083 * (1 - v) + 0.43 * hollow;
       const z = 0.92 - (1.018 - 0.234 * u + 0.042 * sin(6 * u + 1)) * v * settle + 0.033 * cos(7 * u + 12 * v);
       const top = 0.30 + 0.135 * knees + 0.031 * v + 0.03 * folds + 0.005 * sin(1.6 * time);
-      const y = 0.51 + top * arch * settle * (0.54 + 0.46 * smoothStep(v / 0.17)) - 0.1 * u ** 8;
+      const y = 0.51 + (top - 0.27 * hollow) * arch * settle * (0.54 + 0.46 * smoothStep(v / 0.17)) - 0.1 * u ** 8;
       const p = [x, y, z];
       row.push(p);
       if (!i || !j) continue;
@@ -4391,14 +4393,14 @@ function drawResident(brush, home, a) {
     const stroke = !sleeping && partner?.name === "Brian" && partner.action === "watchTV"
       ? smoothStep((Math.min(a.age, partner.age) - 1) / 0.86) : 0;
     const g = brush(a.p, a.yaw);
-    const nova = home.p.name === "Nova" ? home.p : home.q;
-    const visit = nova === home.p ? home.task : nova.job;
-    // Make room as she jumps in, then lower the arm as she hops down.
-    const spoon = visit?.a.id === "spoon"
-      ? smoothStep(Math.min(visit.time, visit.duration - visit.time) / visit.a.leg) : 0;
-    drawHuman(g, { ...a, action: "watchTV", couch: true, sleeping, recline, stroke, spoon });
+    // Make room as each cat jumps in, then let the pose relax on the way down.
+    const joining = id => {
+      const m = home.task?.a.id === id ? home.task : home.q.job;
+      return m?.a.id === id ? smoothStep(Math.min(m.time, m.duration - m.time) / m.a.leg) : 0;
+    };
+    drawHuman(g, { ...a, action: "watchTV", couch: true, sleeping, recline, stroke, spoon: joining("spoon") });
     if (a.name === "Brian" && recline > 0.35)
-      couchFleece(g, a.t, smoothStep((recline - 0.35) / 0.65));
+      couchFleece(g, a.t, smoothStep((recline - 0.35) / 0.65), joining("knees"));
   } else if (home.pinned(a)) {
     const recline = smoothStep((a.pinnedTime ?? 1) / 0.92);
     const pos = blend(a.p, homePoint("living", 8.69, chaise.seatZ), recline);
@@ -13795,7 +13797,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   let escaped = false;
   function normal(a) {
     if (bedtime(sky)) return a === e ? "eylemBed" : "brianBed";
-    const evening = sky.hour >= routineHours.tv && sky.hour < routineHours.bed;
+    const evening = home.eveningTV;
     // Leave lunchtime and cooking alone. Afternoon showers can catch both
     // of them asleep, but only with everyone safely inside.
     const rainy = sky.rain > 0.15 && !outside() && !home.departing &&
@@ -14275,7 +14277,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     yaw: -Math.PI / 2, message: "Nothing here but a blanket.",
   };
   const cuddle = {
-    ...sofa, extra: true, id: "cuddle", label: "Curl up on a human",
+    ...sofa, extra: true, id: "cuddle", label: "Ask for a lap",
     leg: 1.12, to: homePoint("living", 8.7, chaise.seatZ, 0.77),
     message: "Nobody’s getting up for a while.",
   };
@@ -14286,14 +14288,16 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   };
   // Separate landing points keep a nap in place even after the humans leave.
   const family = [
-    ["spoon", "Curl up against Brian", 8.19, 1.95, 8.741, 2.135, 0.075],
+    ["spoon", "Cuddle with Brian", 8.19, 1.95, 8.741, 2.135, 0.075],
+    ["knees", "Cuddle with Brian", 8.16, 1.43, 9.122, 1.551, -2.97],
     ["feet", "Curl up at Eylem’s feet", 7.2, 2.83, 8.02, 2.69, -1.38],
     ["pillow", "Curl up by Brian’s head", 8.18, 2.19, 8.726, 2.625, -1.88],
   ].map(([id, label, x, z, sx, sz, yaw]) => ({
     ...sofa, id, label, yaw, extra: true, hearts: 0,
-    p: homePoint("living", x, z), to: homePoint("living", sx, sz, 0.535),
+    p: homePoint("living", x, z), to: homePoint("living", sx, sz, id === "knees" ? 0.625 : 0.535),
   }));
-  const [spoon, feet, pillow] = family;
+  const [spoon, knees, feet, pillow] = family;
+  const besideBrian = a => a === spoon || a === knees;
   const familyVisit = m => family.includes(m?.a);
   const couchJob = id => ["grayTV", "redTV", "redNap", "grayNap"].includes(id);
   const onCouch = a => a.floor === 1 && a.phase === "busy" && couchJob(a.goal) && home.task?.roll?.who !== a;
@@ -14302,6 +14306,25 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     if (taken.includes("cuddle")) return false;
     return a.name === "Brian" ? !taken.includes("blanket") :
       !taken.some(id => ["sofa", "snuggle", "belly"].includes(id));
+  }
+  // The clock stops at the start of TV time. A wish can wait for Brian
+  // to walk over, but never pull him out of a rescue or wake another cat.
+  function brianWish() {
+    const b = s.brian.inside, a = p.name === "Nova" ? spoon : knees;
+    const ready = onCouch(b) && couchFree(b) && b.age >= 1;
+    const blocked = note => ({ a, blocked: true, note });
+    if (!home.eveningTV && (b.goal !== "grayNap" || bedtime(s.sky)))
+      return blocked("TV time is 7–10 pm. Try the clock’s Evening TV shortcut.");
+    if (q.job?.a === blanket) return blocked("Nova’s under the fleece. Switch to her to come out.");
+    if (q.job?.a.id === "cuddle") return blocked(q.name + " has a lap. Switch cats to get up.");
+    if (s.brian.rescuing) return blocked("Brian’s helping a cat outside.");
+    if ((!s.brian.indoors && !s.brian.leaving) || b.goal === "outside")
+      return blocked("Brian’s on yard duty. Bring both cats inside.");
+    if (home.searching) return blocked("They’re looking for the mouse. Close Wishes to let them finish.");
+    if (!ready && Object.hasOwn(indoorChores, b.goal))
+      return { a, ready, note: "Brian has a chore to finish. Choose now to wait by the couch." };
+    const spot = a === spoon ? "Tuck into the crook of his arm." : "Nestle behind his knees by the fleece.";
+    return { a, ready, note: ready ? spot : "Choose now to wait by the couch while Brian settles in." };
   }
   function familySpot(cat) {
     const b = s.brian.inside, e = s.human.inside;
@@ -14339,6 +14362,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     get fold() { return blanketNap()?.fold || 0; },
     get checker() { return residents().find(a => a.goal === "peek"); },
     couchJob, onCouch, couchFree, familyVisit,
+    get eveningTV() { return s.sky.hour >= routineHours.tv && s.sky.hour < routineHours.bed; },
+    get brianWish() { return brianWish(); },
     get familySpot() { return familySpot(p); },
     get snuggleReady() { return !!spareCushion(q.job); },
     get departing() { return home.waiting || home.target?.a === exit || home.after === exit; },
@@ -14538,7 +14563,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       // A short shower may end before a second trip downstairs. Once a
       // cushion is free, finish the current activity and head back in time.
       if (routine !== j.id && houseJobs[routine]?.[4] === "snooze") a.wait = Math.min(a.wait, 6);
-      const makeRoom = couchJob(j.id) && j.id !== routine;
+      // Start the walk at 7, even if the ordinary TV seat still has time left.
+      const makeRoom = (couchJob(j.id) || routine === "grayTV" || routine === "redTV") && j.id !== routine;
       if ((makeRoom || (a.wait -= dt) <= 0) && !(j.id === "dinner" && climbing))
         changeJob(a, nextChore(a) || routine);
     } else if (a.phase === "rise") {
@@ -14671,6 +14697,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       return say("Wait until that lap is free.");
     if (a === snuggle && !home.snuggleReady)
       return say("Claim the sofa with one cat, then switch cats to snuggle.");
+    if (a === blanket && q.job?.a === knees)
+      return say("Epsilon’s nestled in the fleece. Switch cats to wake him first.");
     if (spotTaken(a))
       return say(home.snuggleReady ? "Try cuddling with the other cat." : "That spot is taken.");
     if (a.id === "launch") {
@@ -14793,7 +14821,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       // An explicit belly visit shouldn't launch the mouse scene on landing.
       home.quietSofa = a === belly || a.extra;
       if (a.anim === "sleep") {
-        if (family.includes(a) && a !== familySpot(p)) return say("They’ve already got up.");
+        if (family.includes(a) && !besideBrian(a) && a !== familySpot(p)) return say("They’ve already got up.");
         if (a === snuggle) {
           a = spareCushion(q.job);
           if (!a) return;
@@ -15069,6 +15097,19 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     if (m.roll) {
       bellyVisit(m, dt);
       return false;
+    }
+    if (besideBrian(a) && !m.sleeping && !m.leaving && c === p) {
+      const wish = brianWish();
+      if (wish.blocked) {
+        pose(c, "idle");
+        say(wish.note);
+        return true;
+      }
+      m.waiting = !wish.ready;
+      if (m.waiting) {
+        pose(c, "sit");
+        return false;
+      }
     }
     if (m.host && m.waiting) {
       if (m.host.goal !== "tv") return true;
@@ -18772,7 +18813,7 @@ function houseCamera(dt) {
     const group = h.blanketCat && m.a.id === "cuddle";
     // Living room x, y, z, angle, pitch, minimum height and width.
     const [x, y, z, angle, pitch, height, width] =
-      h.familyVisit(m) ? [8.61, 0.77, ratio < 0.8 ? 2.49 : 2.28, -1.86, 0.63, 2.38, 3.35] :
+      h.familyVisit(m) ? [8.61, 0.77, ratio < 0.8 ? 2.49 : 2.28, -1.86, 0.79, 2.48, 3.35] :
       paired ? [8.2, 0.65, 2.79, -1.74, 0.63, 1.36, 1.32] :
       checking && m.a.id === "blanket" ? [8.5, 0.82, 1.64, -2.55, 0.48, 1.72, 1.85] :
       group ? [8.59, 0.72, 2.20, -2.26, 0.64, 2.23, 2.94] :
@@ -19308,6 +19349,18 @@ function roomList() {
   let html =
     '<h2 id="heading">House wishes</h2><p>' + s.household.summary() + '</p>';
   const buttons = {};
+  const wish = h.brianWish, family = h.familySpot;
+  const curled = h.task?.sleeping && h.task.a === wish.a;
+  const couch = '<div class="row"><button id="joinFamily"' +
+    (wish.blocked || curled ? ' disabled' : '') + '>' + wish.a.label + '</button></div>' +
+    '<p>' + (curled && wish.ready ? "Already cuddled up with Brian." : wish.note) + '</p>';
+  if (!wish.blocked && !curled) buttons.joinFamily = () => sendHomeCat(wish.a);
+  const showFirst = h.eveningTV || !wish.blocked;
+  if (showFirst) html += couch;
+  if (family && family !== wish.a) {
+    html += '<div class="row"><button id="familySpot">' + family.label + '</button></div>';
+    buttons.familySpot = () => sendHomeCat(family);
+  }
   html += passingWish(h.actions.filter(a =>
     h.offered(a) && !h.spotTaken(a) && (a.id !== "snuggle" || h.snuggleReady) &&
     (a.id !== "cuddle" || [s.human.inside, s.brian.inside].some(h.canCuddle))), buttons);
@@ -19316,11 +19369,7 @@ function roomList() {
     html += '<div class="row"><button id="w-launch">' + icon("jump") + ' ' + launch.label + '</button></div>';
     buttons["w-launch"] = () => sendHomeCat(launch);
   }
-  const family = h.familySpot;
-  if (family) {
-    html += '<div class="row"><button id="joinFamily">' + family.label + '</button></div>';
-    buttons.joinFamily = () => sendHomeCat(family);
-  }
+  if (!showFirst) html += couch;
   if (h.blanketCat && h.fold < 1 && !h.checker) {
     html += '<div class="row"><button id="checkBlanket">Check the blanket</button></div>';
     buttons.checkBlanket = () => { dismiss(); h.checkBlanket(); };
@@ -19432,6 +19481,7 @@ function houseHud() {
     h.blanketCat === p && h.fold < 1 ? (h.checker ? "Checking…" : "Check blanket") :
     h.parcel.canAmbush ? "Ambush " + h.q.name + "!" :
     h.task?.inCarton ? "Hop out" :
+    h.familyVisit(h.task) && h.task.waiting ? "Waiting for Brian…" :
     h.task?.a.id === "cuddle" && h.task.waiting ? "Waiting for a lap…" :
     h.task?.sleeping && !ready ? (h.blanketCat === p ? "Come out" : "Wake up") :
     ready ? "Roll over" : roll ? (roll.rubbing ? "Belly rubs!" : "Belly up…") : h.travel
@@ -20456,7 +20506,7 @@ function tutorial() {
           ? "Tap the ground to walk. Double-tap the same spot to run. Tap a paw to walk over and act."
           : "Click a paw to walk over and act. Or move with WASD or arrows, hold Shift to run and press Space to act.",
       ) +
-      tip("heart", "Use House wishes to curl up together. Claim the sofa, switch cats and choose Cuddle with the other cat. Nova can hide under the blanket. Check it to peek without waking her.") +
+      tip("heart", "From 7 to 10 pm choose Cuddle with Brian in House wishes. Switch cats to join him too. For a cat nap together, claim the sofa and switch cats. Check the blanket to peek at Nova without waking her.") +
       tip("clock", "Tap the clock to change speed or fast-forward to a routine. Moving your cat or a rescue restores 1×. Pause to choose the season and weather. Today’s SF forecast follows the game clock. Live SF follows the real clock. Nova waits for dry ground.") +
       tip("eye", touch
         ? "Drag sideways to turn. Twist and pinch together to turn and zoom. Slide two fingers up or down to tilt. Hold + or − to zoom. Double-tap your cat or tap Auto to reset."
