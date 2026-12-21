@@ -1697,6 +1697,15 @@ body.fussing #yard { width:var(--kitchen-width); height:var(--kitchen-height) }
 #panic progress { width: 46px; height: 9px; accent-color: #c44631; vertical-align: middle }
 #brianPanic { accent-color: #30598b }
 body:has(#panic:not([hidden])) #messages { margin-top: 28px }
+
+#gameTime {
+  position:absolute; top:calc(100% + 6px); right:0; padding:4px 9px;
+  background:var(--glass); border-radius:16px; font-size:13px; font-weight:800;
+  font-variant-numeric:tabular-nums; pointer-events:none;
+}
+body:not(.playing) #gameTime, .mapping #gameTime { display:none }
+.season { display:flex; align-items:center; justify-content:center; gap:10px; font-weight:800 }
+.season select { padding:9px; border:1px solid #adbcaa; border-radius:12px; color:inherit; font:inherit; background:#fffdf8 }
 </style>
 </head>
 <body>
@@ -1722,6 +1731,7 @@ body:has(#panic:not([hidden])) #messages { margin-top: 28px }
  <button hidden id="resetGame" aria-haspopup="dialog"><i data-i="reset"></i>Reset game</button>
  <button class="round" id="map" hidden title="Yard map (Tab)" aria-label="Toggle yard map"><i data-i="map"></i></button>
  <button class="round" id="sound" aria-label="Mute sound"></button>
+ <time id="gameTime"></time>
  <button class="round" id="pause" title="Pause (P)" hidden aria-label="Pause"><i data-i="pause"></i></button>
 </div>
 <section id="hud" hidden>
@@ -4094,11 +4104,11 @@ const bellyTiming = { stare: 1.78, cutBack: 2.86, touch: 3.34, rise: 5.95, alone
 function sofaGuest(r, cat) {
   const h = r.who;
   const t = r.time, foot = r.foot, side = foot ? -1 : 1;
-  const reach = sofaEase((t - bellyTiming.touch + 0.63) / 0.63) - sofaEase((t - r.until + 0.32) / 0.56);
-  const approach = sofaEase((t - 0.12) / 1.14) - sofaEase((t - r.until) / 1.18);
-  const lean = sofaEase((t - 1.04) / 0.76) - sofaEase((t - r.until + 0.08) / 0.71);
+  const reach = smoothStep((t - bellyTiming.touch + 0.63) / 0.63) - smoothStep((t - r.until + 0.32) / 0.56);
+  const approach = smoothStep((t - 0.12) / 1.14) - smoothStep((t - r.until) / 1.18);
+  const lean = smoothStep((t - 1.04) / 0.76) - smoothStep((t - r.until + 0.08) / 0.71);
   const facing = foot ? Math.PI / 2 : 0;
-  const yaw = h.yaw + wrap(facing - h.yaw) * sofaEase(approach);
+  const yaw = h.yaw + wrap(facing - h.yaw) * smoothStep(approach);
   // A visitor on the TV side has to round the trunk first.
   const corner = homePoint("living", 6.81, 2.71);
   const p = foot && h.p[2] < corner[2] && h.p[0] < 7
@@ -4114,7 +4124,7 @@ function sofaGuest(r, cat) {
     cat.spot[2] + Math.cos(cat.yaw) * length,
   ]);
   const stroke = Math.sin((t - bellyTiming.touch) * 7.6);
-  const step = h.sit ? sofaEase((approach - 0.49) / 0.51) : approach;
+  const step = h.sit ? smoothStep((approach - 0.49) / 0.51) : approach;
   const pet = {
     lean, reach, side,
     chin: point(0.233, 0.16),
@@ -4122,14 +4132,78 @@ function sofaGuest(r, cat) {
   };
   return {
     ...h, t: cat.t, p, yaw, pet,
-    action: approach ? "rest" : h.action, sit: h.sit * (1 - sofaEase(approach / 0.61)),
+    action: approach ? "rest" : h.action, sit: h.sit * (1 - smoothStep(approach / 0.61)),
     speed: (1 - approach) * h.speed + Math.sin(step * Math.PI),
     stride: h.stride + step * dist(h.p, r.stand) * (h.sit ? 3.1 : 6),
   };
 }
-function sofaEase(x) {
-  x = clamp(x);
-  return x * x * (3 - 2 * x);
+
+// The gray fleece is draped over a sleeping cat. Pull the front hem back
+// a little and let it bunch up, leaving a small opening by her ears.
+function fleece(g, time, fold) {
+  const { sin, cos, PI } = Math;
+  const rise = 0.009 * sin(3.5 * time + 1.9);
+  let last;
+  for (let j = 0; j <= 12; j++) {
+    const v = j / 12;
+    const row = [];
+    for (let i = 0; i <= 18; i++) {
+      const u = i / 9 - 1, dome = cos(u * PI / 2);
+      const wave = 0.013 * sin(11 * u + 6 * v) + 0.009 * cos(10 * v - 7 * u);
+      const lift = fold * dome ** 1.24 * (1 - v) ** 2;
+      const x = 0.26 * u + wave - 0.026 * lift;
+      const z = 0.313 - v * 0.63 - 0.22 * lift + 0.025 * sin(u * 6 + j * 0.27);
+      const arch = Math.sqrt(dome) * (0.301 + rise + wave) * Math.sqrt(sin(PI * v));
+      const y = -0.021 + arch + 0.295 * lift * (1 - v) ** 4 + 0.013 * cos(u * 13 - v * 5);
+      const p = [x, y, z];
+      row.push(p);
+      if (!i) continue;
+      if (j === 0) {
+        g.rod(...row[i - 1], ...p, 0.029 + 0.014 * lift, 0x828397);
+        g.ell(...p, 0.03, 0.029 + 0.014 * lift, 0.03, 0x828397);
+      } else {
+        const shade = j === 1 ? 0x707186 : j === 2 ? 0x515265 : 0x65667c;
+        g.tri(last[i - 1], last[i], p, shade);
+        g.tri(last[i - 1], p, row[i - 1], shade);
+      }
+    }
+    last = row;
+  }
+}
+
+function drawIndoorCat(brush, h, c, model = c) {
+  const pos = c.spot || c.p;
+  if (c === h.blanketCat) {
+    const fold = smoothStep(h.fold || 0);
+    fleece(brush(pos, -Math.PI / 2), c.t, fold);
+    if (fold < 0.08) return;
+    const peek = [pos[0], pos[1] - 0.105 * (1 - fold), pos[2]];
+    drawCat(brush(peek, -1.11, 1.08), model);
+  } else if ((c === h.p ? h.task : c.job)?.a.id === "cuddle" && c.action === "sleep") {
+    // Tip the sleeping cat up the slope of the chest. Local +Z faces +X.
+    const pitch = -0.44;
+    const x = Math.sin(pitch / 2) * Math.SQRT1_2, w = Math.cos(pitch / 2) * Math.SQRT1_2;
+    drawCat(brush(pos, 0, 1.19, { x, y: w, z: -x, w }), model);
+  } else {
+    // Curl in toward the other cheek, whichever cat hopped up first.
+    const paired = h.task?.sleeping && h.snuggleReady &&
+      (h.task.a.id === "sofa" || h.task.a.id === "snuggle");
+    if (paired) {
+      const other = c === h.p ? h.q : h.p;
+      const side = pos[2] < (other.spot || other.p)[2] ? 1 : -1;
+      drawCat(brush(pos, -Math.PI / 2 + side * 0.225, 1.19), { ...model, snuggleSide: side });
+    } else drawCat(brush(pos, c.yaw, 1.19), model);
+  }
+}
+
+function drawResident(brush, home, a) {
+  if (home.pinned(a)) {
+    const recline = smoothStep((a.pinnedTime ?? 1) / 0.92);
+    const pos = blend(a.p, homePoint("living", 8.69, chaise.seatZ), recline);
+    drawHuman(brush(pos, a.yaw), { ...a, recline });
+  } else if (home.checker === a && a.phase === "busy" && a.job.id === "peek") {
+    drawHuman(brush(a.p, a.yaw), { ...a, action: "look", fold: smoothStep(home.fold || 0) });
+  } else drawHuman(brush(a.p, a.yaw), a);
 }
 
 // All poses are in chair- or perch-local metres with +Z forward.
@@ -4181,6 +4255,8 @@ function drawHuman(g, h) {
     book = h.indoor && act === "read",
     domestic = cooking || brewing || folding || typing || tv || book,
     inside = h.indoor || domestic;
+  const lounge = h.recline || 0;
+  const restless = ease(sat(((h.pinnedTime || 0) - 6) / 8)) * ease(sat(2.7 * sin(t * 0.84) - 1.7));
   const walk = sat((h.speed || 0) / 1.23) * (1 - s),
     sw = sin(phase),
     pass = cos(phase);
@@ -4232,10 +4308,10 @@ function drawHuman(g, h) {
     lift = sin(PI * s);
   const ox = 0.022 * walk * pass,
     oy =
-      mix(0.94, inside ? 0.55 : 0.536, s) +
+      mix(0.94, inside ? 0.55 + 0.093 * lounge : 0.536, s) +
       walk * (0.019 * pass * pass - 0.014) -
       reach * 0.184 - crouch * 0.194 - offer * 0.073,
-    oz = -0.12 * s;
+    oz = -0.12 * s * (1 - lounge);
   const hipYaw = 0.096 * walk * sw;
   g.ell(ox, oy, oz, 0.189, 0.107, 0.155, pants, 0, hipYaw);
   for (let sign = -1; sign <= 1; sign += 2) {
@@ -4247,12 +4323,17 @@ function drawHuman(g, h) {
       0.094 + step * 0.086 + s * s * (inside ? 0 : 0.126),
       0.235 * swing + (inside ? 0.365 + 0.023 * sign : 0.61) * s * s + 0.075 * lift,
     ];
+    if (lounge) {
+      ankle[1] = mix(ankle[1], 0.616, lounge);
+      ankle[2] = mix(ankle[2], 0.841 + 0.02 * sign, lounge);
+    }
+    if (sign < 0) ankle[1] += 0.022 * restless * (1 + sin(8 * t));
     if (h.climb) {
       const phase = sat((h.climb - (sign < 0 ? 0 : 0.31)) / 0.69);
       ankle[1] += 0.82 * sin(PI * phase);
       ankle[2] += 1.04 * (ease(phase) - ease(h.climb));
     }
-    const knee = bend(hip, ankle, 0.44, 0.444, sign * 0.032, 0, 1);
+    const knee = bend(hip, ankle, 0.44, 0.444, sign * 0.032, lounge, 1 - lounge);
     line(hip, knee, 0.108, pants, 0.08);
     bead(knee, 0.081, pants);
     const calf = blend(knee, ankle, 0.34),
@@ -4260,7 +4341,7 @@ function drawHuman(g, h) {
     line(knee, calf, 0.079, pants, 0.081);
     line(calf, hem, 0.081, pants, 0.063);
     line(hem, ankle, 0.066, cuff, 0.054);
-    const pitch = (inside ? 0 : -0.79) * s + 0.3 * step - 0.11 * swing;
+    const pitch = (inside ? -1.23 * lounge : -0.79) * s + 0.3 * step - 0.11 * swing;
     const foot = (y, z) => [
       ankle[0],
       ankle[1] + y * cos(pitch) - z * sin(pitch),
@@ -4276,7 +4357,7 @@ function drawHuman(g, h) {
   // Torso pivots at the hips. The chair reclines, then the torso moves forward
   // before standing, so the moment of standing reads from across the yard.
   const pitch = domestic
-    ? (typing ? 0.19 : tv ? -0.105 : book ? 0.022 : folding ? 0.055 : 0.115)
+    ? (typing ? 0.19 : tv ? -0.105 - 0.90 * lounge : book ? 0.022 : folding ? 0.055 : 0.115)
       + 0.014 * sin(2.26 * t) - 0.072 * attention + 0.035 * chuckle
       + 0.087 * stern + 0.40 * offer + 0.064 * aside
       + (kitchen?.task === "fridge" ? 0.058 : 0)
@@ -4401,6 +4482,8 @@ function drawHuman(g, h) {
     headYaw = mix(headYaw, mix(kitchen.yaw || 0, 1.015, aside), attention)
       + 0.14 * stern * sin(9 * t) + 0.032 * smile * sin(2.6 * t);
   }
+  headPitch -= 0.43 * lounge - 0.19 * restless;
+  headYaw += 0.31 * restless;
   const neck = body(0, 0.52, 0.014);
   if (rub) {
     const [x, y, z] = rub.chin;
@@ -4610,6 +4693,18 @@ function drawHuman(g, h) {
       }
       return [[-0.16,y-0.058,0.298],[0.16,y-0.058,0.298]];
     }
+    if (lounge) {
+      const tap = ease(sat(2.6 * sin(2.7 * t) - 1.6));
+      const a = -0.57 + 0.18 * restless;
+      const y = mix(0.884, 1.198, lounge) - 0.042 * restless + 0.007 * sin(2.6 * t);
+      const phone = basis(0.09, y, mix(0.258, -0.118, lounge), a, 0);
+      g.box(...phone(0, 0, 0), 0.101, 0.184, 0.016, 0x433a39, a);
+      g.box(...phone(0, 0, -0.01), 0.088, 0.161, 0.006, 0xa3d9e5, a);
+      for (const side of [-1, 1]) bead(phone(0.026, 0.059 + side * 0.012, 0.01), 0.011, ink);
+      line(phone(0.05, -0.04, -0.01), phone(0.018, -0.023 + tap * 0.02, -0.023), 0.013, skin);
+      const stroke = 0.022 * sin(3 * t);
+      return [[-0.126, 0.936 + stroke, 0.111 - stroke], phone(0.058, -0.046, 0)];
+    }
     const click = ease(sat(1.8 * sin(1.62 * t) - 0.82));
     const grip = [0.146,0.732+0.082*click,0.219+0.066*click];
     const a = -0.07 - 0.22 * click, remote = basis(...grip,a,0);
@@ -4726,12 +4821,16 @@ function drawHuman(g, h) {
       wrist = blend(wrist, [x + sign * 0.023, y, z - 0.042], stroke);
       wrist[1] += 0.134 * sin(PI * stroke);
     }
+    if (h.fold != null && sign > 0) {
+      const touch = smoothStep(h.elapsed / 0.5) * smoothStep((2.4 - h.elapsed) / 0.65);
+      wrist = blend(wrist, [0.23, 0.536 + 0.295 * h.fold, 0.367 + 0.22 * h.fold], touch);
+    }
     const elbow = bend(
       shoulder,
       wrist,
       0.304,
       0.268,
-      sign * (typing ? 1.38 : 0.325 + 1.4 * stroke),
+      sign * (typing ? 1.38 : 0.325 + 1.4 * stroke + 1.4 * lounge),
       typing ? -0.05 : -0.86,
       -0.495,
     );
@@ -5900,6 +5999,7 @@ function drawCat(g, c, lifting) {
 
   // A segmented, ringed tail curls in front of the paws when resting.
   const hand = E ? 1 : -1,
+    cheek = c.snuggleSide || hand,
     flag =
       0.63 +
       0.22 * step -
@@ -6003,7 +6103,7 @@ function drawCat(g, c, lifting) {
     0.16 * groomed -
     0.34 * dodge +
     side * (0.12 * bat - 0.31 * swing) +
-    rest * 0.88 * hand +
+    rest * 0.88 * cheek +
     0.055 * step * sin(phase);
   const roll =
     -0.17 * sideOfCall * (ease((heard - 0.37) / 0.36) - ease((heard - 1.07) / 0.56)) +
@@ -6015,7 +6115,7 @@ function drawCat(g, c, lifting) {
     0.13 * flop * cos(age * 8) +
     0.13 * groomed +
     0.24 * bank +
-    rest * 0.35 * hand -
+    rest * 0.35 * cheek -
     0.075 * shift;
   let nod =
     0.42 * tracking - 0.1 -
@@ -6049,7 +6149,7 @@ function drawCat(g, c, lifting) {
   const hx =
     sway +
     0.016 * curious * sin(cycle) +
-    0.042 * rest * hand +
+    0.042 * rest * cheek +
     0.035 * rub * sin(age * 5) -
     0.022 * brush;
   const hy =
@@ -6402,8 +6502,8 @@ function catRoll(c) {
   const age = c.age;
   if (c.cuddle) {
     const t = c.cuddle.time, end = c.cuddle.until;
-    const side = sofaEase((t - 0.21) / 0.49) - sofaEase((t - end - 0.42) / 0.57);
-    const belly = sofaEase((t - 0.64) / 0.53) - sofaEase((t - end) / 0.51);
+    const side = smoothStep((t - 0.21) / 0.49) - smoothStep((t - end - 0.42) / 0.57);
+    const belly = smoothStep((t - 0.64) / 0.53) - smoothStep((t - end) / 0.51);
     return { belly, tilt: -(side + belly) * Math.PI / 2 + 0.065 * belly * Math.sin(6.1 * t) };
   }
   if (c.action !== "roll" || age >= 2.4) return { tilt: 0, belly: 0 };
@@ -6553,6 +6653,8 @@ void main(){mat3 m=mat3(axisX,axisY,axisZ);vec3 q=pt;
 in vec3 pos,n,c,light,localPoint;
 out vec4 pixel;
 uniform float time,portrait,ambient,inside,cutaway;
+uniform vec3 daylight,foliage;
+uniform float mist,shower;
 uniform vec3 cat,other,person,sunspot,center,view,breeze;
 uniform sampler2D sm;
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -6579,13 +6681,14 @@ void main(){
    vis+=step(light.z-bias,texture(sm,uv).x)/9.;
   }
  }
- // Timed rounds warm from soft afternoon light to gold. Leave the portrait alone.
+ // daylight holds the sun height factor, golden hour and cloud cover.
+ float direct=daylight.x*(1.-daylight.z);
  float afternoon=(1.-portrait)*mix(.52,1.,smoothstep(0.,.95,ambient));
  vec3 tone=c;
  #ifdef SCENE
  if(c.g>c.r*1.05&&c.g>c.b*1.24){
   float lawn=noise(pos.xz*1.25)*.13+noise(pos.xz*13.)*.045;
-  tone*=vec3(.98,1.,1.04)*(.92+lawn);
+  tone*=foliage*vec3(.98,1.,1.04)*(.92+lawn);
   tone+=vec3(.016,.03,.014);
  }else if(c.r>c.g*1.14 && c.g>c.b*1.08){
   tone*=.969+noise(vec2(pos.x*1.6+pos.z*44.,pos.z*50.+pos.x*29.+pos.y*2.))*.08;
@@ -6612,7 +6715,7 @@ void main(){
  // Project moving leaf shadows along the sun ray, shared by the yard and actors.
  vec2 leaf=pos.xz-pos.y*L.xz/L.y+vec2(-breeze.z,.073*breeze.x*sin(time*1.2));
  float canopy=smoothstep(.34,.66,.64*noise(leaf*2.7)+.36*noise(leaf*6.2));
- float sunlit=(.35+.65*canopy)*vis;
+ float sunlit=(.35+.65*canopy)*vis*(1.-.64*daylight.z);
  vec3 shade=vec3(.55,.545,.665)+.094*normal.y+vec3(.038,.016,.002)*(1.-normal.y);
  vec3 late=tone*(shade+vec3(.775,.556,.301)*sunlit*(.23+.77*d));
  #ifdef SCENE
@@ -6636,12 +6739,12 @@ void main(){
  if(inside>.5){
    float contact=max(shadePatch(pos,cat,vec2(.37,.37)),shadePatch(pos,other,vec2(.34,.35)));
    float grain=noise(vec2(pos.x*120.,pos.z*4.+pos.x*9.))-.5;
-   vec3 sun=vec3(.39,.36,.29)*vis*d;
+   vec3 sun=vec3(.39,.36,.29)*vis*d*direct;
    col=tone*(vec3(.711,.69,.705)+.105*normal.y+sun);
    if(pos.y<.04 && normal.y>.45) {
      col*=1.+.072*grain-.28*contact;
      float beam=1.-smoothstep(.14,.53,abs(fract((pos.x-.34*pos.z)*.69)-.5));
-     col+=vec3(.14,.105,.045)*beam*(1.-smoothstep(.3,4.,pos.z));
+     col+=vec3(.14,.105,.045)*direct*beam*(1.-smoothstep(.3,4.,pos.z));
    }
  }
  // Sunlight from the kitchen window and warm light from the hob.
@@ -6666,6 +6769,26 @@ void main(){
    if(pos.y<.03)col*=.54+.46*smoothstep(.8,1.36,max(abs(pos.x),abs(pos.z)));
    if(c.r>.99 && c.g>.81 && c.b<.58)col+=vec3(.58,.41,.12);
    if(c.r>.87 && c.g<.71 && c.b<.44 && distance(pos,cat)<.85)col+=c*vec3(.33,.18,.03);
+ }
+ if(portrait<.5 && inside<1.1){
+   float night=1.-daylight.x;
+   float warmth=daylight.y*(1.-daylight.z);
+   if(inside>.5){
+     // Reading lamp by the green sectional and a pool of light by the slider.
+     float lamps=max(1.-smoothstep(.5,3.,length(pos-vec3(9.,1.1,13.8))),
+                     1.-smoothstep(.4,3.,length(pos-vec3(6.2,1.,1.))));
+     col*=mix(vec3(1.),vec3(.79,.78,.9)+lamps*vec3(.62,.37,.11),night);
+     col+=tone*vec3(.23,.10,.015)*warmth;
+   }else{
+     float haze=mist*(.1+.38*smoothstep(0.,7.,length(center-pos)));
+     col=mix(col,vec3(.78,.84,.86),haze);
+     col*=mix(vec3(1.),vec3(.82,.92,1.04),daylight.z);
+     col*=mix(vec3(1.),vec3(1.19,.97,.79),warmth);
+     col*=mix(vec3(1.),vec3(.47,.58,.82),night);
+     float porch=1.-smoothstep(.35,3.25,length(pos-vec3(1.25,1.,5.24)));
+     col+=tone*vec3(.72,.43,.16)*porch*night;
+     col+=vec3(.085,.12,.155)*shower*pow(max(0.,normal.y),6.)*(.2+.8*vis);
+   }
  }
  float fog=smoothstep(.95,5.6,dot(center-pos,view))*portrait;
  col=mix(col,vec3(.997,.884,.632),fog*.315);
@@ -6974,7 +7097,9 @@ void main(){
   }
   const sky = program(
     `out vec2 uv;void main(){vec2 v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=v;gl_Position=vec4(v*2.-1.,.99999,1.);}`,
-    `in vec2 uv;out vec4 pixel;uniform float inside;void main(){vec3 c=mix(vec3(.947,.889,.738),vec3(.688,.861,.816),smoothstep(.23,1.,uv.y));if(inside>.5)c=mix(vec3(.16,.29,.28),vec3(.34,.50,.44),uv.y*.72+uv.x*.18);pixel=vec4(c,1.);}`,
+    `in vec2 uv;out vec4 pixel;uniform float inside;uniform vec3 daylight;void main(){vec3 c=mix(vec3(.947,.889,.738),vec3(.688,.861,.816),smoothstep(.23,1.,uv.y));if(inside>.5)c=mix(vec3(.16,.29,.28),vec3(.34,.50,.44),uv.y*.72+uv.x*.18);c=mix(c,vec3(.98,.59,.36),daylight.y*.55);
+    c=mix(c,vec3(.71,.79,.83),daylight.z*.68);
+    pixel=vec4(mix(vec3(.09,.14,.28),c,daylight.x),1.);}`,
   );
   let scale = 0,
     sy = 0,
@@ -7034,10 +7159,13 @@ void main(){
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,indoor?floorTexture(state.map?state.house.view:state.house.floor):shadow);
     gl.viewport(0, 0, canvas.width, canvas.height);
+    const weather = !state.title && !state.midnight && !cam.perspective && state.sky;
+    const light = weather ? [weather.day, weather.gold, weather.clouds] : [1, 0, 0];
     if (clear) {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       sky.go();
       sky.f("inside", indoor ? 1 : 0);
+      sky.v("daylight", light);
       gl.bindVertexArray(null);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -7056,7 +7184,11 @@ void main(){
       p.v("breeze", air && !(state.house?.active && !indoor)
         ? [air.strength, air.bend, air.drift] : [0.38, 0, state.t * 0.1]);
       p.f("portrait", state.title ? 1 : 0);
-      p.f("ambient", state.warm);
+      p.f("ambient", weather ? weather.gold * (1 - weather.clouds) : state.warm);
+      p.v("daylight", light);
+      p.v("foliage", weather ? weather.foliage : [1, 1, 1]);
+      p.f("mist", weather ? weather.fog : 0);
+      p.f("shower", weather ? weather.rain : 0);
       p.k("sm", 0);
     };
     const { scene, actor } = active;
@@ -8055,11 +8187,7 @@ function createBirds(
       }
       return;
     }
-    if (
-      h.mode !== "chair" ||
-      s.task?.a.id === "chairs" ||
-      s.cats[1].action === "lap"
-    ) {
+    if (h.mode !== "chair" || s.pinned(h)) {
       if (manual) say("Wait until Eylem has a free lap.");
       return;
     }
@@ -8281,6 +8409,56 @@ function createBirds(
 }
 
 
+// One second of active play is one game minute. A new adventure starts at 8am.
+// The season follows the real calendar in San Francisco, independent of play time.
+const seasons = ["Winter", "Spring", "Summer", "Fall"];
+function seasonInSF(date = new Date()) {
+  const month = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "numeric" });
+  return seasons[Math.floor(Number(month.format(date)) % 12 / 3)];
+}
+function createDaylight() {
+  // Half a day's sunlight in hours, foliage tint and a set of local forecasts.
+  const climate = {
+    Winter: [4.9, [0.84, 0.96, 1.07], ["Fog", "Drizzle", "Clouds", "Clear", "Drizzle"]],
+    Spring: [6.6, [1.09, 1.09, 0.96], ["Clear", "Clouds", "Clear", "Drizzle", "Clear"]],
+    Summer: [7.2, [1.06, 1.00, 0.83], ["Fog", "Fog", "Clear", "Clear", "Clear"]],
+    Fall:   [5.6, [1.31, 0.91, 0.75], ["Clear", "Fog", "Clear", "Clouds", "Clear"]],
+  };
+  const sky = { minutes: 480, season: seasonInSF(), setSeason, update };
+  function setSeason(value) {
+    sky.season = seasons.includes(value) ? value : seasonInSF();
+    update(sky.minutes);
+  }
+  function update(minutes) {
+    sky.minutes = minutes;
+    const [half, foliage, forecast] = climate[sky.season];
+    const hour = minutes % 1440 / 60;
+    const altitude = half - Math.abs(hour - 12.5);
+    sky.hour = hour;
+    sky.foliage = foliage;
+    sky.day = smoothStep((altitude + 1) / 2);
+    sky.gold = smoothStep(1 - Math.abs(altitude - 0.45) / 1.9);
+    // The fog rolls in and showers ease off over twelve seconds at each change.
+    const slot = Math.floor(minutes / 180);
+    const weather = forecast[slot % forecast.length];
+    const last = forecast[(slot + forecast.length - 1) % forecast.length];
+    const blend = smoothStep(minutes % 180 / 12);
+    const weight = kind => mix(+(last === kind), +(weather === kind), blend);
+    sky.rain = weight("Drizzle");
+    sky.fog = weight("Fog");
+    sky.clouds = weight("Clouds") * 0.6 + sky.fog * 0.72 + sky.rain * 0.95;
+    sky.weather = blend < 0.5 ? last : weather;
+  }
+  update(sky.minutes);
+  return sky;
+}
+function clockLabel(sky) {
+  const minutes = Math.floor(sky.minutes + 1e-7) % 1440;
+  return (Math.floor(minutes / 60) % 12 || 12) + ":" + String(minutes % 60).padStart(2, "0") +
+    (minutes < 720 ? " am" : " pm");
+}
+
+
 const figSize = { radius: 0.076, stem: 0.15 };
 const leafLifetime = 17;
 
@@ -8337,6 +8515,7 @@ function createBreeze(s, dropFig) {
     }
     const wave = sin(Math.PI * clamp((elapsed - gustStart) / 4.8));
     air.strength = 0.14 + 0.07 * sin(elapsed * 1.6) + 0.78 * wave * wave;
+    air.strength = Math.min(1, air.strength + 0.12 * s.sky.rain);
     air.bend = air.strength * (0.033 + 0.009 * sin(elapsed * 4));
     air.drift += (0.025 + 0.2 * air.strength) * dt;
     for (let i = 0; i < air.hanging.length; i++)
@@ -8347,7 +8526,7 @@ function createBreeze(s, dropFig) {
     }
     if (elapsed >= nextLeaf) {
       releaseLeaf();
-      nextLeaf += 2.45 - 1.83 * air.strength + random() * 0.45;
+      nextLeaf += (2.45 - 1.83 * air.strength + random() * 0.45) * (s.sky.season === "Fall" ? 0.65 : 1);
     }
     for (let i = air.leaves.length - 1; i >= 0; i--)
       if (!driftLeaf(air.leaves[i], dt)) air.leaves.splice(i, 1);
@@ -8814,8 +8993,7 @@ function createRescue(s, { adults, onDuty, summon, seat, paths, stroll, pose, sa
   }
   function ready({ a }) {
     return a.panic === 1 && onDuty(a) && a.sit === 1 &&
-      (a !== eylem || a.mode === "chair") && s.task?.a.anim !== "lap" &&
-      !s.cats.some(c => c.action === "lap");
+      (a !== eylem || a.mode === "chair") && !s.pinned(a);
   }
   function start(a) {
     trip = { a, phase: "rise", stop: 0, elapsed: 0 };
@@ -9206,6 +9384,10 @@ const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n)),
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   blend = (p, q, f) => p.map((x, i) => mix(x, q[i], f)),
   xyz = (x, z) => [x, ground(x, z), z];
+function smoothStep(x) {
+  x = clamp(x);
+  return x * x * (3 - 2 * x);
+}
 const daisies = [2.96, 1.62, -2.29];
 // The simulation, soundtrack and character poses share one clock.
 const bluffTiming = { duration: 2.3, stare: 1, licks: [0.48, 0.81, 1.14] };
@@ -12115,14 +12297,17 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   const onDuty = a => !a.indoors && !a.leaving;
   const guardingYard = a => onDuty(a) && !a.rescuing;
   const rhythm = [
-    ["Morning", "coffee", "read"], ["Work", "work", "book"],
-    ["Lunch", "dinner", "coffee"], ["Afternoon", "wash", "read"],
-    ["Dinner", "dinner", "tv"], ["Bedtime", "book", "tv"],
+    [6, "coffee", "read"], [9, "work", "book"],
+    [12, "dinner", "coffee"], [14, "wash", "read"],
+    [18, "dinner", "tv"], [21, "book", "tv"],
   ];
-  let clock = 0, shift = 0, handoff = null, peanuts = false, gap = 0;
+  const sky = s.sky = createDaylight();
+  let shift = 0, handoff = null, peanuts = false, gap = 0;
   let escaped = false;
-  const period = () => rhythm[Math.floor(clock / 45) % rhythm.length];
-  const normal = a => period()[a === e ? 1 : 2];
+  function normal(a) {
+    const current = rhythm.findLast(([start]) => sky.hour >= start) || rhythm.at(-1);
+    return current[a === e ? 1 : 2];
+  }
   const upstairs = a => a === e ? "work" : "tv";
   const seat = a => a === e ? stand : footrest;
   for (const a of adults) {
@@ -12131,7 +12316,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   }
   function summon(a) {
     const r = a.inside;
-    if (!a.indoors || r.goal === "outside") return;
+    if (!a.indoors || r.goal === "outside" || s.pinned(a)) return;
     r.resume = r.goal;
     home.send(r, "outside");
   }
@@ -12140,9 +12325,10 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   });
   function request() {
     if (adults.some(guardingYard) || adults.some(a => a.inside.goal === "outside")) return;
-    summon(b.indoors ? b : e);
+    summon(b.indoors && !s.pinned(b) ? b : e);
   }
   function call(a, food = false) {
+    if (s.pinned(a)) return say(residentName(a) + " is trapped under a sleeping cat.", "", 3);
     if (food) peanuts = true;
     if (!onDuty(a) && outside()) handoff = adults.find(onDuty);
     if (a.leaving) a.recalled = true;
@@ -12164,8 +12350,8 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   }
   function freeToLeave(a) {
     const id = a === e ? "chairs" : "brian";
-    return !a.rescuing && a.sit === 1 && s.task?.a.id !== id && s.target?.id !== id &&
-      (a === e ? a.mode === "chair" && !peanuts && !s.risk && !s.cats.some(c => c.action === "lap")
+    return !a.rescuing && !s.pinned(a) && a.sit === 1 && s.task?.a.id !== id && s.target?.id !== id &&
+      (a === e ? a.mode === "chair" && !peanuts && !s.risk
                : s.t - Math.max(a.sipAt, a.pointAt) > 2);
   }
   function headIn(a) {
@@ -12234,16 +12420,16 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
       say(residentName(lead) + " caught up. Nice try.", "", 2);
     }
     if (rescue.active || rescue.missing) return;
-    if (peanuts && onDuty(e) && e.mode === "chair") {
+    if (peanuts && onDuty(e) && !s.pinned(e) && e.mode === "chair") {
       peanuts = false;
       feed();
     }
     shift += dt;
-    if (!handoff && shift > 60) {
+    if (!handoff && shift > 60 && !adults.some(s.pinned)) {
       handoff = lead;
       summon(lead === e ? b : e);
     }
-    if (!handoff && adults.every(onDuty) && shift > 48) handoff = b;
+    if (!handoff && adults.every(onDuty) && shift > 48) handoff = s.pinned(b) ? e : b;
     if (handoff && adults.every(onDuty) && freeToLeave(handoff)) {
       headIn(handoff);
       handoff = null;
@@ -12251,7 +12437,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     }
   }
   function tick(dt) {
-    clock += dt;
+    sky.update(sky.minutes + dt);
     gap = Math.max(0, gap - dt);
     home.slider = mix(home.slider || 0, gap > 0 ? 1 : 0, 1 - Math.exp(-9 * dt));
     for (const a of adults) {
@@ -12262,7 +12448,8 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   }
   function reset(data) {
     const saved = data.household;
-    clock = Number.isFinite(saved?.clock) && saved.clock >= 0 ? saved.clock : 0;
+    // Old saves store elapsed play seconds. The first game minute is 08:00.
+    sky.update(480 + (Number.isFinite(saved?.clock) && saved.clock >= 0 ? saved.clock : 0));
     for (const a of adults) {
       const r = a.inside, entry = saved?.[a.name];
       const floor = [-1, 0, 1].includes(entry?.floor) ? entry.floor : outside() ? -1 : 1;
@@ -12282,7 +12469,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     }
   }
   function summary() {
-    return [period()[0], ...adults.map(a => {
+    return [clockLabel(sky) + " · " + sky.season + " · " + sky.weather, ...adults.map(a => {
       const r = a.inside;
       const place = a.rescuing ? "rescuing" : a.leaving ? "heading in" : !a.indoors ? "yard" :
         r.phase === "stairs" ? "stairs" : r.goal === "outside" ? "coming out" :
@@ -12292,7 +12479,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   }
   return {
     tick, reset, request, call, summary, onDuty,
-    save: () => ({ clock, ...Object.fromEntries(adults.map(a =>
+    save: () => ({ clock: sky.minutes - 480, ...Object.fromEntries(adults.map(a =>
       [a.name, { floor: a.inside.floor, goal: a.inside.goal, resume: a.inside.resume }])) }),
     get open() { return gap > 0; },
     get supervised() { return adults.some(guardingYard); },
@@ -12509,6 +12696,7 @@ const houseWishes = [
   ],
 ];
 const houseJobs = {
+  peek: ["living", 8.22, 1.77, Math.PI / 2, "look", "Check the blanket"],
   inspectBrian: ["living", 8.13, 1.913, -0.165, "look", "Look under the sofa"],
   inspectEylem: ["living", 6.75, 2.21, 0.9, "look", "Check for a mouse"],
   // room, local x and z, yaw, action, name in the activity list, clear floor access
@@ -12550,6 +12738,21 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   const belly = {
     ...sofa, id: "belly", label: "Ask for belly rubs", anim: "sit", hearts: 3,
   };
+  const blanket = {
+    ...sofa, extra: true, id: "blanket", label: "Hide under the blanket",
+    p: homePoint("living", 8.1, 1.45), to: homePoint("living", 8.96, 1.5, 0.56),
+    yaw: -Math.PI / 2, message: "Nothing here but a blanket.",
+  };
+  const cuddle = {
+    ...sofa, extra: true, id: "cuddle", label: "Curl up on a human",
+    leg: 1.12, to: homePoint("living", 8.7, chaise.seatZ, 0.77),
+    message: "Nobody’s getting up for a while.",
+  };
+  const snuggle = {
+    ...sofa, extra: true, id: "snuggle", label: "Cuddle with the other cat",
+    to: homePoint("living", 8.19, 2.64, 0.522), yaw: -1.76,
+    message: "Two cats, one cushion.",
+  };
   // Indoor and outdoor rigs retain their own poses. A floor of -1 keeps the
   // indoor rig offstage, even when the other cat goes up or down the stairs.
   for (const c of s.cats) {
@@ -12567,6 +12770,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       }
       return null;
     },
+    get blanketCat() { return blanketNap() ? (home.task?.a === blanket ? p : q) : null; },
+    get fold() { return blanketNap()?.fold || 0; },
+    get checker() { return residents().find(a => a.goal === "peek"); },
+    get snuggleReady() { return q.job?.sleeping && (q.job.a === sofa || q.job.a.id === "snuggle"); },
     get cooking() { return home.people.some(a => a.job.id === "dinner" && a.phase === "busy"); },
     get dinnerReady() {
       return p.name === "Epsilon" && home.cooking &&
@@ -12585,9 +12792,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   function selectCat() {
     [p, q] = s.cats.map(c => c.inside);
     actions = available.filter(a => a.id !== "grayChair" || p.name === "Epsilon");
-    if (p.name === "Nova") actions.splice(actions.indexOf(sofa) + 1, 0, belly);
-    else actions[actions.indexOf(water)] = pawDrink;
-    all = [...actions.filter(a => a !== belly), exit, ...stairs];
+    if (p.name === "Epsilon") actions[actions.indexOf(water)] = pawDrink;
+    all = [...actions, exit, ...stairs];
+    const sofaOptions = p.name === "Nova" ? [blanket, cuddle, snuggle, belly] : [cuddle, snuggle];
+    actions.splice(actions.indexOf(sofa) + 1, 0, ...sofaOptions);
     Object.assign(home, { p, q, actions, all, travel: null });
     p.job = null;
     stop();
@@ -12626,7 +12834,25 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     p.path = [];
     nextCat = f ? 2 : 0;
   }
+  const residents = () => [s.human.inside, s.brian.inside];
+  const availableHuman = a => a.floor >= 0 && !pinned(a) && a.goal !== "outside" && a.goal !== "peek" && !home.searching;
+  const pinned = a => !!a && (home.task?.lap === a || q.job?.lap === a);
+  function blanketNap() {
+    const visit = home.task?.a === blanket ? home.task : q.job;
+    return visit?.a === blanket && visit.sleeping ? visit : null;
+  }
+  function checkBlanket(person) {
+    if (!home.blanketCat || home.checker || home.fold === 1) return;
+    const choices = residents().filter(availableHuman);
+    const nearby = choices.filter(a => a.floor === blanket.floor);
+    const who = person || nearby.sort((a, b) => dist(a.p, blanket.p) - dist(b.p, blanket.p))[0] || choices[0];
+    if (!who || !availableHuman(who)) return say("That lap is busy. Try another human.");
+    send(who, "peek");
+    say(residentName(who) + " is checking the blanket…");
+  }
   function send(a, id, immediate = false) {
+    if (!immediate && pinned(a)) return;
+    if (immediate) a.pinnedTime = a.elapsed = 0;
     if (!immediate && a.phase === "stairs") {
       a.goal = id;
       return;
@@ -12663,7 +12889,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     pose(a, "rest");
   }
   function changeJob(a, requested) {
-    if (!a || a.phase !== "busy" || home.task?.roll?.who === a) return;
+    if (!a || a.phase !== "busy" || home.task?.roll?.who === a || pinned(a) || a.goal === "peek") return;
     const choices = a.name === "Brian" ? ["tv", "book", "read", "coffee"] : ["work", "dinner", "coffee", "wash"];
     const id = requested || choices[(choices.indexOf(a.goal) + 1) % choices.length];
     if (id === a.goal || [s.human.inside, s.brian.inside].some(b => b.goal === id))
@@ -12676,6 +12902,14 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     a.t = s.t;
     a.speed = 0;
     const j = a.job;
+    if (pinned(a)) {
+      const before = a.pinnedTime || 0;
+      a.pinnedTime = before + dt;
+      if (home.active && home.floor === a.floor && Math.floor(before / 16) !== Math.floor(a.pinnedTime / 16))
+        say(residentName(a) + (before < 16 ? " says, “My leg’s asleep.”" : " whispers, “Could you get my charger?”"));
+      return;
+    }
+    a.pinnedTime = 0;
     if (a.phase === "stairs") {
       const u = clamp((a.elapsed += dt) / 2.5);
       const step = stairStep(a.from, u);
@@ -12690,6 +12924,20 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
         send(a, a.goal);
       }
     } else if (a.phase === "busy") {
+      if (j.id === "peek") {
+        const m = blanketNap();
+        if (!m) return send(a, routine);
+        if (m.time < blanket.leg + 1.5) return;
+        a.elapsed = (a.elapsed || 0) + dt;
+        const before = m.fold || 0;
+        m.fold = Math.max(before, clamp((a.elapsed - 0.5) / 1.1));
+        if (before < 1 && m.fold === 1) {
+          say(residentName(a) + " whispers, “Found a little ear.”");
+          signal("save");
+        }
+        if (a.elapsed >= 2.4) send(a, routine);
+        return;
+      }
       // If Epsilon set out while dinner was cooking, let him finish his climb.
       const climbing = home.target?.id === "grayChair" || home.task?.a.id === "grayChair";
       if (home.searching && j.id.startsWith("inspect")) return;
@@ -12727,6 +12975,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
         a.yaw = j.yaw;
         a.stand = j.feet;
         a.phase = "busy";
+        a.elapsed = 0;
         pose(a, j.anim);
         if (j.id === "dinner" && home.dinnerReady && !s.goals.fuss && !home.task && !home.target)
           say("Eylem’s cooking! Try the gray chair.", "", 4);
@@ -12798,6 +13047,12 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   }
   function go(a, run = false) {
     if (home.travel) return;
+    if (a.id === "cuddle" && a.host && !availableHuman(a.host))
+      return say("Wait until that lap is free.");
+    if (a === snuggle && !home.snuggleReady)
+      return say("Claim the sofa with one cat, then switch cats to snuggle.");
+    if (q.job?.sleeping && (a.p === q.job.a.p || a.id === q.job.a.id) && a !== snuggle)
+      return say(home.snuggleReady ? "Try cuddling with the other cat." : "That spot is taken.");
     const slip = a === exit && home.waiting && s.household.open;
     stop();
     if (a === exit) s.household.request();
@@ -12833,6 +13088,42 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     else cat.job = visit;
     poseChore(visit, cat, 0);
   }
+  // Save the wish and its progress rather than animation objects or live resident references.
+  function saveNap(cat, m, data) {
+    if (!m?.sleeping || cat.action !== "sleep") return;
+    data.nap = m.a.id;
+    if (!m.settled) data.slept = m.time - m.a.leg;
+    if (m.fold) data.fold = m.fold;
+    if (m.lap) data.lap = m.lap.name;
+    if (m.a.id === "snuggle") data.front = m.a.to === sofa.to;
+  }
+  function resumeNaps(data) {
+    for (const cat of [p, q]) {
+      const d = data[cat.name];
+      let a = [...available, blanket, cuddle, snuggle].find(x => x.id === d.nap && x.anim === "sleep");
+      if (!a || cat.floor !== a.floor || dist(cat.p, a.p) > 0.2 || (a === blanket && cat.name !== "Nova")) continue;
+      const lap = a === cuddle && residents().find(r => r.name === d.lap && r.goal === "tv" && r.phase === "busy");
+      if (a === cuddle && !lap) continue;
+      if (a === snuggle && d.front) a = { ...a, to: sofa.to, yaw: -1.36 };
+      const m = napVisit(a);
+      m.sleeping = m.heard = true;
+      m.settled = !Number.isFinite(d.slept);
+      m.time = m.duration - a.leg;
+      if (!m.settled) m.time = clamp(a.leg + d.slept, a.leg, m.time);
+      m.fold = Number.isFinite(d.fold) ? clamp(d.fold) : 0;
+      if (lap) {
+        m.lap = lap;
+        lap.pinnedTime = Math.max(lap.pinnedTime || 0, a.leg);
+      }
+      if (cat === p) home.task = m;
+      else cat.job = m;
+      poseChore(m, cat, 0);
+      cat.age = Math.max(cat.age, 0.3);
+    }
+  }
+  function napVisit(a) {
+    return { a, time: 0, duration: 2 * a.leg + 3.4 };
+  }
   function arrive(a, slip = false) {
     home.target = null;
     pose(p, "idle");
@@ -12860,13 +13151,33 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       signal("sofa");
     } else {
       // An explicit belly visit shouldn't launch the mouse scene on landing.
-      home.quietSofa = a === belly;
+      home.quietSofa = a === belly || a.extra;
+      if (a.anim === "sleep") {
+        if (a === snuggle) {
+          if (!home.snuggleReady) return;
+          if (q.job.a.to === snuggle.to) a = { ...a, to: sofa.to, yaw: -1.36 };
+        }
+        p.p = a.p.slice();
+        const m = napVisit(a);
+        if (a.id === "cuddle") {
+          const people = residents().filter(availableHuman);
+          const watching = people.find(r => r.goal === "tv");
+          m.host = a.host || watching || people.find(r => r.name === "Brian") || people[0];
+          if (!people.includes(m.host)) return say("Wait for somebody to come inside.");
+          if (watching && watching !== m.host) send(watching, watching.name === "Brian" ? "book" : "work");
+          if (m.host.goal !== "tv") send(m.host, "tv");
+          m.waiting = true;
+          say(residentName(m.host) + " is making room for you.");
+        }
+        home.task = m;
+        return;
+      }
       home.task = a.id === "windowBox" ? windowVisit(a, p) : {
         a,
         waiting: a === belly,
         time: 0,
         duration: a.id === "water" ? (p.name === "Epsilon" ? 5.16 : 3.87)
-          : a.id === "litter" ? 5.94 : 2 * a.leg + (a.anim === "sleep" ? 3.4 : a.anim === "bat" ? 1.77 : 2.52),
+          : a.id === "litter" ? 5.94 : 2 * a.leg + (a.anim === "bat" ? 1.77 : 2.52),
       };
       p.p = a.p.slice();
     }
@@ -12963,7 +13274,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       return;
     }
     const across = a.yaw + (out ? Math.PI : 0);
-    const turn = sofaEase((inside - 0.26) / 0.64);
+    const turn = smoothStep((inside - 0.26) / 0.64);
     if (!out && !u) aim(c, across, dt * 1.6);
     else c.yaw = mix(across, along, turn);
     c.flight = u;
@@ -13018,6 +13329,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   function hopDown(m = home.task) {
     m.time = m.duration - m.a.leg;
     m.leaving = true;
+    m.sleeping = m.settled = false;
     m.roll = null;
   }
   function grant(a, point) {
@@ -13028,7 +13340,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     const r = m.roll;
     const t = (r.time += dt);
     p.spot = sofa.to;
-    p.yaw = r.startYaw + wrap(r.yaw - r.startYaw) * sofaEase(t / 0.5);
+    p.yaw = r.startYaw + wrap(r.yaw - r.startYaw) * smoothStep(t / 0.5);
     if (!r.who && t >= 1.4 && !r.missed) {
       r.missed = true;
       say("Nobody saw that. Try another roll.", "", 2.1);
@@ -13111,7 +13423,22 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       bellyVisit(m, dt);
       return false;
     }
-    if (!m.waiting || m.leaving || m.time < a.leg) m.time += dt;
+    if (m.host && m.waiting) {
+      if (m.host.goal !== "tv") return true;
+      if (m.host.phase !== "busy") {
+        pose(c, "sit");
+        return false;
+      }
+      m.lap = m.host;
+      m.waiting = false;
+    }
+    if (!m.settled && (!m.waiting || m.leaving || m.time < a.leg)) m.time += dt;
+    // End the wish on the cushion, never on the return leg. Autonomous visits
+    // stay timed so the other cat can keep exploring when left to its own devices.
+    if (a.anim === "sleep" && c === p && !m.leaving && !m.waiting && m.time >= a.leg)
+      m.sleeping = true;
+    const nap = m.sleeping && !m.leaving && !m.waiting;
+    if (nap) m.time = Math.min(m.time, m.duration - a.leg);
     if (a.id === "litter") litterVisit(m, c, dt);
     else if (a.id === "tub") tubVisit(m, c, dt);
     else if (a.id === "grayChair") chairVisit(m, c, dt);
@@ -13124,10 +13451,14 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       signal("fuss");
       return false;
     }
-    // Finish the wish on the duvet. Leave the rest of the nap and the hop down
-    // in the house timeline so they resume only after the dream ends.
-    const dreaming = c === p && c.name === "Epsilon" && a.id === "duvet" && !m.dreamed && m.time >= a.leg + 2.05;
-    if (!dreaming) {
+    // Award the duvet before starting the dream. A settled nap can resume
+    // across cat switches without replaying the encounter or earning twice.
+    const dreaming = c === p && c.name === "Epsilon" && a.id === "duvet" && m.time >= a.leg + 2.05;
+    if (nap) {
+      if (m.settled || c !== p || (!dreaming && m.time < m.duration - a.leg)) return false;
+      m.settled = true;
+      m.time = m.duration - a.leg;
+    } else {
       if (m.time < m.duration) return false;
       pose(c, "idle");
       c.spot = null;
@@ -13136,7 +13467,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
       // The wish was earned at first contact, never just for hopping down.
       return true;
     }
-    if (c === p && !m.dreamed) {
+    if (c === p) {
       s.energy = Math.min(100, s.energy + (a.anim === "sleep" ? 65 : 15));
       if (!m.checkedDinner) {
         grant(a, c.p);
@@ -13147,15 +13478,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
         if (c.name === "Nova") signal("sofa");
         else say("Was that a mouse? Nova should take a look.", "", 3);
       }
-      if (dreaming) {
-        m.dreamed = true;
-        signal("breakfast");
-        return false;
-      }
+      if (dreaming) signal("breakfast");
       if (a.id === "kibble") signal("officeBowl");
       if (a.id === "bike") signal("bikeBell");
     }
-    return true;
+    return !nap;
   }
   function companion(dt) {
     if (q.floor < 0) return;
@@ -13166,7 +13493,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
     q.speed = 0;
     q.spot = null;
     if (q.job) {
-      if (busy(q.job.a)) {
+      if (!q.job.sleeping && busy(q.job.a)) {
         q.job = null;
         q.path = [];
         q.wait = 0.35;
@@ -13278,6 +13605,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   }
   return Object.assign(home, {
     send, updateResident, selectCat, resumeWindow, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
+    checkBlanket, canCuddle: availableHuman, pinned, saveNap, resumeNaps,
   });
 }
 
@@ -13446,6 +13774,13 @@ function createGame(name, audio, signal) {
   });
   const footrest = vec(-1.94, -3.98);
   paths(b, footrest);
+  // A completed wish frees the controls, not the lap. Autonomous visits
+  // still end when the companion decides to go somewhere else.
+  s.pinned = a => {
+    if (a.indoors) return s.house.pinned(a.inside);
+    const id = a === b ? "brian" : "chairs";
+    return p.nap === id || q.nap === id || (a === h && !q.nap && q.action === "lap");
+  };
   function tickBrian(dt) {
     if (b.path.length) return stroll(b, dt, 1.24);
     if (b.sit < 1) {
@@ -13457,7 +13792,7 @@ function createGame(name, audio, signal) {
     const gesture = (t, end) => clamp(Math.min(t, end - t) * 3);
     b.sip = gesture(glance - 0.52, 1.12);
     b.point = gesture(hint - 0.18, 1.85);
-    const pet = s.task?.a.id === "brian" && b.sit === 1;
+    const pet = s.pinned(b) && b.sit === 1;
     pose(b, pet ? "pet" : "rest");
     const look = glance < 0.75 || s.t < 3.1 || dist(p.p, b.p) < 1.6;
     const turn = look && !pet ? clamp(wrap(dir(b.p, p.p) - b.yaw), -0.84, 0.84) : 0;
@@ -13517,7 +13852,7 @@ function createGame(name, audio, signal) {
     say,
     signal,
     blocked: () =>
-      frozen() || p.peanut ||
+      frozen() || p.peanut || p.nap || q.nap || q.inside.job?.sleeping ||
       aiTask === "reply" ||
       s.sneak ||
       s.perch ||
@@ -13577,7 +13912,8 @@ function createGame(name, audio, signal) {
   }
   function stop() {
     jumps.cancelApproach();
-    if (s.hiding) {
+    if (p.nap || s.hiding) {
+      p.nap = p.napTime = null;
       s.hiding = false;
       pose(p, "idle");
     }
@@ -13597,6 +13933,7 @@ function createGame(name, audio, signal) {
   }
   function near() {
     if (s.carrier || jumps.high()) return null;
+    if (p.nap) return by(p.nap);
     let best = null,
       r = 99;
     for (let a of acts)
@@ -13707,6 +14044,7 @@ function createGame(name, audio, signal) {
       jumps.jump("fence");
       return;
     }
+    if (p.nap && p.nap === a?.id) return stop();
     if (s.social) {
       visits.leave();
       return;
@@ -13721,6 +14059,7 @@ function createGame(name, audio, signal) {
       return;
     }
     if (a.id === "clover" && s.hiding) return stop();
+    if (a.anim === "lap" && q.nap === a.id) return say(q.name + " is asleep there.");
     if (a.id === "panel" && pursued()) return warning();
     stop();
     s.innocent = 0;
@@ -13744,7 +14083,7 @@ function createGame(name, audio, signal) {
     if (a.id === "chairs") {
       s.risk = 0;
       divert = 0;
-      if (q.action === "lap" || aiTask === "chairs") {
+      if (!q.nap && (q.action === "lap" || aiTask === "chairs")) {
         pose(q, "idle");
         aiTask = "grass";
         paths(q, loc.grass);
@@ -13775,6 +14114,7 @@ function createGame(name, audio, signal) {
       a = m.a;
     m.align = false;
     s.hiding = a.id === "clover";
+    if (!m.steal && (a.anim === "lap" || a.id === "sun")) p.nap = a.id;
     pose(p, m.steal ? "sit" : a.anim);
     p.age = 0;
     if (a.id === "bed" && !E) beginGarden(m);
@@ -14030,7 +14370,7 @@ function createGame(name, audio, signal) {
     const a = s.task?.a,
       crime = a && !s.task.align && !s.task.cross && illegal(a.id),
       distance = dist(p.p, h.p);
-    const napping = q.action === "lap";
+    const napping = s.pinned(h);
     // A rattling board cuts through idle garden noise. A deliberate call still works.
     if (crime && a.id === "panel" && diversion === "Garden") divert = 0;
     const lookout =
@@ -14042,7 +14382,7 @@ function createGame(name, audio, signal) {
     else if (h.mode === "cleanup") cleanup.tick(dt);
     else if (h.mode === "chair") {
       let act = "rest";
-      if (a?.id === "chairs" || (napping && !watching)) act = "pet";
+      if (a?.id === "chairs" || napping) act = "pet";
       else if (!watching && s.t % 16 < 3.5) act = "drink";
       else if (!watching && heist.atHome(heist.items.book) && a?.id !== "book") act = "read";
       else if (watching) act = "watch";
@@ -14080,11 +14420,7 @@ function createGame(name, audio, signal) {
         say("She noticed! Sit still or run.", "danger");
       }
       if (s.risk < 33) noticed = false;
-      if (s.risk >= 100 && !lookout) {
-        if (napping) {
-          pose(q, "idle");
-          wait = 0;
-        }
+      if (s.risk >= 100 && !lookout && !napping) {
         s.risk = 100;
         h.mode = "rise";
         h.path = [];
@@ -14199,7 +14535,7 @@ function createGame(name, audio, signal) {
     if (h.job === "panel") s.attention = h.action === "mend" ? "Fixing fence" : "To the fence";
   }
   function waitingOutside() {
-    return q.perch || q.loot || q.peanut || q.p[0] < -4;
+    return q.nap || q.perch || q.loot || q.peanut || q.p[0] < -4;
   }
   function watchNova(cat, dt) {
     const target = officeWindow.toYard(s.house.windowCat.spot);
@@ -14382,7 +14718,7 @@ function createGame(name, audio, signal) {
       distract("Dog", 6);
       if (s.hiding) say("The dog can’t see you in here.");
       else if (s.task?.steal) say("Barking next door. Safe up here.");
-      else if (s.task?.a.anim === "lap") say("Barking next door. Safe on a lap.");
+      else if (p.nap) say(p.nap === "sun" ? "That bark barely earned an ear twitch." : "Barking next door. Safe on a lap.");
       else {
         cancel();
         s.alarm = 1.15;
@@ -14400,6 +14736,7 @@ function createGame(name, audio, signal) {
       a.age += dt;
       a.t = s.t;
       a.speed = 0;
+      a.pinnedTime = !a.indoors && s.pinned(a) ? (a.pinnedTime || 0) + dt : 0;
     }
     s.household.tick(dt);
     if (!b.rescuing && s.household.onDuty(b)) tickBrian(dt);
@@ -14438,13 +14775,13 @@ function createGame(name, audio, signal) {
     for (let k of ["innocent", "meow", "cool", "alarm"])
       s[k] = Math.max(0, s[k] - dt);
     s.cover = mix(s.cover, s.push, 1 - Math.exp(-9 * dt));
-    if (s.task?.a.id !== "sun") {
+    if (p.nap !== "sun" && q.nap !== "sun") {
       s.sun[0] = 1.32 + 0.58 * Math.sin(s.t * 0.114);
       s.sun[2] = -1.86 - 0.22 * Math.sin(s.t * 0.097);
     }
     events(dt);
     if (q.indoors) s.house.companion(dt);
-    const available = !q.indoors && s.rescue.passenger !== q;
+    const available = !q.indoors && !q.nap && s.rescue.passenger !== q;
     const exploring =
       E && available &&
       sneak.tick(
@@ -14507,7 +14844,7 @@ function createGame(name, audio, signal) {
       stroll(p, dt, speed);
       if (!p.path.length) stop();
     }
-    if (!s.task && !p.speed && !s.hiding) {
+    if (!s.task && !p.speed && !s.hiding && !p.nap) {
       p.p[1] = mix(p.p[1], ground(p.p[0], p.p[2]), clamp(dt * 20));
       pose(
         p,
@@ -14556,6 +14893,8 @@ function createGame(name, audio, signal) {
       ];
     if (c.action === "catnip")
       return [c.p[0] - 0.005 * clamp(c.age * 3), c.p[1], c.p[2]];
+    if (c.nap && c.action === "lap" && (c !== p || !s.task))
+      return c.nap === "brian" ? b.lap : nav.supervisor.lap;
     if (c === q && q.action === "lap") {
       const f = clamp(Math.min(q.age, wait) * 2.55),
         pos = blend(q.p, nav.supervisor.lap, f);
@@ -14571,7 +14910,7 @@ function createGame(name, audio, signal) {
     }
     if (c === p && s.task?.a.anim === "lap") {
       let m = s.task,
-        f = clamp(Math.min(m.elapsed, m.dur - m.elapsed) * 2.4),
+        f = clamp((m.steal ? Math.min(m.elapsed, m.dur - m.elapsed) : m.elapsed) * 2.4),
         lap = m.a.id === "brian" ? b.lap : nav.supervisor.lap,
         r = blend(p.p, m.steal ? seat : lap, f);
       r[1] += Math.sin(f * Math.PI) * 0.28;
@@ -14609,8 +14948,12 @@ function createGame(name, audio, signal) {
           d.floor = home.travel.time < 1.25 ? home.travel.from : 1 - home.travel.from;
           d.p = home.stairs[d.floor].p.slice();
         } else if (home.windowCat === a && a.action === "sit") d.windowBox = true;
-        else if (work?.a.anim === "sleep" && a.action === "sleep") d.nap = work.a.id;
+        else home.saveNap(a, work, d);
         return d;
+      }
+      if (c.nap) {
+        d.nap = c.nap;
+        d.napTime = active ? s.task?.elapsed : c.napTime;
       }
       const perch = active ? s.perch : c.perch;
       if (perch) {
@@ -14661,7 +15004,7 @@ function createGame(name, audio, signal) {
       Object.assign(c, { path: [], garden: null, swipe: null, listen: null, watchingNova: false, speed: 0,
         energy: Number.isFinite(d.energy) ? clamp(d.energy, 0, 100) : 100,
         cool: Number.isFinite(d.cool) ? clamp(d.cool, 0, 12) : 0,
-        perch: null, fromNext: false, peanut: false, loot: null,
+        nap: null, napTime: null, perch: null, fromNext: false, peanut: false, loot: null,
       });
       pose(c, "idle");
       pose(a, "idle");
@@ -14692,13 +15035,29 @@ function createGame(name, audio, signal) {
     s.house.selectCat();
     for (const c of s.cats)
       if (data[c.name].windowBox) s.house.resumeWindow(c.inside);
-    // A cat who was napping can finish dozing undisturbed after a switch.
-    const nap = s.house.actions.find(a => a.id === data[q.name].nap && a.anim === "sleep");
-    if (nap && q.inside.floor === nap.floor && dist(q.inside.p, nap.p) < 0.2)
-      q.inside.job = { a: nap, time: nap.leg + 0.5, duration: 14 + 2 * nap.leg, heard: true };
+    s.house.resumeNaps(data);
     wait = 4;
     aiTask = "";
     s.task = s.near = null;
+    for (const c of s.cats) {
+      const { nap, napTime } = data[c.name];
+      if (c.indoors || c.perch || !["sun", "chairs", "brian"].includes(nap)) continue;
+      const a = by(nap), adult = nap === "chairs" ? h : b;
+      if (a.anim === "lap") {
+        if (!s.household.onDuty(adult) || adult.rescuing || s.pinned(adult) || dist(c.p, a.p) > a.range) continue;
+        adult.sit = 1;
+        adult.path = [];
+        adult.p = (adult === b ? b.chair : chair).slice();
+      }
+      c.nap = nap;
+      pose(c, a.anim);
+      c.age = 3;
+      if (Number.isFinite(napTime)) {
+        const elapsed = clamp(napTime, 0, a.duration);
+        if (c === p) s.task = { a, elapsed, dur: a.duration };
+        else c.napTime = elapsed;
+      }
+    }
     s.meow = s.innocent = s.feedFocus = s.alarm = s.risk = 0;
     s.sprinting = s.map = false;
     s.cool = p.cool;
@@ -14738,7 +15097,10 @@ function createGame(name, audio, signal) {
     batStick: twig.start,
     reachableSnack: twig.reachableSnack,
     snatch: twig.snatch,
-    meet: visits.begin,
+    meet(kind) {
+      if (p.nap && !s.task) stop();
+      return visits.begin(kind);
+    },
     stepAway: visits.leave,
     meowNow: meow,
     use,
@@ -14803,7 +15165,7 @@ function shell(g, x, y, z, a, size = 1) {
 }
 
 // A curled blade with two differently lit halves and a thin midrib.
-function drawLeaf(brush, leaf) {
+function drawLeaf(brush, leaf, season) {
   const { p, phase, age, yaw, tilt } = leaf;
   const { sin, cos } = Math;
   const scale = clamp(Math.min(age * 4, leafLifetime - age)) * (0.85 + 0.25 * sin(phase));
@@ -14812,7 +15174,7 @@ function drawLeaf(brush, leaf) {
   const base = [-0.086 * cos(tilt), y - 0.086 * sin(tilt), 0];
   const tip = [0.09 * cos(tilt), y + 0.09 * sin(tilt) + 0.012, 0];
   const ridge = [0, y + 0.015, 0];
-  const gold = phase > 3;
+  const gold = season === "Fall" || phase > (season === "Spring" ? 5.8 : 3);
   for (const side of [-1, 1]) {
     const edge = [0, y, 0.044 * side];
     g.tri(base, ridge, edge, gold ? 0xda7929 : 0x96a23b);
@@ -14836,7 +15198,7 @@ function drawFig(g, y, tilt) {
 }
 
 function gardenProps(brush, s) {
-  for (const leaf of s.breeze.leaves) drawLeaf(brush, leaf);
+  for (const leaf of s.breeze.leaves) drawLeaf(brush, leaf, s.sky.season);
   for (const tip of s.breeze.hanging) drawFig(brush(tip), -figSize.stem, 0);
   for (const item of Object.values(s.heist.items)) {
     if (item.hidden) drawLoot(brush(item.hidden.nook, 0.37), item, [0, 0, 0]);
@@ -15046,6 +15408,20 @@ function gardenProps(brush, s) {
         g.ell(x, y, z, 0.013, r * 1.26, 0.012, 0xffeb92);
       }
     }
+}
+
+// Draw the same rain behind the office glass and outside. Drops fall in
+// world coordinates so they stay in place when the player turns the camera.
+function drizzle(brush, t, amount, wind) {
+  const g = brush([0, 0, 0]);
+  for (let i = 1; i <= 132 * amount; i++) {
+    const age = (t * (1.15 + (i % 5) * 0.04) + i * 0.617) % 1;
+    const x = (i * 5.71) % 12 - 8 + age * wind * 0.72;
+    const z = (i * 7.024) % 12 - 6;
+    const y = 5.8 * (1 - age);
+    if (y < ground(x, z)) continue;
+    g.rod(x, y, z, x - wind * 0.02, y + 0.14, z, 0.006, 0xc3d8e9, 0.002);
+  }
 }
 
 
@@ -15276,6 +15652,7 @@ function canAttempt(id) {
   return false;
 }
 function progressHud() {
+  set($("gameTime"), clockLabel(s.sky));
   set(qsel("#player span"), String(s.hearts));
   set(qsel("#goals span"), goalCount(s.goals) + "/" + goals.length);
 }
@@ -15495,6 +15872,7 @@ function flowers(brush, t, title, bend = 0) {
       g.rod(b, 0, d, b + a, h, d, 0.005, 0x62853c);
       g.ell(b + a * 0.45 + 0.021, h * 0.45, d, 0.041, 0.012, 0.02, 0x79a547, 0, 0.15, 0.6);
       g.ell(b + a * 0.31 - 0.022, h * 0.31, d, 0.04, 0.01, 0.013, 0x517e43, 0, 0.7, -0.49);
+      if (!title && (s.sky.season === "Winter" || (s.sky.season === "Fall" && i !== 1))) continue;
       for (let u = 0; u < 6; u++) {
         let f = (twopi * u) / 6,
           v = Math.sin(f) * 0.029;
@@ -15505,7 +15883,8 @@ function flowers(brush, t, title, bend = 0) {
           0.024,
           0.02,
           0.018,
-          j % 3 === 0 && i !== 1 ? 0xffb771 : 0xfffbee,
+          !title && s.sky.season === "Spring" && i === 1 ? 0xff99c6 :
+            j % 3 === 0 && i !== 1 ? 0xffb771 : 0xfffbee,
           0,
           0,
           f,
@@ -16525,14 +16904,14 @@ function houseCamera(dt) {
     z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
   };
   if (m?.a.id === "windowBox") {
-    const seated = sofaEase((Math.min(m.time, m.duration - m.time) - 1.06) / 0.82);
+    const seated = smoothStep((Math.min(m.time, m.duration - m.time) - 1.06) / 0.82);
     a.angle = mix(0.24, azimuth, seated);
     a.pitch = mix(0.51, elevation, seated);
     a.span = mix(a.span, Math.max(1.68, 1.42 / ratio), seated);
   }
   if (m?.a.id === "tub") {
     // Hold the shot steady through both arcs and ease in for the sit.
-    const sit = sofaEase((Math.min(m.time, m.duration - m.time) - 0.9) / 0.82);
+    const sit = smoothStep((Math.min(m.time, m.duration - m.time) - 0.9) / 0.82);
     a.x = mix(a.x, 1.04 - 0.38 * sit, near);
     a.y = mix(a.y, 0.6, near);
     a.z = mix(a.z, m.a.to[2], near);
@@ -16548,18 +16927,30 @@ function houseCamera(dt) {
     a.y = mix(a.y, chair ? 0.593 : 0.248, near);
     a.z = mix(a.z, target[2], near);
   }
-  // Include the elbow of the sectional as the cat settles on the chaise.
-  if (m?.a.id === "sofa" || m?.a.id === "belly") {
-    a.angle = mix(a.angle, -2.13, near);
-    a.pitch = mix(a.pitch, 0.86, near);
-    a.x = mix(a.x, 8.29, near);
-    a.z = mix(a.z, homePoint("living", 0, 2.28)[2], near);
-    a.y = mix(a.y, 0.56, near);
-    a.span = mix(a.span, Math.max(3.46, 3.65 / ratio), near);
+  // The guest stands between the blanket and the usual sofa camera.
+  // Look along the cushions to keep the lifting hand and Nova in view.
+  if (m && ["blanket", "sofa", "belly", "snuggle", "cuddle"].includes(m.a.id)) {
+    const paired = h.snuggleReady && m.a.id !== "blanket";
+    const checking = h.checker && h.blanketCat;
+    const group = h.blanketCat && m.a.id === "cuddle";
+    // Living room x, y, z, angle, pitch, minimum height and width.
+    const [x, y, z, angle, pitch, height, width] =
+      paired ? [8.2, 0.65, 2.79, -1.74, 0.63, 1.36, 1.32] :
+      checking && m.a.id === "blanket" ? [8.5, 0.82, 1.64, -2.55, 0.48, 1.72, 1.85] :
+      group ? [8.59, 0.72, 2.20, -2.26, 0.64, 2.23, 2.94] :
+      m.a.id === "cuddle" ? [8.72, 0.9, 2.9, -2.51, 0.56, 2.1, 2.1] :
+      m.a.id === "blanket" ? [8.91, 0.69, 1.56, -1.35, 0.53, 1.42, 1.5] :
+      [8.29, 0.56, 2.28, -2.13, 0.86, 3.46, 3.65];
+    a.angle = mix(a.angle, angle, near);
+    a.pitch = mix(a.pitch, pitch, near);
+    a.x = mix(a.x, x, near);
+    a.z = mix(a.z, homePoint("living", 0, z)[2], near);
+    a.y = mix(a.y, y, near);
+    a.span = mix(a.span, Math.max(height, width / ratio), near);
   }
   if (m?.roll) {
     const { time, until, foot, who } = m.roll;
-    const u = sofaEase(time / 1.08) - sofaEase((time - until + 0.03) / 1.13);
+    const u = smoothStep(time / 1.08) - smoothStep((time - until + 0.03) / 1.13);
     a.angle = mix(a.angle, foot ? -2.94 : -1.78, u);
     a.pitch = mix(a.pitch, who ? 0.63 : 0.81, u);
     const center = homePoint("living", foot ? 7.98 : 8.11, who && !foot ? 2.617 : 2.851);
@@ -16666,7 +17057,7 @@ function houseFrame(dt, dreamSeconds = 0) {
   let eyes;
   if (stare) {
     // Cut to the human's view for the stare, leaving the follow camera running.
-    const push = sofaEase((roll.time - bellyTiming.stare) / (bellyTiming.cutBack - bellyTiming.stare));
+    const push = smoothStep((roll.time - bellyTiming.stare) / (bellyTiming.cutBack - bellyTiming.stare));
     const { stand, foot } = roll;
     eyes = [stand[0] + (foot ? 0.47 : 0), 1.15, stand[2] + (foot ? 0 : 0.47)];
     const [x, y, z] = h.p.spot;
@@ -16679,8 +17070,8 @@ function houseFrame(dt, dreamSeconds = 0) {
     houseScene(brush, h, f, s.map, h.p.p, s.t);
     houseDetails(brush, h, f);
     if (f !== h.floor) {
-      for (const a of h.peopleOn(f)) drawHuman(brush(a.p, a.yaw), a);
-      if (h.q.floor === f) drawCat(brush(h.q.spot || h.q.p, h.q.yaw, 1.19), h.q);
+      for (const a of h.peopleOn(f)) drawResident(brush, h, a);
+      if (h.q.floor === f) drawIndoorCat(brush, h, h.q);
       return;
     }
     const lookingOutside = !s.map && h.task?.a.id === "bay";
@@ -16696,7 +17087,7 @@ function houseFrame(dt, dreamSeconds = 0) {
         continue;
       }
       if (lookingOutside && roomAt(f, person.p) !== "living") continue;
-      drawHuman(brush(person.p, person.yaw), person);
+      drawResident(brush, h, person);
     }
     const bowl = s.map ? 0 : bowlTime(h);
     for (const c of [h.q, h.p]) {
@@ -16714,7 +17105,7 @@ function houseFrame(dt, dreamSeconds = 0) {
         ? { ...c, listen: { start: c.t - (bowl - 1.36), hold: 1.55, turn: -0.82, rise: -0.51 } }
         : c;
       const model = dreamSeconds && c === h.p ? { ...look, t: look.t + dreamSeconds } : look;
-      drawCat(brush(pos, c.yaw, 1.19), roll && c === h.p
+      drawIndoorCat(brush, h, c, roll && c === h.p
         ? { ...model, age: roll.time, cuddle: { ...roll, eyes }, bigEyes: 0.54 } : model);
     }
     if (bowl) officeAnt(brush, bowl);
@@ -16725,7 +17116,7 @@ function houseFrame(dt, dreamSeconds = 0) {
         g.ell(size * Math.cos(a), 0.042, size * Math.sin(a), 0.019, 0.009, 0.047, col, 0, -a);
       }
     };
-    if ((!h.task && !h.travel && !bowl && dialog !== "lunch") || s.map) ring(h.p.p, s.map ? 0.47 : 0.36, 0xffe296);
+    if (h.p !== h.blanketCat && ((!h.task && !h.travel && !bowl && dialog !== "lunch") || s.map)) ring(h.p.p, s.map ? 0.47 : 0.36, 0xffe296);
     if (h.target) ring(h.target.p, 0.16, 0xfff7cf);
   }, !s.map && roomAt(f, h.p.p) === "office" && Math.cos(view.angle) > 0
     ? yardResidents : null);
@@ -16818,6 +17209,10 @@ function houseAction() {
   if (s.map) map();
   const h = s.house;
   if (h.travel) return;
+  if (h.blanketCat === h.p && h.fold < 1) {
+    if (!h.checker) h.checkBlanket();
+    return;
+  }
   if (h.canRoll()) return h.rollOver();
   if (h.task?.roll) return;
   if (h.task || h.target) return h.stop();
@@ -16840,6 +17235,9 @@ function housePointer(e) {
       if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(23, (innerHeight * 0.32) / cam.span)) {
         if (h.task?.roll?.who === person) return;
         const who = residentName(person);
+        if (h.pinned(person))
+          return signal("text", { message: who + " · I can't move. There's a cat.", time: 2.4 });
+        if (h.blanketCat && h.fold < 1 && !h.checker) return h.checkBlanket(person);
         if (person.phase === "busy") h.changeJob(person);
         const title = houseJobs[person.job.id]?.[5] || (person.goal === "outside" ? "Going outside" : "Taking the stairs");
         signal("text", { message: who + " · " + title, time: 2.3 });
@@ -17062,6 +17460,10 @@ function roomList() {
   let html =
     '<h2 id="heading">House wishes</h2><p>' + s.household.summary() + '</p>';
   const buttons = {};
+  if (h.blanketCat && h.fold < 1 && !h.checker) {
+    html += '<div class="row"><button id="checkBlanket">Check the blanket</button></div>';
+    buttons.checkBlanket = () => { dismiss(); h.checkBlanket(); };
+  }
   if (h.mouseFound && h.p.name === "Nova") {
     html += '<div class="row"><button id="mouseReplay">'+icon("play")+' Investigate the squeaking</button></div>';
     buttons.mouseReplay = () => sendHomeCat({ ...h.actions.find(a=>a.id==="sofa"), id:"mouseReplay", label:"Investigate the squeaking" });
@@ -17085,6 +17487,7 @@ function roomList() {
         (a === chair ? "dinner" : a === bike ? "lunch" : done ? "checked" : "") +
         '"><span><small>' +
         homeRooms[a.room][5] +
+        (a.id === "snuggle" ? (h.snuggleReady ? " · " + h.q.name + " is asleep" : " · Claim the sofa first") : "") +
         (a.id === "grayChair" ? (h.cooking ? " · Eylem is cooking!" : " · Try at dinnertime") : "") +
         (a.id === "bike" && !bike ? " · Race at " + goalById.lunch.need + " ♥" : "") +
         "</small>" +
@@ -17092,7 +17495,14 @@ function roomList() {
         "</span><b>" +
         (invitation ? icon("heart") + invitation : done ? icon("check") : "+" + a.hearts + " ♥") +
         "</b></button>";
-      buttons[key] = () => sendHomeCat(a);
+      buttons[key] = () => {
+        if (a.id !== "cuddle") return sendHomeCat(a);
+        const hosts = [s.brian.inside, s.human.inside].filter(person => h.canCuddle(person));
+        if (hosts.length < 2) return sendHomeCat(a);
+        popup("cuddle", '<h2 id="heading">Whose lap?</h2><div class="row">' +
+          hosts.map(person => '<button id="lap' + person.name + '">' + person.name + '</button>').join("") + '</div>',
+          Object.fromEntries(hosts.map(host => ["lap" + host.name, () => sendHomeCat({ ...a, host })])));
+      };
     }
     html += "</div>";
   }
@@ -17143,7 +17553,7 @@ function houseHud() {
   $("power").classList.toggle("low", s.exhausted || s.energy < 25);
   const ready = h.canRoll(), visitor = ready && h.closeHuman(), roll = h.task?.roll;
   const progress = roll ? roll.time / (roll.until + bellyTiming.recover)
-    : h.task && !h.task.waiting ? h.task.time / h.task.duration : 0;
+    : h.task && !h.task.waiting && !h.task.sleeping ? h.task.time / h.task.duration : 0;
   $("progress").style.transform = "scaleX(" + progress + ")";
   set(qsel("#sit span"), ready ? "Hop down" : "Sit");
   const sit = qsel("#sit i"), kind = ready ? "down" : "innocent";
@@ -17156,6 +17566,9 @@ function houseHud() {
   $("act").classList.toggle("rubReady", !!visitor);
   const a = h.nearby();
   setActionLabel(
+    h.blanketCat === p && h.fold < 1 ? (h.checker ? "Checking…" : "Check blanket") :
+    h.task?.a.id === "cuddle" && h.task.waiting ? "Waiting for a lap…" :
+    h.task?.sleeping && !ready ? (h.blanketCat === p ? "Come out" : "Wake up") :
     ready ? "Roll over" : roll ? (roll.rubbing ? "Belly rubs!" : "Belly up…") : h.travel
       ? "On the stairs"
       : h.task
@@ -17254,6 +17667,7 @@ function houseHud() {
 }
 
 function yardResidents(brush) {
+  if (s.sky.rain && !s.map) drizzle(brush, s.t, s.sky.rain, s.breeze.strength);
   for (const a of [s.human, s.brian]) if (!a.indoors) drawHuman(brush(a.p, a.yaw), a);
   for (const b of s.birds) {
     const draw = b.name === "Bluebird" ? drawBlueBird : drawCrow;
@@ -17291,7 +17705,7 @@ function gameFrame(dt) {
     yardResidents(brush);
     gardenProps(brush, s);
     flowers(brush, s.t, false, s.breeze.bend);
-    butterfly(
+    if (s.sky.day > 0.5 && s.sky.rain < 0.2 && s.sky.season !== "Winter") butterfly(
       brush,
       [
         1.91 + Math.sin(s.t * 0.61) * 0.39,
@@ -17322,7 +17736,7 @@ function gameFrame(dt) {
     if (s.target)
       ring(s.target.p, 0.15 + 0.035 * Math.sin(s.t * 4), 0xffffd5, s.t * 1.5);
     if (
-      !s.hiding && !s.carrier && (!s.innocent || s.map) &&
+      !s.player.nap && !s.hiding && !s.carrier && (!s.innocent || s.map) &&
       (!s.high() || s.map) &&
       (s.map || (!s.feedFocus && !playingStick())) &&
       (!s.social || s.map || s.social.phase === "approach") &&
@@ -17364,6 +17778,7 @@ function start() {
   playing(true);
   const selected = choice;
   s = createGame(adventure?.cats.active || choice, audio, signal);
+  s.sky.setSeason(saved("season", "auto"));
   if (adventure) {
     restoreAdventure(adventure);
     if (s.player.name !== selected) s.switchCat();
@@ -17522,6 +17937,7 @@ function wishDone(a) {
   return stealing(a) ? s.goals.seat : !!s.done[(a.wish || a).id];
 }
 function label(a) {
+  if (s.player.nap && s.player.nap === a.id) return "Wake up";
   if (a.id === "clover" && s.hiding) return s.task ? "Hiding…" : "Come out";
   if (stealing(a)) return "Steal her seat";
   if (a.id === "catnip" && s.task?.a === a && s.task.phase) return s.task.phase;
@@ -18144,6 +18560,8 @@ function tutorial() {
           ? "Tap the ground to walk. Double-tap the same spot to run. Tap a paw to walk over and act."
           : "Click a paw to walk over and act. Or move with WASD or arrows, hold Shift to run and press Space to act.",
       ) +
+      tip("heart", "Use House wishes to curl up together. Claim the sofa, switch cats and choose Cuddle with the other cat. Nova can hide under the blanket. Check it to peek without waking her.") +
+      tip("clock", "A minute of play lasts one game hour. Choose a season in Pause or let it follow San Francisco.") +
       tip("eye", "Twist two fingers to turn. Drag both together to turn or tilt, or drag with the right mouse button. Pinch or hold + or − to zoom. Auto or R restores the camera." +
         (touch ? "" : " You can also scroll, press + or −, or press 0 for Auto.")) +
       tip(
@@ -18195,18 +18613,33 @@ function tutorial() {
 function pause() {
   if (!s) return;
   saveAdventure();
+  const sky = s.sky;
+  const choices = ["auto", ...seasons].map(id =>
+    '<option value="' + id + '">' + (id === "auto" ? "San Francisco · " + seasonInSF() : id) + "</option>");
   popup(
     "pause",
     '<h2 id="heading">On a break</h2>' +
       portrait(choice) +
       '<p>' + choice + " · " + s.hearts + " ♥ · " + goalCount(s.goals) + " of " + goals.length + " goals<br>" +
       (saveFailed ? "Storage unavailable. Keep this page open." : "Saved on this device.") +
-      '</p><button class="main" id="resume">' + icon("play") +
+      '</p><label class="season">Season<select id="season">' + choices.join("") +
+      '</select></label><p id="forecast"></p><button class="main" id="resume">' + icon("play") +
       'Resume</button><div class="row"><button id="learn">How to play</button><button id="toggle">' +
       (muted ? "Sound off" : "Sound on") +
       '</button></div><div class="row"><button id="exit">Main menu</button></div>',
     { resume: dismiss, learn: tutorial, toggle: () => { sound(); pause(); }, exit: title },
   );
+  const picker = $("season");
+  picker.value = saved("season", "auto");
+  if (!picker.value) picker.value = "auto";
+  const forecast = () => set($("forecast"), clockLabel(sky) + " · " + sky.weather + " · 1 min per hour");
+  forecast();
+  picker.onchange = () => {
+    save("season", picker.value);
+    sky.setSeason(picker.value);
+    forecast();
+    dirty = true;
+  };
 }
 function wishlist() {
   if (s?.house.active && !dialog) return roomList();
