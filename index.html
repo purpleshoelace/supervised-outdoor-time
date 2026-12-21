@@ -15127,14 +15127,47 @@ function feedingView(s, ratio, manualSpan = null) {
 // may send the cat walking when the pair separates, even if a touch cancels.
 function cameraPointers(tap, turn, clear) {
   const contacts = new Map();
-  let pending;
+  let pending, previous, twisting, moved;
+  function resetPair() {
+    previous = null;
+    twisting = null;
+    moved = false;
+  }
   function pair() {
     const [a, b] = contacts.values();
+    const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY;
     return {
+      angle: Math.atan2(dy, dx),
       x: (a.clientX + b.clientX) / 2,
       y: (a.clientY + b.clientY) / 2,
-      gap: Math.max(12, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+      gap: Math.hypot(dx, dy),
     };
+  }
+  // The browser reports each finger separately. Compare complete pairs once
+  // per frame so a parallel drag doesn't briefly look like a twist or pinch.
+  function flush() {
+    if (!moved) return;
+    moved = false;
+    const now = pair();
+    const dx = now.x - previous.x, dy = now.y - previous.y;
+    const gap = Math.min(previous.gap, now.gap);
+    const angle = wrap(now.angle - previous.angle);
+    if (gap < 12) {
+      // The angle is undefined where the fingertips meet.
+      previous = now;
+      return;
+    }
+    if (twisting == null) {
+      const arc = Math.abs(angle) * gap;
+      const drift = Math.max(Math.hypot(dx, dy), Math.abs(now.gap - previous.gap));
+      if (Math.max(arc, drift) < 4) return;
+      // A twist around a planted thumb also moves the midpoint. Keep the
+      // pitch and zoom steady for the rest of that turn.
+      twisting = arc > drift;
+    }
+    if (twisting) turn(0, 0, 1, angle);
+    else turn(dx, dy, previous.gap / now.gap);
+    previous = now;
   }
   function down(e) {
     if (e.pointerType !== "touch" && e.button !== 2) {
@@ -15143,6 +15176,7 @@ function cameraPointers(tap, turn, clear) {
     }
     if (contacts.size >= 2) return;
     contacts.set(e.pointerId, e);
+    if (contacts.size === 2) previous = pair();
     pending = contacts.size === 1 && e.pointerType === "touch" ? e : null;
     if (!pending) clear();
     if (e.isTrusted && !e.currentTarget.hasPointerCapture(e.pointerId))
@@ -15151,23 +15185,24 @@ function cameraPointers(tap, turn, clear) {
   function move(e) {
     const last = contacts.get(e.pointerId);
     if (!last) return;
-    const before = contacts.size === 2 && pair();
     contacts.set(e.pointerId, e);
-    if (before) {
-      const after = pair();
-      turn(after.x - before.x, after.y - before.y, before.gap / after.gap);
+    if (previous) {
+      moved = true;
     } else if (e.pointerType !== "touch") {
       turn(e.clientX - last.clientX, e.clientY - last.clientY, 1);
     } else if (pending && Math.hypot(e.clientX - pending.clientX, e.clientY - pending.clientY) > 15)
       pending = null;
   }
   function end(e) {
-    if (!contacts.delete(e.pointerId)) return;
+    if (!contacts.has(e.pointerId)) return;
+    if (e.type === "pointerup") flush();
+    contacts.delete(e.pointerId);
+    resetPair();
     const walk = pending && e.type === "pointerup";
     pending = null;
     if (walk) tap(e);
   }
-  return { down, move, end, reset() { contacts.clear(); pending = null; } };
+  return { down, move, end, flush, reset() { contacts.clear(); pending = null; resetPair(); } };
 }
 
 
@@ -15559,10 +15594,10 @@ const bluffViews = {
   statue: { pitch: 0.61, angle: -0.32 },
 };
 let manualSpan = null, orbit = null;
-function turnCamera(dx, dy, pinch) {
+function turnCamera(dx, dy, pinch, twist = 0) {
   if (!canZoom() || houseGame) return;
   if (!orbit) orbit = { angle: cam.angle, pitch: cam.pitch };
-  orbit.angle = wrap(orbit.angle - dx * 6 / innerWidth);
+  orbit.angle = wrap(orbit.angle + twist - dx * 6 / innerWidth);
   orbit.pitch = clamp(orbit.pitch + dy * 2.4 / innerHeight, 0.12, 1.42);
   setZoom(pinch === 1 ? manualSpan : (manualSpan ?? cam.span) * pinch);
 }
@@ -18109,7 +18144,7 @@ function tutorial() {
           ? "Tap the ground to walk. Double-tap the same spot to run. Tap a paw to walk over and act."
           : "Click a paw to walk over and act. Or move with WASD or arrows, hold Shift to run and press Space to act.",
       ) +
-      tip("eye", "Drag with two fingers or the right mouse button to look around. Pinch or hold + or − to zoom. Auto or R restores the camera." +
+      tip("eye", "Twist two fingers to turn. Drag both together to turn or tilt, or drag with the right mouse button. Pinch or hold + or − to zoom. Auto or R restores the camera." +
         (touch ? "" : " You can also scroll, press + or −, or press 0 for Auto.")) +
       tip(
         "heart",
@@ -18545,6 +18580,7 @@ function step(dt) {
   }
 }
 function animate(now) {
+  pointers.flush();
   if (houseGame) {
     const dt = clamp((now - prev) * 0.001, 0, 0.1);
     prev = now;
