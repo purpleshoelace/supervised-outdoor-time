@@ -1699,11 +1699,23 @@ body.fussing #yard { width:var(--kitchen-width); height:var(--kitchen-height) }
 body:has(#panic:not([hidden])) #messages { margin-top: 28px }
 
 #gameTime {
-  position:absolute; top:calc(100% + 6px); right:0; padding:4px 9px;
+  position:absolute; top:calc(100% + 6px); right:0; padding:8px 10px;
   background:var(--glass); border-radius:16px; font-size:13px; font-weight:800;
-  font-variant-numeric:tabular-nums; pointer-events:none;
+  font-variant-numeric:tabular-nums; white-space:nowrap; box-shadow:var(--shadow);
 }
 body:not(.playing) #gameTime, .mapping #gameTime { display:none }
+#timeStops { display:grid; gap:6px; margin-top:10px }
+#timeStops button {
+  min-height:44px; padding:6px 16px; background:#eddfc2;
+  justify-content:space-between; font-size:15px; font-weight:800;
+}
+#timeStops small { font-variant-numeric:tabular-nums }
+#dialog #timeMenu button[aria-pressed="true"] { background:var(--leaf); color:white }
+@media (max-width: 400px) {
+  #gameTime { padding:8px 6px; font-size:12px }
+  #watch { left:calc(50% - 24px) }
+  #timeStops button { padding:6px 10px; font-size:14px }
+}
 .season { display:flex; align-items:center; justify-content:center; gap:10px; font-weight:800 }
 .season select { padding:9px; border:1px solid #adbcaa; border-radius:12px; color:inherit; font:inherit; background:#fffdf8 }
 
@@ -1736,7 +1748,7 @@ body:not(.playing) #gameTime, .mapping #gameTime { display:none }
  <button hidden id="resetGame" aria-haspopup="dialog"><i data-i="reset"></i>Reset game</button>
  <button class="round" id="map" hidden title="Yard map (Tab)" aria-label="Toggle yard map"><i data-i="map"></i></button>
  <button class="round" id="sound" aria-label="Mute sound"></button>
- <time id="gameTime"></time>
+ <button id="gameTime" title="Game speed and fast-forward" aria-haspopup="dialog"></button>
  <button class="round" id="pause" title="Pause (P)" hidden aria-label="Pause"><i data-i="pause"></i></button>
 </div>
 <section id="hud" hidden>
@@ -8789,8 +8801,9 @@ function createBirds(
 }
 
 
-// One second of active play is one game minute. A new adventure starts at 8am.
+// At 1×, one second of active play is one game minute. A new adventure starts at 8am.
 // The season follows the real calendar in San Francisco, independent of play time.
+const routineHours = { dinner: 18, tv: 19, bed: 22, zoomies: 3 };
 const seasons = ["Winter", "Spring", "Summer", "Fall"];
 function seasonInSF(date = new Date()) {
   const month = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "numeric" });
@@ -8820,7 +8833,9 @@ function createDaylight() {
     sky.minutes = minutes;
     const [half, foliage, forecast] = climate[sky.season];
     const hour = minutes % 1440 / 60;
-    const altitude = half - Math.abs(hour - 12.5);
+    const noon = 12.5;
+    sky.sunrise = noon - half;
+    const altitude = half - Math.abs(hour - noon);
     sky.hour = hour;
     sky.foliage = foliage;
     sky.day = smoothStep((altitude + 1) / 2);
@@ -8864,6 +8879,61 @@ function clockLabel(sky) {
   const minutes = Math.floor(sky.minutes + 1e-7) % 1440;
   return (Math.floor(minutes / 60) % 12 || 12) + ":" + String(minutes % 60).padStart(2, "0") +
     (minutes < 720 ? " am" : " pm");
+}
+
+// Only simulation ticks run faster. Playback is local to the current session.
+function createPlayback(s) {
+  const sky = s.sky;
+  let rate = 1, target = null;
+  function stops() {
+    const today = Math.floor(sky.minutes / 1440) * 1440;
+    function next(label, hour) {
+      const time = today + Math.round(hour * 60);
+      const tomorrow = time <= sky.minutes;
+      return { label, tomorrow, minutes: tomorrow ? time + 1440 : time };
+    }
+    return [
+      next("Dinner", routineHours.dinner),
+      next("Evening TV", routineHours.tv),
+      next("Bedtime", routineHours.bed),
+      next("3 am zoomies", routineHours.zoomies),
+      next("Sunrise", sky.sunrise),
+    ];
+  }
+  function set(speed, stop = null) {
+    rate = speed;
+    target = stop;
+  }
+  function refreshTarget() {
+    if (target) target = stops().find(stop => stop.label === target.label);
+  }
+  function interrupted(input) {
+    return input.x || input.z || s.target || s.house.target || s.house.travel ||
+      s.leap || s.task?.cross || s.carrier || s.pursued() || s.household.emergency ||
+      s.rescue.missing || s.rescue.active;
+  }
+  function advance(dt, input, tick) {
+    if (rate > 1 && interrupted(input)) set(1);
+    // Split even slow frames and discard the accelerated remainder immediately
+    // when a rescue starts, a dialog opens or the clock reaches its stop.
+    let left = dt * rate;
+    while (left > 0) {
+      const step = Math.min(left, 1 / 30, target ? target.minutes - sky.minutes : Infinity);
+      const paused = tick(step);
+      if (rate > 1 && (interrupted(input) || (target && sky.minutes >= target.minutes))) {
+        set(1);
+        break;
+      }
+      if (paused) break;
+      left -= step;
+    }
+  }
+  return {
+    stops, set, advance, refreshTarget,
+    until: stop => set(12, stop),
+    get rate() { return rate; },
+    get target() { return target; },
+  };
 }
 
 
@@ -13119,14 +13189,14 @@ function createMotives(s) {
 
 // Bedtime follows the household clock. A chaperone, a trapped lap or a
 // requested activity still takes precedence over the ordinary routine.
-const bedtime = sky => sky.hour >= 22 || sky.hour < 6;
+const bedtime = sky => sky.hour >= routineHours.bed || sky.hour < 6;
 
 function createZoomies(s, home, duvet, { follow, stairStep, pose, say, play }) {
   const launch = {
     ...duvet, id: "launch", label: "Launch onto the bed", anim: "meow", sound: "voice",
     leg: 0.68, message: "A perfect landing. Four paws, one very loud thump.",
   };
-  const three = () => Math.floor(s.sky.hour) === 3;
+  const three = () => Math.floor(s.sky.hour) === routineHours.zoomies;
   const speed = () => three() ? 5.4 : 4.4;
   let lastRace = -1;
 
@@ -13485,7 +13555,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   const rhythm = [
     [6, "coffee", "read"], [9, "work", "book"],
     [12, "dinner", "coffee"], [14, "wash", "read"],
-    [18, "dinner", "tv"], [19, "book", "tv"],
+    [routineHours.dinner, "dinner", "tv"], [routineHours.tv, "book", "tv"],
   ];
   const sky = s.sky = createDaylight();
   let shift = 0, handoff = null, peanuts = false;
@@ -13494,7 +13564,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   let escaped = false;
   function normal(a) {
     if (bedtime(sky)) return a === e ? "eylemBed" : "brianBed";
-    const evening = sky.hour >= 19 && sky.hour < 22;
+    const evening = sky.hour >= routineHours.tv && sky.hour < routineHours.bed;
     // Leave lunchtime and cooking alone. Afternoon showers can catch both
     // of them asleep, but only with everyone safely inside.
     const rainy = sky.rain > 0.15 && !outside() && !home.departing &&
@@ -16819,6 +16889,12 @@ function drizzle(brush, t, amount, wind) {
 
 // Use screen coordinates to recognize the second tap. The camera may have
 // moved since the first tap, so keep the original path and destination.
+const doubleTapMs = 350;
+function repeatTouch(first, e) {
+  return first && e.pointerType === "touch" &&
+    e.timeStamp - first.timeStamp <= doubleTapMs &&
+    Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) <= 36;
+}
 function createGroundTaps() {
   let last;
   function clear() {
@@ -16826,18 +16902,12 @@ function createGroundTaps() {
   }
   function remember(e, target) {
     if (e.pointerType === "touch" && target && !target.id)
-      last = { target, x: e.clientX, y: e.clientY, time: e.timeStamp };
+      last = { target, event: e };
   }
   function repeat(e, target) {
     const first = last;
     clear();
-    if (
-      !first ||
-      first.target !== target ||
-      e.pointerType !== "touch" ||
-      e.timeStamp - first.time > 350 ||
-      Math.hypot(e.clientX - first.x, e.clientY - first.y) > 36
-    ) return false;
+    if (!first || first.target !== target || !repeatTouch(first.event, e)) return false;
     target.run = true;
     return true;
   }
@@ -16848,7 +16918,7 @@ function createGroundTaps() {
 // Orthographic zoom changes the visible height in metres. Keep a cat in
 // frame on narrow phones and let the whole home yard fit at the wide end.
 function zoomSpan(span, steps, ratio) {
-  return clamp(span * 1.2 ** steps, Math.max(1.5, 1.45 / ratio), Math.max(15, 9.7 / ratio));
+  return clamp(span * 1.2 ** steps, Math.max(1.2, 1.16 / ratio), Math.max(15, 9.7 / ratio));
 }
 
 function feedingView(s, ratio, manualSpan = null) {
@@ -16891,61 +16961,66 @@ function feedingView(s, ratio, manualSpan = null) {
 }
 
 
-// A second contact turns a pending tap into a camera gesture. Neither finger
-// may send the cat walking when the pair separates, even if a touch cancels.
+// Once a drag starts or a second finger lands, neither release is a tap.
 function cameraPointers(tap, turn, clear) {
   const contacts = new Map();
-  let pending, previous, twisting, moved;
-  function resetPair() {
-    previous = null;
-    twisting = null;
-    moved = false;
+  let pending, previous, single, moved, sampleTime, angularSpeed = 0;
+
+  function stopGlide() {
+    angularSpeed = 0;
   }
+
   function pair() {
     const [a, b] = contacts.values();
     const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY;
-    return {
-      angle: Math.atan2(dy, dx),
-      x: (a.clientX + b.clientX) / 2,
-      y: (a.clientY + b.clientY) / 2,
-      gap: Math.hypot(dx, dy),
-    };
+    return { a, b, gap: Math.hypot(dx, dy), angle: Math.atan2(dy, dx) };
   }
-  // The browser reports each finger separately. Compare complete pairs once
-  // per frame so a parallel drag doesn't briefly look like a twist or pinch.
+  // Use input timestamps for the fling, capped at 0.2 radians of travel.
+  function rotate(time, dx, dy, pinch, twist = 0) {
+    const radians = turn(dx, dy, pinch, twist);
+    const dt = Math.max(0.016, (time - sampleTime) / 1000);
+    angularSpeed = clamp(radians / dt, -2, 2);
+    sampleTime = time;
+  }
+  // Compare complete pairs per frame. Keep independent baselines so a slow
+  // pinch can start mid-turn (and vice versa) without amplifying hand tremor.
   function flush() {
     if (!moved) return;
     moved = false;
     const now = pair();
-    const dx = now.x - previous.x, dy = now.y - previous.y;
     const gap = Math.min(previous.gap, now.gap);
-    const angle = wrap(now.angle - previous.angle);
     if (gap < 12) {
-      // The angle is undefined where the fingertips meet.
       previous = now;
+      stopGlide();
       return;
     }
-    if (twisting == null) {
-      const arc = Math.abs(angle) * gap;
-      const drift = Math.max(Math.hypot(dx, dy), Math.abs(now.gap - previous.gap));
-      if (Math.max(arc, drift) < 4) return;
-      // A twist around a planted thumb also moves the midpoint. Keep the
-      // pitch and zoom steady for the rest of that turn.
-      twisting = arc > drift;
-    }
-    if (twisting) turn(0, 0, 1, angle);
-    else turn(dx, dy, previous.gap / now.gap);
+    const angle = wrap(now.angle - previous.angle);
+    const twist = Math.abs(angle) * gap >= 3 ? angle : 0;
+    const pinch = Math.abs(now.gap - previous.gap) >= 3 ? previous.gap / now.gap : 1;
+    const ax = now.a.clientX - previous.a.clientX, ay = now.a.clientY - previous.a.clientY;
+    const bx = now.b.clientX - previous.b.clientX, by = now.b.clientY - previous.b.clientY;
+    // Require similar direction and speed before using midpoint motion.
+    // A pivot around a planted thumb must not add a second turn or tilt.
+    const parallel = ax * bx + ay * by > 0.4 * (ax * ax + ay * ay + bx * bx + by * by);
+    const dx = parallel ? (ax + bx) / 2 : 0, dy = parallel ? (ay + by) / 2 : 0;
+    if (!twist && pinch === 1 && Math.hypot(dx, dy) < 3) return;
+    rotate(Math.max(now.a.timeStamp, now.b.timeStamp), dx, dy, pinch, twist);
+    if (!twist) now.angle = previous.angle;
+    if (pinch === 1) now.gap = previous.gap;
     previous = now;
   }
   function down(e) {
+    stopGlide();
     if (e.pointerType !== "touch" && e.button !== 2) {
       if (!e.button) tap(e);
       return;
     }
     if (contacts.size >= 2) return;
     contacts.set(e.pointerId, e);
+    sampleTime = e.timeStamp;
     if (contacts.size === 2) previous = pair();
-    pending = contacts.size === 1 && e.pointerType === "touch" ? e : null;
+    single = contacts.size === 1 && e.pointerType === "touch";
+    pending = single ? e : null;
     if (!pending) clear();
     if (e.isTrusted && !e.currentTarget.hasPointerCapture(e.pointerId))
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -16958,19 +17033,45 @@ function cameraPointers(tap, turn, clear) {
       moved = true;
     } else if (e.pointerType !== "touch") {
       turn(e.clientX - last.clientX, e.clientY - last.clientY, 1);
-    } else if (pending && Math.hypot(e.clientX - pending.clientX, e.clientY - pending.clientY) > 15)
-      pending = null;
+    } else if (single) {
+      const dx = e.clientX - (pending || last).clientX;
+      if (pending) {
+        if (Math.hypot(dx, e.clientY - pending.clientY) < 10) return;
+        pending = null;
+        clear();
+      }
+      if (dx) rotate(e.timeStamp, dx, 0, 1);
+    }
   }
   function end(e) {
     if (!contacts.has(e.pointerId)) return;
-    if (e.type === "pointerup") flush();
+    const up = e.type === "pointerup";
+    if (up && pending) move(e);
+    if (up) flush();
+    if (!up || e.timeStamp - sampleTime > 90) stopGlide();
+    if (!up) clear();
     contacts.delete(e.pointerId);
-    resetPair();
-    const walk = pending && e.type === "pointerup";
+    previous = null;
+    moved = single = false;
+    const walk = up && pending;
     pending = null;
     if (walk) tap(e);
   }
-  return { down, move, end, flush, reset() { contacts.clear(); pending = null; resetPair(); } };
+  function glide(dt) {
+    if (contacts.size || !angularSpeed) return;
+    const decay = Math.exp(-10 * dt);
+    turn(0, 0, 1, angularSpeed * (1 - decay) / 10);
+    angularSpeed *= decay;
+    if (Math.abs(angularSpeed) < 0.02) stopGlide();
+  }
+  function reset() {
+    contacts.clear();
+    pending = previous = null;
+    moved = single = false;
+    stopGlide();
+    clear();
+  }
+  return { down, move, end, flush, glide, stopGlide, reset };
 }
 
 
@@ -17044,7 +17145,7 @@ function canAttempt(id) {
   return false;
 }
 function progressHud() {
-  set($("gameTime"), clockLabel(s.sky));
+  set($("gameTime"), clockLabel(s.sky) + " · " + playback.rate + "×");
   set(qsel("#player span"), String(s.hearts));
   set(qsel("#goals span"), goalCount(s.goals) + "/" + goals.length);
 }
@@ -17092,7 +17193,7 @@ function saveAdventure() {
     stashes: Object.fromEntries(Object.values(s.heist.items).map(item => [item.id, item.hidden?.id])),
     mouseFound: !!h.mouseFound, matMess: h.matMess, usedBox: h.usedBox,
   };
-  nextSave = s.t + 1;
+  nextSave = uiTime + 1;
   const json = JSON.stringify(adventure);
   if (json === lastSave) return;
   try {
@@ -17132,6 +17233,8 @@ function restoreAdventure(data) {
 let muted = saved("mute", "0") === "1",
   choice = adventure?.cats.active || (saved("cat", "Epsilon") === "Nova" ? "Nova" : "Epsilon");
 let s = null,
+  playback,
+  uiTime = 0,
   dialog = "",
   queued = null,
   cam = null,
@@ -17360,15 +17463,19 @@ const bluffViews = {
 };
 let manualSpan = null, orbit = null;
 function turnCamera(dx, dy, pinch, twist = 0) {
-  if (!canZoom() || houseGame) return;
+  if (!canZoom() || houseGame) return 0;
   if (!orbit) orbit = { angle: cam.angle, pitch: cam.pitch };
-  orbit.angle = wrap(orbit.angle + twist - dx * 6 / innerWidth);
+  const radians = twist - dx * 6 / innerWidth;
+  orbit.angle = wrap(orbit.angle + radians);
   orbit.pitch = clamp(orbit.pitch + dy * 2.4 / innerHeight, 0.12, 1.42);
   setZoom(pinch === 1 ? manualSpan : (manualSpan ?? cam.span) * pinch);
+  return radians;
 }
 function followView(a, focus, dt) {
-  const manual = orbit && !s.map;
-  if (manual) {
+  const manual = !s.map && orbit != null;
+  // At close range even a small automatic offset can crop the cat.
+  const close = !s.map && manualSpan != null && a.span * Math.min(1, innerWidth / innerHeight) < 1.8;
+  if (manual || close) {
     const [x, y, z] = focus;
     Object.assign(a, orbit, { x, y: y + 0.24, z });
   }
@@ -17378,7 +17485,7 @@ function followView(a, focus, dt) {
     for (const k of ["x", "y", "z", "pitch", "span"]) cam[k] = mix(cam[k], a[k], t);
     cam.angle = wrap(cam.angle + wrap(a.angle - cam.angle) * t);
   }
-  cam.cutaway = !!manual;
+  cam.cutaway = manual || close;
   cam.nearPlane = 0;
 }
 function setZoom(span, steps = 0) {
@@ -17401,12 +17508,14 @@ function stopZoom(source) {
 }
 function zoom(steps, source) {
   if (!canZoom()) return;
+  pointers.reset();
   stopZoom();
   if (!steps) orbit = null;
   setZoom(steps ? manualSpan ?? cam.span : null, steps);
   if (source != null) zoomHold = { source, steps, age: 0 };
 }
-function advanceZoom(dt) {
+function advanceCamera(dt) {
+  pointers.glide(dt);
   if (!zoomHold) return;
   if (!canZoom()) return stopZoom();
   // Use frame time so keyboard repeat settings never affect the speed.
@@ -17437,7 +17546,7 @@ window.addEventListener("wheel", e => {
 }, { passive: false });
 
 function camera(dt) {
-  advanceZoom(dt);
+  advanceCamera(dt);
   const p = s.player.p,
     w = innerWidth,
     h = innerHeight,
@@ -18243,7 +18352,7 @@ function bowlTime(h) {
   return 0;
 }
 function houseCamera(dt) {
-  advanceZoom(dt);
+  advanceCamera(dt);
   const h = s.house,
     p = h.p.p,
     ratio = innerWidth / innerHeight;
@@ -18627,13 +18736,7 @@ function houseAction() {
 function housePointer(e) {
   const h = s.house;
   if (h.travel) return;
-  if (groundTaps.repeat(e, h.target)) return;
   if (!s.map) {
-    if (h.canRoll()) {
-      const [x, y] = r.project(h.p.spot, h.p.action === "sit" ? 0.28 : 0.13);
-      if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(25, innerHeight * 0.32 / cam.span))
-        return h.rollOver();
-    }
     for (const person of h.people) {
       const [x, y] = r.project(person.p, person.sit ? 0.86 : 1.13);
       if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(23, (innerHeight * 0.32) / cam.span)) {
@@ -18945,7 +19048,7 @@ function roomList() {
 }
 function expireJokes() {
   const jokes = $("jokes");
-  while (jokes.firstChild && s.t >= jokes.firstChild.dataset.until) jokes.firstChild.remove();
+  while (jokes.firstChild && uiTime >= jokes.firstChild.dataset.until) jokes.firstChild.remove();
 }
 function setActionLabel(label) {
   show("act", !!label);
@@ -19020,7 +19123,7 @@ function houseHud() {
   $("loPlan").setAttribute("aria-pressed", f === 0);
   $("hiPlan").setAttribute("aria-pressed", f === 1);
   $("wishes").disabled = $("map").disabled = !!h.travel;
-  if (s.t >= noticeEnd) set($("notice"), "");
+  if (uiTime >= noticeEnd) set($("notice"), "");
   if (s.map)
     for (const [id, [u, v]] of Object.entries(planLabels)) {
       const el = $("plan-" + id);
@@ -19167,6 +19270,7 @@ function gameFrame(dt) {
   updateHud();
 }
 function layout() {
+  pointers.reset();
   stopZoom();
   setZoom(manualSpan);
   dirty = true;
@@ -19198,6 +19302,7 @@ function start() {
   playing(true);
   const selected = choice;
   s = createGame(adventure?.cats.active || choice, audio, signal);
+  playback = createPlayback(s);
   s.sky.setSeason(saved("season", "auto"));
   weather = weatherFeed(s.sky, updateForecast);
   weather.choose(saved("weather", "forecast"));
@@ -19288,6 +19393,7 @@ function title() {
   audio.pause(true);
   playing(false);
   weather.stop();
+  playback = null;
   s.dispose();
   s = null;
 }
@@ -19319,7 +19425,7 @@ function signal(type, data) {
   if (type === "mischief") {
     const el = document.createElement("div");
     el.innerHTML = icon("check") + "<span><b>" + data.title + "</b> · " + data.joke + "</span>";
-    el.dataset.until = s.t + 3.6;
+    el.dataset.until = uiTime + 3.6;
     $("jokes").append(el);
     audio.play("complete");
     return;
@@ -19327,7 +19433,7 @@ function signal(type, data) {
   if (type === "text") {
     set($("notice"), data.message);
     $("notice").className = data.kind || "";
-    noticeEnd = s.t + data.time;
+    noticeEnd = uiTime + data.time;
     return;
   }
   if (type === "ping") return;
@@ -19351,7 +19457,7 @@ function signal(type, data) {
     el.textContent = "Grrrr…";
   }
   $("effects").append(el);
-  effects.push({ el, type, p: data.p.slice(), t: s.t });
+  effects.push({ el, type, p: data.p.slice(), t: uiTime });
 }
 function stealing(a) {
   return a.id === "chairs" && s.stealSeat();
@@ -19619,7 +19725,7 @@ function updateHud() {
       y > innerHeight - 22;
     if (!el.hidden) el.style.transform = "translate(" + x + "px," + y + "px)";
   }
-  if (s.t >= noticeEnd) set($("notice"), "");
+  if (uiTime >= noticeEnd) set($("notice"), "");
   expireJokes();
   for (let a of s.acts) {
     let el = marks[a.id],
@@ -19699,7 +19805,7 @@ function updateHud() {
 }
 function drawEffects(){
   effects = effects.filter((f) => {
-    const age = (s.t - f.t) / 1.55;
+    const age = (uiTime - f.t) / 1.55;
     if (age >= 1) {
       f.el.remove();
       return false;
@@ -19729,6 +19835,7 @@ RAPIER.init().then(() => {
   show("failure", true);
 });
 $("go").onclick = () => start();
+$("gameTime").onclick = timeMenu;
 $("goals").onclick = goalList;
 $("avatar").onclick = switchCat;
 $("floorSwitch").onclick=()=>sendHomeCat(s.house.stairs[s.house.floor]);
@@ -19833,11 +19940,41 @@ $("call").onclick = call;
 $("map").onclick = map;
 $("return").onclick = () =>
   s.house.active || !s.away() ? enterHouse() : s.open ? choose(s.by("back")) : jump("fence");
+let catTap, rollTimer;
+function clearTaps() {
+  groundTaps.clear();
+  catTap = null;
+  clearTimeout(rollTimer);
+}
+function tappedPlayer(e) {
+  const h = s.house;
+  const roll = h.active && h.canRoll();
+  const prior = catTap;
+  clearTaps();
+  if (s.map || (!roll && e.pointerType !== "touch")) return false;
+  const pos = h.active ? h.p.spot || h.p.p : s.modelPos(s.player);
+  const height = roll ? (h.p.action === "sit" ? 0.28 : 0.13) : 0.25;
+  const [x, y] = r.project(pos, height);
+  if (Math.hypot(e.clientX - x, e.clientY - y) > Math.max(25, innerHeight * 0.32 / cam.span))
+    return false;
+  if (e.pointerType !== "touch") h.rollOver();
+  else if (repeatTouch(prior, e)) zoom(0);
+  else {
+    catTap = e;
+    // On the sofa, allow the second tap to recenter before starting a roll.
+    if (roll) {
+      const task = h.task;
+      rollTimer = setTimeout(() => {
+        if (h.task === task) h.rollOver();
+      }, doubleTapMs);
+    }
+  }
+  return true;
+}
+const pointers = cameraPointers(pointAtGame, turnCamera, clearTaps);
 window.addEventListener("pointerdown", (e) => {
-  if (e.target !== $("yard")) groundTaps.clear();
+  if (e.target !== $("yard")) pointers.reset();
 }, true);
-window.addEventListener("pointercancel", groundTaps.clear);
-const pointers = cameraPointers(pointAtGame, turnCamera, groundTaps.clear);
 $("yard").addEventListener("pointerdown", e => {
   if (s && cam && !dialog && !houseGame) pointers.down(e);
 });
@@ -19847,8 +19984,9 @@ for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
 function pointAtGame(e) {
   if (!s || dialog || e.button !== 0 || !cam) return;
   if (e.pointerType === "touch" && !e.isPrimary && dash == null) return;
-  if(s.house.active)return housePointer(e);
-  if (groundTaps.repeat(e, s.target)) return;
+  if (groundTaps.repeat(e, s.house.active ? s.house.target : s.target)) return;
+  if (tappedPlayer(e)) return;
+  if (s.house.active) return housePointer(e);
   // Test the visible timber segment before unprojecting onto the ground.
   function hitTrack(id) {
     const t = s.tracks[id],
@@ -19984,9 +20122,10 @@ function tutorial() {
           : "Click a paw to walk over and act. Or move with WASD or arrows, hold Shift to run and press Space to act.",
       ) +
       tip("heart", "Use House wishes to curl up together. Claim the sofa, switch cats and choose Cuddle with the other cat. Nova can hide under the blanket. Check it to peek without waking her.") +
-      tip("clock", "A minute of play lasts one game hour. Pause to choose the season and weather. Today’s SF forecast follows the game clock. Live SF follows the real clock. Nova waits for dry ground.") +
-      tip("eye", "Twist two fingers to turn. Drag both together to turn or tilt, or drag with the right mouse button. Pinch or hold + or − to zoom. Auto or R restores the camera." +
-        (touch ? "" : " You can also scroll, press + or −, or press 0 for Auto.")) +
+      tip("clock", "Tap the clock to change speed or fast-forward to a routine. Moving your cat or a rescue restores 1×. Pause to choose the season and weather. Today’s SF forecast follows the game clock. Live SF follows the real clock. Nova waits for dry ground.") +
+      tip("eye", touch
+        ? "Drag sideways to turn. Twist and pinch together to turn and zoom. Slide two fingers up or down to tilt. Hold + or − to zoom. Double-tap your cat or tap Auto to reset."
+        : "Right-drag to turn or tilt. Scroll or hold + or − to zoom. Auto, R or 0 restores the camera.") +
       tip(
         "heart",
         (touch ? "Tap" : "Click") +
@@ -20046,6 +20185,28 @@ function updateForecast() {
   set($("forecast"), sky.weather + " · " + Math.round(sky.temperature * 1.8 + 32) + "°F · " +
     Math.round(sky.wind / 1.609) + " mph" + (sky.wet ? " · Wet paws" : ""));
 }
+function timeMenu() {
+  if (!s || dialog || s.map) return;
+  const buttons = {};
+  const speeds = [1, 3, 6, 12].map(rate => {
+    const id = "speed" + rate;
+    buttons[id] = () => { playback.set(rate); dismiss(); };
+    return `<button id="${id}" aria-pressed="${rate === playback.rate}">${rate}×</button>`;
+  });
+  const stops = playback.stops().map((stop, i) => {
+    const id = "until" + i;
+    buttons[id] = () => { playback.until(stop); dismiss(); };
+    return `<button id="${id}" aria-pressed="${stop.minutes === playback.target?.minutes}">
+      ${stop.label}<small>${stop.tomorrow ? "Tomorrow · " : ""}${clockLabel(stop)}</small></button>`;
+  });
+  popup("time", `<section id="timeMenu">
+    <h2 id="heading">Game speed</h2>
+    <div class="row">${speeds.join("")}</div>
+    <p>One hour takes 60, 20, 10 or 5 seconds.<br>Move your cat to return to 1×.</p>
+    <b>Fast-forward until…</b>
+    <div id="timeStops">${stops.join("")}</div>
+    </section>`, buttons);
+}
 function pause() {
   if (!s) return;
   saveAdventure();
@@ -20083,6 +20244,7 @@ function pause() {
   picker.onchange = () => {
     save("season", picker.value);
     sky.setSeason(picker.value);
+    playback.refreshTarget();
     updateForecast();
   };
 }
@@ -20250,7 +20412,6 @@ function release() {
   stopZoom();
   keys.clear();
   dash = null;
-  groundTaps.clear();
   input = { x: 0, z: 0, run: false };
 }
 $("dash").onpointerdown = (e) => {
@@ -20265,6 +20426,7 @@ for (let ev of ["pointerup", "pointercancel", "lostpointercapture"])
   window.addEventListener(ev, endPointer);
 window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
+  pointers.stopGlide();
   let k = e.key.toLowerCase();
   if (houseGame || (dialog === "lunch" && $("modal").inert)) return;
   if (dialog) {
@@ -20442,14 +20604,15 @@ function step(dt) {
       input.z = v * Math.cos(a) - u * Math.sin(a);
     }
   }
-  for (let rem = dt; rem > 0; rem -= 1 / 30) {
-    s.tick(Math.min(rem, 1 / 30), input);
-    if (dialog) break;
+  uiTime += dt;
+  playback.advance(dt, input, step => {
+    s.tick(step, input);
+    if (dialog) return true;
     const h=s.house;
     if (h.active && !h.quietSofa && !h.mouseFound && h.p.name==="Nova" && !h.travel && !h.task &&
         !h.target && !x && !z && h.nearby()?.id==="sofa") {
       sofaEncounter();
-      break;
+      return true;
     }
     if (s.alarm || s.carrier) queued = null;
     if (queued && !s.target && !s.task) {
@@ -20460,7 +20623,8 @@ function step(dt) {
       else if (a.item) signal("text", { message: "She’s using it! Try again in a moment.", time: 2 });
       else if (a.id === "sun" && !s.alarm) choose(a);
     }
-  }
+    return !!dialog;
+  });
 }
 function animate(now) {
   pointers.flush();
@@ -20488,7 +20652,7 @@ function animate(now) {
       splash(titleTime);
     } else {
       if (!dialog && !s.map) step(dt);
-      if (s.t >= nextSave) saveAdventure();
+      if (uiTime >= nextSave) saveAdventure();
       gameFrame(dt);
     }
     dirty = false;
