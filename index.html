@@ -4175,7 +4175,7 @@ function sofaGuest(r, cat) {
 
 // The gray fleece is draped over a sleeping cat. Pull the front hem back
 // a little and let it bunch up, leaving a small opening by her ears.
-function fleece(g, time, fold, [width, height, length] = [1, 1, 1]) {
+function fleece(g, time, fold) {
   const { sin, cos, PI } = Math;
   const rise = 0.009 * sin(3.5 * time + 1.9);
   let last;
@@ -4190,7 +4190,7 @@ function fleece(g, time, fold, [width, height, length] = [1, 1, 1]) {
       const z = 0.313 - v * 0.63 - 0.22 * lift + 0.025 * sin(u * 6 + j * 0.27);
       const arch = Math.sqrt(dome) * (0.301 + rise + wave) * Math.sqrt(sin(PI * v));
       const y = -0.021 + arch + 0.295 * lift * (1 - v) ** 4 + 0.013 * cos(u * 13 - v * 5);
-      const p = [x * width, y * height, z * length];
+      const p = [x, y, z];
       row.push(p);
       if (!i) continue;
       if (j === 0) {
@@ -4206,16 +4206,54 @@ function fleece(g, time, fold, [width, height, length] = [1, 1, 1]) {
   }
 }
 
+// Gather the long fleece over bent knees. The hem on the near side
+// dips below the seat, leaving the inside corner free for Nova.
+function couchFleece(g, time, settle) {
+  const { sin, cos } = Math;
+  let prev;
+  for (let j = 0; j <= 24; j++) {
+    const v = j / 24, row = [];
+    for (let i = 0; i <= 18; i++) {
+      const u = i / 9 - 1, arch = Math.sqrt(Math.max(0, 1 - u ** 4));
+      const folds = sin(v * 28 + 2.4 * u + sin(5 * u)) + 0.38 * sin(51 * v - 6 * u);
+      const knees = Math.exp(-28 * (v - 0.55 + 0.12 * u) ** 2);
+      const x = u * (0.383 + 0.012 * folds) - 0.083 * (1 - v);
+      const z = 0.92 - (1.018 - 0.234 * u + 0.042 * sin(6 * u + 1)) * v * settle + 0.033 * cos(7 * u + 12 * v);
+      const top = 0.30 + 0.135 * knees + 0.031 * v + 0.03 * folds + 0.005 * sin(1.6 * time);
+      const y = 0.51 + top * arch * settle * (0.54 + 0.46 * smoothStep(v / 0.17)) - 0.1 * u ** 8;
+      const p = [x, y, z];
+      row.push(p);
+      if (!i || !j) continue;
+      const shade = j === 24 ? 0x645a5b : j === 23 ? 0x443c40 : 0x554f55;
+      g.tri(prev[i - 1], prev[i], p, shade);
+      g.tri(prev[i - 1], p, row[i - 1], shade);
+      if (j === 20 || j === 16 || j === 10)
+        g.rod(...row[i - 1], ...p, 0.015 + 0.018 * arch * (0.5 + 0.5 * folds), 0x565057);
+      if (j === 24 || j === 1) {
+        const q = row[i - 1];
+        g.rod(...q, ...p, 0.024, shade);
+        const a = [q[0], 0.49, q[2]], b = [x, 0.49, z];
+        g.tri(q, p, a, 0x473e40);
+        g.tri(p, a, b, 0x473e40);
+      }
+    }
+    prev = row;
+  }
+}
+
 function drawIndoorCat(brush, h, c, model = c) {
   const pos = c.spot || c.p;
-  if ((c === h.p ? h.task : c.job)?.inCarton) model = { ...model, inCarton: true };
-  if (c === h.blanketCat) {
+  const visit = c === h.p ? h.task : c.job;
+  if (visit?.inCarton) model = { ...model, inCarton: true };
+  if (visit?.a.id === "spoon" && c.action === "sleep") {
+    drawCat(brush(pos, c.yaw, 1.14), { ...model, snuggleSide: 1, tucked: true });
+  } else if (c === h.blanketCat) {
     const fold = smoothStep(h.fold || 0);
     fleece(brush(pos, -Math.PI / 2), c.t, fold);
     if (fold < 0.08) return;
     const peek = [pos[0], pos[1] - 0.105 * (1 - fold), pos[2]];
     drawCat(brush(peek, -1.11, 1.08), model);
-  } else if ((c === h.p ? h.task : c.job)?.a.id === "cuddle" && c.action === "sleep") {
+  } else if (visit?.a.id === "cuddle" && c.action === "sleep") {
     // Tip the sleeping cat up the slope of the chest. Local +Z faces +X.
     const pitch = -0.44;
     const x = Math.sin(pitch / 2) * Math.SQRT1_2, w = Math.cos(pitch / 2) * Math.SQRT1_2;
@@ -4249,12 +4287,14 @@ function drawResident(brush, home, a) {
     const stroke = !sleeping && partner?.name === "Brian" && partner.action === "watchTV"
       ? smoothStep((Math.min(a.age, partner.age) - 1) / 0.86) : 0;
     const g = brush(a.p, a.yaw);
-    drawHuman(g, { ...a, action: "watchTV", couch: true, sleeping, recline, stroke });
-    if (sleeping && a.name === "Brian" && recline === 1) {
-      // The same soft, breathing fleece, stretched from shoulders to socks.
-      const blanket = brush(homePoint("living", 9.04, 1.795, 0.52), Math.PI);
-      fleece(blanket, a.t * 0.54, 0, [1.56, 1.65, 2.24]);
-    }
+    const nova = home.p.name === "Nova" ? home.p : home.q;
+    const visit = nova === home.p ? home.task : nova.job;
+    // Make room as she jumps in, then lower the arm as she hops down.
+    const spoon = visit?.a.id === "spoon"
+      ? smoothStep(Math.min(visit.time, visit.duration - visit.time) / visit.a.leg) : 0;
+    drawHuman(g, { ...a, action: "watchTV", couch: true, sleeping, recline, stroke, spoon });
+    if (a.name === "Brian" && recline > 0.35)
+      couchFleece(g, a.t, smoothStep((recline - 0.35) / 0.65));
   } else if (home.pinned(a)) {
     const recline = smoothStep((a.pinnedTime ?? 1) / 0.92);
     const pos = blend(a.p, homePoint("living", 8.69, chaise.seatZ), recline);
@@ -4348,10 +4388,12 @@ function drawHuman(g, h) {
       ? ease(sat((age - 0.39) / 0.59)) * ease(sat((1.7 - age) / 0.42))
       : 0;
   const release = place * ease(sat((age - 1.06) / 0.15));
-  const cotton = brian ? 0x343d3c : 0xfff6dc,
-    seam = brian ? 0x242b2d : 0xeadbc1,
-    pants = brian ? 0x777552 : 0xb6aaa3,
-    cuff = brian ? 0x5e5a43 : 0x998f91,
+  const sideLie = h.couch && brian ? lounge : 0;
+  const sweater = h.couch && !brian;
+  const cotton = h.couch ? (brian ? 0x53372e : 0x5976a5) : brian ? 0x343d3c : 0xfff6dc,
+    seam = h.couch ? (brian ? 0x3e2826 : 0x455f8e) : brian ? 0x242b2d : 0xeadbc1,
+    pants = sweater ? 0xfff1d9 : brian ? 0x777552 : 0xb6aaa3,
+    cuff = sweater ? 0xe2d6be : brian ? 0x5e5a43 : 0x998f91,
     sock = brian ? 0xc18a4d : 0xc399ce;
   const skin = 0xf4b88f,
     flush = 0xe69178,
@@ -4366,13 +4408,14 @@ function drawHuman(g, h) {
     lift = sin(PI * s);
   const ox = 0.022 * walk * pass,
     oy =
-      mix(0.94, inside ? 0.55 + 0.093 * lounge : 0.536, s) +
+      mix(0.94, inside ? 0.55 + 0.093 * lounge + 0.083 * sideLie : 0.536, s) +
       walk * (0.019 * pass * pass - 0.014) -
       reach * 0.184 - crouch * 0.194 - offer * 0.073,
     oz = -0.12 * s * (1 - lounge);
   const hipYaw = 0.096 * walk * sw;
   g.ell(ox, oy, oz, 0.189, 0.107, 0.155, pants, 0, hipYaw);
   for (let sign = -1; sign <= 1; sign += 2) {
+    if (sideLie > 0.9) break; // The blanket supplies the silhouette below the hips.
     const swing = sign * sw * walk,
       step = walk * max(0, sign * pass);
     const hip = [ox + sign * 0.092, oy, oz + 0.016 * swing];
@@ -4415,7 +4458,7 @@ function drawHuman(g, h) {
   // Torso pivots at the hips. The chair reclines, then the torso moves forward
   // before standing, so the moment of standing reads from across the yard.
   const pitch = domestic
-    ? (typing ? 0.19 : tv ? -0.105 - (h.couch && brian ? 1.08 : 0.90) * lounge : book ? 0.022 : folding ? 0.055 : 0.115)
+    ? (typing ? 0.19 : tv ? -0.105 - (h.couch && brian ? 1.42 : 0.90) * lounge : book ? 0.022 : folding ? 0.055 : 0.115)
       + 0.014 * sin(2.26 * t) - 0.072 * attention + 0.035 * chuckle
       + 0.087 * stern + 0.40 * offer + 0.064 * aside
       + (kitchen?.task === "fridge" ? 0.058 : 0)
@@ -4431,24 +4474,35 @@ function drawHuman(g, h) {
     0.048 * walk;
   const yaw = 0.24 * turn * (1 - feed) - 0.109 * sw * walk - 0.105 * place
     + 0.23 * aside - 0.10 * offer;
-  function basis(X, Y, Z, rx, ry) {
+  function basis(X, Y, Z, rx, ry, rz = 0) {
     const a = cos(rx),
       b = sin(rx),
       c = cos(ry),
-      d = sin(ry);
+      d = sin(ry),
+      cr = cos(rz),
+      sr = sin(rz);
     return (x, y, z) => {
       const f = y * b + z * a;
-      return [X + x * c + f * d, Y + y * a - z * b, Z + f * c - x * d];
+      const u = x * c + f * d, v = y * a - z * b;
+      return [X + u * cr - v * sr, Y + u * sr + v * cr, Z + f * c - x * d];
     };
   }
-  const body = basis(ox, oy + breath, oz, pitch, yaw);
-  g.ell(...body(0, 0.112, 0), 0.178, 0.15, 0.141, cotton, pitch, yaw);
-  g.ell(...body(0, 0.281, 0.008), 0.181, 0.224, 0.143, cotton, pitch, yaw);
-  g.ell(...body(0, 0.061, 0.002), 0.184, 0.044, 0.144, seam, pitch, yaw);
-  g.ell(...body(0, 0.416, 0.002), 0.187, 0.071, 0.095, kitchen ? cotton : skin, pitch, yaw);
-  g.ell(...body(0, 0.435, 0.073), 0.102, 0.056, 0.046, skin, pitch, yaw);
-  g.ell(...body(0, 0.377, 0.026), 0.162, 0.064, 0.102, cotton, pitch, yaw);
-  if (brian) {
+  const roll = -1.32 * sideLie;
+  const body = basis(ox, oy + breath, oz, pitch, yaw, roll);
+  g.ell(...body(0, 0.112, 0), 0.178, 0.15, 0.141, cotton, pitch, yaw, roll);
+  g.ell(...body(0, 0.281, 0.008), 0.181, 0.224, 0.143, cotton, pitch, yaw, roll);
+  g.ell(...body(0, 0.061, 0.002), 0.184, 0.044, 0.144, seam, pitch, yaw, roll);
+  g.ell(...body(0, 0.416, 0.002), 0.187, 0.071, 0.095, kitchen || h.couch ? cotton : skin, pitch, yaw, roll);
+  g.ell(...body(0, 0.435, 0.073), 0.102, 0.056, 0.046, skin, pitch, yaw, roll);
+  g.ell(...body(0, 0.377, 0.026), 0.162, 0.064, 0.102, cotton, pitch, yaw, roll);
+  if (h.couch) {
+    g.ell(...body(0, 0.26, 0), 0.204, 0.245, 0.158, cotton, pitch, yaw, roll);
+    g.ell(...body(0, 0.445, 0.018), 0.124, 0.041, 0.118, seam, pitch, yaw, roll);
+    if (sweater) for (let i = -4; i <= 4; i++) {
+      const x = i * 0.036;
+      line(body(x, 0.08, 0.14 - x*x*2), body(x, 0.135, 0.142 - x*x*2), 0.009, 0x6883af);
+    }
+  } else if (brian) {
     // Zip jacket with a little white tee showing between the lapels.
     g.ell(...body(0, 0.274, 0), 0.218, 0.236, 0.164, cotton, pitch, yaw);
     g.ell(...body(0, 0.414, 0.098), 0.083, 0.071, 0.042, 0xfffae9, pitch, yaw);
@@ -4543,8 +4597,8 @@ function drawHuman(g, h) {
   headPitch -= 0.43 * lounge - 0.19 * restless;
   headYaw += 0.31 * restless;
   if (h.couch) {
-    headYaw = mix(headYaw, brian ? 1.21 : -0.12 - 0.37 * h.stroke, lounge);
-    headPitch = mix(headPitch, h.sleeping ? -0.57 : -0.044, lounge);
+    headYaw = mix(headYaw, brian ? 0.18 : -0.12 - 0.37 * h.stroke, lounge);
+    headPitch = mix(headPitch, brian ? -1.49 : h.sleeping ? -0.57 : -0.044, lounge);
   }
   const neck = body(0, 0.52, 0.014);
   if (rub) {
@@ -4554,11 +4608,10 @@ function drawHuman(g, h) {
     headPitch = mix(headPitch, Math.atan2(neck[1] + 0.12 - y, hypot(dx, dz)), crouch);
   }
   const head = basis(
-    neck[0] + 0.021 * sin(headYaw),
-    neck[1] + 0.12,
-    neck[2] + 0.042,
-    headPitch,
-    headYaw,
+    mix(neck[0] + 0.021 * sin(headYaw), 0.052, sideLie),
+    mix(neck[1] + 0.12, 0.802 + breath * 0.4, sideLie),
+    mix(neck[2] + 0.042, -0.55, sideLie),
+    headPitch, headYaw, roll,
   );
   if (rub) {
     const [x, y, z] = head(0, 0.009, brian ? 0.129 : 0.112);
@@ -4756,12 +4809,15 @@ function drawHuman(g, h) {
       return [[-0.16,y-0.058,0.298],[0.16,y-0.058,0.298]];
     }
     if (h.couch) {
-      const left = [-0.107, 0.851 + breath, -0.009];
-      const right = brian ? [0.383, 0.762, 0.159] : [0.093, 0.883 + breath, -0.072];
-      // Stroke from crown to temple, lifting the fingers on the return.
-      const sweep = 2.45 * t, u = sin(sweep);
-      const hair = [-0.526 - 0.068 * u, 1.15 - 0.03 * u * u + 0.036 * max(0, -cos(sweep)),
-        -0.256 + 0.078 * u];
+      if (brian) {
+        const back = [0.355, 0.785 + 0.004 * sin(t * 3.5 + 1.9), 0.056];
+        return [[0.006, 0.908 + breath, 0.117], blend([0.331, 0.575, 0.027], back, h.spoon)];
+      }
+      const left = [-0.037, 0.914 + breath, 0.054], right = [0.039, 0.973 + breath, -0.058];
+      // Follow the curve of his crown and lift just enough to comb back.
+      const sweep = 2.15 * t + 0.33 * sin(1.6 * t), u = sin(sweep);
+      const hair = [-0.32 - 0.048 * u, 0.968 + 0.019 * u + 0.022 * max(0, -cos(sweep)),
+        -0.255 + 0.034 * u];
       const palm = blend(left, hair, h.stroke);
       palm[1] += 0.18 * sin(PI * h.stroke);
       return [palm, right];
@@ -4900,21 +4956,44 @@ function drawHuman(g, h) {
     }
     const comb = sign < 0 && h.stroke;
     const cradle = h.couch && brian && sign > 0;
-    const elbow = bend(
+    let elbow = bend(
       shoulder,
       wrist,
       0.304,
       0.268,
       sign * (typing ? 1.38 : 0.325 + 1.4 * stroke + 1.4 * lounge),
-      comb ? 1.75 : cradle ? 0.86 : typing ? -0.05 : -0.86,
-      comb || cradle ? 0.9 : -0.495,
+      typing ? -0.05 : -0.86,
+      -0.495,
     );
-    const sleeve = brian || kitchen ? cotton : skin;
-    bead(shoulder, brian ? 0.084 : 0.064, sleeve);
-    line(shoulder, elbow, brian ? 0.084 : 0.064, sleeve, brian ? 0.062 : 0.047);
-    bead(elbow, brian ? 0.062 : 0.047, sleeve);
-    line(elbow, wrist, brian ? 0.063 : 0.051, sleeve, brian ? 0.043 : 0.032);
-    if (brian || kitchen) line(blend(elbow, wrist, 0.88), wrist, 0.047, seam);
+    if (cradle) elbow = blend(elbow, [0.455, 0.586 + 0.085 * h.spoon, -0.183], sideLie);
+    if (sweater && sign < 0)
+      elbow = blend(elbow, blend([-0.192, 0.812, 0.095], [-0.231, 0.835, -0.061], h.stroke), lounge);
+    if (sweater && sign > 0) elbow = blend(elbow, [0.223, 0.853, 0.04], lounge);
+    if (sideLie && sign < 0) elbow = blend(elbow, [-0.091, 0.946, -0.129], sideLie);
+    const sleeve = brian || kitchen || sweater ? cotton : skin;
+    const shoulderWidth = sweater ? 0.094 : brian ? 0.084 : 0.064;
+    const elbowWidth = sweater ? 0.081 : brian ? 0.062 : 0.047;
+    bead(shoulder, shoulderWidth, sleeve);
+    line(shoulder, elbow, shoulderWidth, sleeve, elbowWidth);
+    bead(elbow, elbowWidth, sleeve);
+    if (cradle) {
+      const rolled = blend(elbow, wrist, 0.31);
+      line(elbow, rolled, 0.07, cotton, 0.062);
+      line(blend(elbow, wrist, 0.24), rolled, 0.063, seam);
+      const raised = blend(rolled, wrist, 0.52);
+      raised[1] += 0.022 * h.spoon;
+      line(rolled, raised, 0.057, skin, 0.048);
+      bead(raised, 0.048, skin);
+      line(raised, wrist, 0.048, skin, 0.041);
+    } else if (sweater) {
+      const cuffEnd = blend(elbow, wrist, 0.39);
+      line(elbow, cuffEnd, 0.081, cotton, 0.064);
+      line(blend(elbow, wrist, 0.32), cuffEnd, 0.066, seam);
+      line(cuffEnd, wrist, 0.047, skin, 0.032);
+    } else {
+      line(elbow, wrist, brian ? 0.063 : 0.051, sleeve, brian ? 0.043 : 0.032);
+      if (brian || kitchen) line(blend(elbow, wrist, 0.88), wrist, 0.047, seam);
+    }
     const folded = palm ? 1 : max(s, sign > 0 ? feed : 0, call, pet, stroke, h.pickup?.grip || 0);
     const hand = blend(
       [wrist[0] - sign * 0.014, wrist[1] - 0.039, wrist[2] + 0.013],
@@ -4923,7 +5002,20 @@ function drawHuman(g, h) {
     );
     if (h.point && sign < 0)
       line(hand, [hand[0] - 0.117 * h.point, hand[1], hand[2] + 0.014], 0.017, skin, 0.012);
-    if (mug) {
+    if (comb || cradle) {
+      const spread = comb ? 0.02 + 0.004 * sin(2.15 * t) : 0.017;
+      const turn = comb ? -1.29 : -0.51;
+      const palm = basis(...hand, 0.26, turn);
+      line(wrist, hand, 0.034, skin);
+      g.ell(...hand, 0.044, 0.026, 0.048, skin, 0.26, turn);
+      for (let j = -1.5; j <= 1.5; j++) {
+        const joint = palm(j * spread, 0, 0.054);
+        const curl = comb ? 0.016 + 0.01 * sin(2.15 * t + j * 0.55) : 0.032;
+        line(palm(j * 0.016, 0, 0.019), joint, 0.011, skin, 0.009);
+        line(joint, palm(j * spread, -curl, 0.09 - j*j*0.005), 0.009, skin, 0.007);
+      }
+      line(wrist, palm(-0.054, -0.008, 0.024), 0.016, skin, 0.011);
+    } else if (mug) {
       const cup = [wrist[0] - 0.064, wrist[1] + 0.034, wrist[2] + 0.013];
       const rim = [cup[0], cup[1] + 0.046, cup[2] - 0.024 * drink],
         base = [cup[0], cup[1] - 0.069, cup[2] + 0.036 * drink];
@@ -5004,7 +5096,9 @@ function drawHuman(g, h) {
         }
       }
     }
-    if (sign < 0) {
+    if (comb) {
+      line(blend(elbow, wrist, 0.82), blend(elbow, wrist, 0.86), 0.038, gold);
+    } else if (sign < 0) {
       const watch = blend(elbow, wrist, 0.875);
       line(watch, blend(elbow, wrist, 0.973), 0.039, ink, 0.038);
       g.ell(
@@ -5022,7 +5116,7 @@ function drawHuman(g, h) {
     }
   }
   const oval = (x, y, z, w, h, d, c) =>
-    g.ell(...head(x, y, z), w, h, d, c, headPitch, headYaw);
+    g.ell(...head(x, y, z), w, h, d, c, headPitch, headYaw, roll);
   function drawEyes() {
     if (act === "doze") {
       for (const sign of [-1, 1])
@@ -5892,6 +5986,11 @@ function drawCat(g, c, lifting) {
     pale,
     -0.25,
   );
+  if (c.tucked) {
+    // Round the back above the folded paws, with the dark tail still visible.
+    g.ell(0, 0.123 + breath, -0.016, 0.127, 0.101, 0.179, back, -0.08);
+    g.ell(0, 0.142 + breath, 0.048, 0.111, 0.078, 0.117, 0xc69870);
+  }
   if (offered) {
     g.ell(0, bellyY - 0.077, bellyZ, 0.077, 0.045, 0.143, pale, pitch);
   }
@@ -6310,10 +6409,11 @@ function drawCat(g, c, lifting) {
     0.61 * bat -
     0.14 * swing +
     0.16 * balance;
+  if (c.tucked) nod += 0.23;
   const hx =
     sway +
     0.016 * curious * sin(cycle) +
-    0.042 * rest * cheek +
+    (c.tucked ? -0.012 : 0.042 * rest * cheek) +
     0.035 * rub * sin(age * 5) -
     0.022 * brush;
   const hy =
@@ -6323,7 +6423,7 @@ function drawCat(g, c, lifting) {
     0.115 * rub -
     0.063 * dig -
     0.031 * push -
-    0.064 * rest +
+    (c.tucked ? 0.038 : 0.064 * rest) +
     0.011 * nibble +
     0.011 * dig * cos(age * 10) +
     0.033 * alarm +
@@ -6442,17 +6542,18 @@ function drawCat(g, c, lifting) {
       0.074 * growl +
       0.027 * dodge +
       0.018 * reach;
+    const peeking = c.tucked && s < 0;
     const apex = head(
       s * (0.094 + 0.53 * lay),
-      0.16 - lay,
+      (peeking ? 0.191 : 0.16) - lay,
       -0.041 - 0.021 * twitch - 0.074 * growl,
     );
     const a = head(0.033 * s, 0.07, 0.046),
       b = head(0.117 * s, 0.026, 0.011),
       d = head(0.067 * s, 0.054, -0.071);
     g.tri(a, b, apex, point);
-    g.tri(b, d, apex, E ? back : 0x3d2c34);
-    g.tri(d, a, apex, E ? fur : 0x493039);
+    g.tri(b, d, apex, E ? back : peeking ? 0x241923 : 0x3d2c34);
+    g.tri(d, a, apex, E ? fur : peeking ? 0x30202a : 0x493039);
     g.tri(
       head(0.048 * s, 0.076, 0.047),
       head(0.105 * s, 0.048, 0.021),
@@ -11948,14 +12049,24 @@ function furnishUp(r) {
       e(8.94, 0.524, z, 0.369, 0.043 + (j % 3) * 0.016, 0.088, j % 2 ? 0x565669 : 0x686779, 0, -0.14);
       e(8.637, 0.415, z - 0.054, 0.058, 0.112 + j * 0.019, 0.075, 0x58586b, 0, 0, -0.27);
     }
-    e(9.164, 0.689, 2.499, 0.136, 0.237, 0.218, 0xffebcf, 0.36, -0.22, -0.27);
-    for (let j = -1; j <= 1; j++)
-      for (let i = -1; i <= 1; i++) {
-        const y = 0.693 + 0.1 * j, z = 2.5 + 0.106 * i + 0.025 * j;
-        const x = 9.033 + 0.029 * j + 0.024 * (i * i + j * j);
-        e(x, y, z, 0.017, 0.036, 0.036, (i + j) % 2 ? coral : 0xc55937);
-        e(x, y - 0.037, z - 0.03, 0.016, 0.014, 0.028, teal, -0.52);
+    // Navy stars tucked behind the cushions and a pillow printed with oranges.
+    for (const [y, z] of [[1.00, 1.39], [0.871, 2.787]]) {
+      e(9.31, y, z, 0.098, 0.161, 0.161, 0x253664);
+      for (let i = 0; i < 5; i++) {
+        const a = tau * i / 5 + 0.17, dy = Math.cos(a), dz = Math.sin(a);
+        d(9.31, y + dy * 0.085, z + dz * 0.085, 9.31, y + dy * 0.259, z + dz * 0.259,
+          0.102, 0x253664, 0.018);
+        e(9.226, y + dy * 0.111, z + dz * 0.111, 0.009, 0.014, 0.007, 0xa5b6db, a);
       }
+    }
+    e(9.006, 0.598, 2.618, 0.302, 0.102, 0.258, paper);
+    for (let i = 0; i < 10; i++) {
+      const u = Math.cos(i * tau / 10), v = Math.sin(i * tau / 10);
+      const x = 9.006 + u * 0.226, z = 2.618 + v * 0.198;
+      e(x, 0.652, z, 0.041, 0.02, 0.04, i % 2 ? 0xff872c : 0xf86423);
+      e(x + 0.029, 0.664, z + 0.035, 0.033, 0.01, 0.013, teal, 0, -0.52);
+      e(x - 0.008, 0.671, z + 0.012, 0.007, 0.004, 0.007, straw);
+    }
     // The little cabinet beside the arm has mismatched wooden drawers.
     solid(g, 9.315, 0.495, 0.588, 0.722);
     feet(g, 9.315, 0.495, 0.476, 0.613, 0.226, walnut);
@@ -11991,6 +12102,23 @@ function furnishUp(r) {
     b(7.04, 0.34, 1.78, 0.026, 0.195, 0.061, brass);
     e(7.03, 0.273, 1.78, 0.024, 0.055, 0.056, honey);
     e(7.006, 0.278, 1.78, 0.009, 0.018, 0.018, coffee);
+
+    // Leave the front edge clear for the tumbler that cats can tip over.
+    bottle(g, 7.56, 0.485, 1.32, 0.238, 0x96b3bf, steel);
+    e(7.496, 0.499, 1.621, 0.098, 0.017, 0.145, paper);
+    for (let i = 0; i < 8; i++)
+      b(7.47 + 0.032 * (i % 3), 0.525, 1.55 + 0.039 * Math.floor(i / 3), 0.023, 0.017, 0.025, oak, 0, i);
+    for (const side of sides) {
+      const z = 2.275 + side * 0.042;
+      e(7.557, 0.494, z, 0.033, 0.008, 0.039, ink);
+      e(7.557, 0.5, z, 0.027, 0.005, 0.033, denim);
+      d(7.557, 0.498, z + side * 0.034, 7.441, 0.5, z + side * 0.042, 0.005, ink);
+      const x = 7.354 + side * 0.124, toe = 2.67 + side * 0.063;
+      e(x, 0.027, toe, 0.071, 0.027, 0.141, coffee, 0, side * 0.28);
+      e(x, 0.053, toe + 0.047, 0.058, 0.012, 0.063, ink);
+      e(x - side * 0.015, 0.061, toe - 0.06, 0.069, 0.052, 0.085, walnut);
+    }
+    d(7.557, 0.495, 2.262, 7.557, 0.495, 2.288, 0.006, ink);
 
     // A limewashed mantel over the brickwork, behind the TV and console.
     solid(g, 0.439, 2.188, 0.754, 2.011);
@@ -13857,9 +13985,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel }) 
   };
   // Separate landing points keep a nap in place even after the humans leave.
   const family = [
-    ["spoon", "Curl up against Brian", 8.19, 1.95, 8.755, 2.09, -0.22],
+    ["spoon", "Curl up against Brian", 8.19, 1.95, 8.741, 2.135, 0.075],
     ["feet", "Curl up at Eylem’s feet", 7.2, 2.83, 8.02, 2.69, -1.38],
-    ["pillow", "Curl up by Brian’s head", 8.18, 2.19, 8.79, 2.59, -1.88],
+    ["pillow", "Curl up by Brian’s head", 8.18, 2.19, 8.726, 2.625, -1.88],
   ].map(([id, label, x, z, sx, sz, yaw]) => ({
     ...sofa, id, label, yaw, extra: true, hearts: 0,
     p: homePoint("living", x, z), to: homePoint("living", sx, sz, 0.535),
