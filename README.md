@@ -4,7 +4,7 @@
 
 Epsilon and Nova start together in the upstairs living room. Tap the cat portrait to switch between them anywhere in the house or yard. Each cat has a location and stamina of their own. The other cat can wander off or take a nap while you explore.
 
-Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, grooming earns two and Nova’s belly rubs earn three. Hearts unlock breakfast at five, the mouse hunt at ten, a chance to beg for dinner at fifteen and a bicycle race at twenty-five. You keep every heart.
+Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, a mutual ear wash earns two, and Nova’s belly rubs and Epsilon’s deep groom each earn three. Hearts unlock breakfast at five, the mouse hunt at ten, a chance to beg for dinner at fifteen, a bicycle race at twenty-five and a deep groom at thirty. You keep every heart.
 
 Brian, Eylem, Nova or Epsilon checks off each goal. Complete the list for a family celebration, then keep exploring. The main adventure has no deadline or score.
 
@@ -22,6 +22,17 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 
 <details>
 <summary>Where can I find the minigames?</summary>
+
+### I Was Just Trying to Help
+
+At **30 shared hearts**, choose Epsilon’s **House wishes → Groom Nova · Deep groom**. Epsilon goes to Nova and she settles down if she’s awake. You can also bring the cats together while Nova is napping on the plaid couch, the duvet, the guest quilt or in the yard’s sunspot. Either cat can accept the pink heart. You steer Epsilon for this visit.
+
+- Drag anywhere on the playfield, move the mouse or use **WASD** or the **arrow keys**. Guide Epsilon to the crown, back of the neck, forehead and both cheeks. The five dots turn mint as you finish each spot.
+- The little tongues count his licks. When the teeth appear, aim for the crown or the pale patch behind Nova’s right ear. A nibble stays where it starts. Even a closed eye is off limits.
+- Hold the paw button, the mouse button or **Space** to delay the next lick. At full enthusiasm Epsilon squeezes in three quick licks. Watch the teeth even during a burst.
+- **P**, **Escape** or the pause button lets you resume, restart or return to the house. Finish with some patience left, then choose **Back to house** for Nova’s checkmark and three shared hearts. You can play again as often as you like.
+
+The quick mutual wash still works with **G**. You can also [practice the deep groom](arcade/groom/index.html) without changing your adventure.
 
 ### Lunch Rush
 
@@ -65,6 +76,13 @@ Revisit the same spot in the house to play again. You can also open the best-of-
 
 ## Running a local copy
 
-Keep the root `index.html` and the `arcade/` folder together. Open `index.html` in a browser with WebGL 2, or serve this directory with `python3 -m http.server`. The game runs as a static site. The kitchen scene loads on an eligible climb of the gray chair. The nighttime bedroom loads during Epsilon’s duvet nap. The office race loads when the player finds the ant. Pinball loads when the player accepts Nova’s invitation. Lunch Rush loads from the garage. It includes its own local copy of Three.js, fonts and sound generator.
+Keep the root `index.html` with the `arcade/`, `physics/` and `textures/` folders. Open `index.html` in a browser with WebGL 2, or serve this directory with `python3 -m http.server`. The game runs as a static site. The kitchen scene loads on an eligible climb of the gray chair. The nighttime bedroom loads during Epsilon’s duvet nap. The office race loads when the player finds the ant. Pinball loads when the player accepts Nova’s invitation. Lunch Rush loads from the garage. It includes its own local copy of Three.js, fonts and sound generator.
 
 [Game design and progression](DESIGN.md) covers the cats’ point of view, the playable encounters, and ideas for household mischief and future missions.
+
+
+### Testing the deep groom
+
+Open [the development view](arcade/groom/index.html?dev&play&zones) from a local file or a localhost server. Use **V** to toggle the contact overlay. Mint, blue and red show the current excellent, pleasant and sensitive areas. The line follows the projected stroke, yellow dots record contact and the target locks for each nibble. Try `place=couch`, `place=quilt`, `place=duvet` or `place=yard`. Add `sound=0` to start muted.
+
+Run `node arcade/groom/checks.cjs` from the game folder for deterministic simulation tests. Edit `config` in `arcade/groom/grooming.js` to tune stroke counts, timing, patience and steering. The developer controls only activate with `dev` on a local file or loopback host.

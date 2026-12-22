@@ -8,9 +8,19 @@ That change of perspective gives *Supervised Outdoor Time* room for both a quiet
 
 ## What you can play today
 
-Both cats start upstairs and share one open-ended adventure. **Goals** lists ten accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse, get both humans to investigate, charm Eylem into sharing her dinner and win the window seat at Glen Park Café. The last checkmark brings the family together for a celebration. Play continues.
+Both cats start upstairs and share one open-ended adventure. **Goals** lists eleven accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse, get both humans to investigate, charm Eylem into sharing her dinner, win the window seat at Glen Park Café and groom Nova well. The last checkmark brings the family together for a celebration. Play continues.
 
-New wishes earn one heart each unless the activity specifies a larger reward. The first grooming session the player initiates earns two. Both cats share each first visit. Switching cats changes the camera, available actions and stamina while leaving the checklist and heart balance intact. Hearts unlock experiences and are never spent.
+New wishes earn one heart each unless the activity specifies a larger reward. The first mutual ear wash the player initiates earns two. Both cats share each first visit. Switching cats changes the camera, available actions and stamina while leaving the checklist and heart balance intact. Hearts unlock experiences and are never spent.
+
+### I Was Just Trying to Help
+
+Nova looks spotless. Epsilon spots a problem. When they meet at a resting spot after 30 shared hearts, Epsilon leans in to sniff her head. A pink heart offers a close-up. Either cat can accept it, and Epsilon’s **Groom Nova** wish can arrange a meeting.
+
+The player steers while Epsilon does the licking. After five strokes his nose wrinkles. He has found an imaginary flea. The player has a short musical cue to move to the crown or nape before five tiny bites land. Nova’s breathing, ears, gaze and warning paw tell the player when she’s about to leave. Near the end the number of licks before a nibble changes, but the icons always count down to the next one.
+
+Each patch contributes once. The crown is worth 25%, the neck and forehead 20% each, and each cheek 17.5%. Even a perfect crown leaves work to do. Clean all five and the cats fall asleep together. Exhaust Nova’s patience and she communicates her boundaries. Epsilon washes his paw. Both endings report zero fleas.
+
+Returning to the house after a win restores both cats’ stamina. Nova checks **Groom Nova Well** and awards three shared hearts on the first win. The original mutual wash uses `done.groom`. The deep groom uses `done.groomNova` for hearts and `goals.groom` for the checklist. The last attempt determines the cats’ poses, while any win during the visit counts toward the goal.
 
 ### Lunch Rush
 
@@ -110,8 +120,8 @@ Close the prompt to walk away, or finish the visit for one heart regardless of t
 6. **Return to a small consequence.** A crumb is gone. A human has looked up. A tail is sticking out from under the sofa. The household can carry the story forward.
 
 ## Where the larger game could go
-The ideas below are proposals for future play. The shared checklist and the three encounters above can be played today.
-The ideas below are proposals for future play. The four-wish game and the three encounters above can be played today.
+
+The ideas below are proposals for future play.
 
 ### Give each cat an agenda
 

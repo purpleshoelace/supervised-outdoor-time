@@ -809,7 +809,14 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   margin-bottom: 6px;
 }
 #bikePrompt #heading { text-wrap: balance; }
-#lunchGame {
+#groomHeart { z-index: 2; width: 54px; height: 54px; margin: -27px 0 0 -27px; }
+#groomHeart i { width: 42px; height: 42px; color: #de3b6a; background: #ffd9df; }
+#groomHeart svg { width: 25px; height: 25px; }
+#dialog #w-groomNova { background: #ffdee1; color: #72283b; }
+#dialog #w-groomNova svg { color: #d03967; }
+.encounter #startGroom { flex: 3; margin: 0; }
+#dialog .encounter:has(#groomStory) h2 { text-wrap: balance; }
+#lunchGame, #groomGame {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -1777,6 +1784,7 @@ body:not(.playing) #gameTime, .mapping #gameTime { display:none }
   <button id="dash"><i data-i="run"></i><span>Dash</span><kbd>Shift</kbd></button>
  </div>
  <div id="routes" aria-label="Choose where to jump" hidden></div>
+ <button class="mark" id="groomHeart" aria-label="Groom Nova" hidden><i data-i="heart"></i><span>Groom Nova</span></button>
  <div id="novatag" hidden>Nova</div>
  <div id="movement"><kbd>WASD</kbd> Move or click the yard</div>
  <button id="return" hidden><i data-i="home"></i>Head home</button>
@@ -4348,7 +4356,25 @@ function couchFleece(g, time, settle, tuck, hide) {
   }
 }
 
+function drawGroomVisit(brush, c) {
+  const m = s.grooming;
+  if (!m || (m.epsilon !== c && m.nova !== c) || s.map) return false;
+  const e = c === m.epsilon, u = m.age;
+  const from = c.spot || c.p, side = from[0] < m.center[0] ? 1 : -1;
+  const settle = smoothStep(u / 0.48);
+  const angle = side * Math.PI / 2;
+  const pos = blend(from, [m.center[0] - side * 0.285, from[1], m.center[2]], settle);
+  const yaw = c.yaw + wrap(angle - c.yaw) * settle;
+  const dip = smoothStep((u - 0.38) / 0.36) - smoothStep((u - 1.46) / 0.31);
+  const lick = smoothStep((u - 0.99) / 0.24) - smoothStep((u - 1.41) / 0.28);
+  const sniff = u < 1 ? Math.sin(18 * u) * 0.12 : 0;
+  drawCat(brush(pos, yaw, 1.19), e
+    ? { ...c, action: "idle", age: u, tentativeLick: lick, dipToSniff: dip * (1 + sniff) }
+    : { ...c, snuggleSide: -side * 0.1, action: "sleep", age: u + 1 });
+  return true;
+}
 function drawIndoorCat(brush, h, c, model = c) {
+  if (drawGroomVisit(brush, c)) return;
   const pos = c.spot || c.p;
   const visit = c === h.p ? h.task : c.job;
   if (visit?.inCarton) model = { ...model, inCarton: true };
@@ -5917,10 +5943,11 @@ function drawCat(g, c, lifting) {
 
   // At 1.23x scale the cats face each other 0.78 m apart. Three short
   // upward strokes follow the curve of the lowered forehead.
+  const dipToSniff = c.dipToSniff || 0;
   const turn = 1 - ease((age - 1.33) / 0.17);
-  const lick = pose("lick") * turn,
+  const lick = c.tentativeLick ?? (pose("lick") * turn),
     groomed = pose("groomed") * turn;
-  const stroke = (age * 2) % 1;
+  const stroke = c.tentativeLick != null ? clamp((age - 1.03) / 0.59) : (age * 2) % 1;
   const tongue =
     (drink ? drink.tongue : pawLick) + lick * (ease((stroke - 0.08) / 0.22) - ease((stroke - 0.64) / 0.26));
   const strokeY = tongue * sin(tau * (stroke - 0.44));
@@ -6517,7 +6544,7 @@ function drawCat(g, c, lifting) {
     0.12 * rest -
     0.28 * meow +
     0.44 * groomed +
-    0.13 * lick +
+    0.13 * lick + 0.31 * dipToSniff +
     0.17 * stalk +
     0.18 * reach +
     0.18 * land +
@@ -6556,7 +6583,7 @@ function drawCat(g, c, lifting) {
     0.053 * reach -
     0.047 * land -
     0.023 * growl +
-    0.017 * lick -
+    0.017 * lick - 0.03 * dipToSniff -
     0.047 * groomed +
     0.01 * strokeY -
     0.014 * gather -
@@ -14336,7 +14363,7 @@ const houseJobs = {
   tv: ["living", 9.04, 2.15, -Math.PI / 2, "watchTV", "Watch TV", [8.22, 2.15]],
 };
 const residentName = (a) => a.name === "Brian" ? "Brian" : "Eylem";
-function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, visits }) {
+function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, visits, callInside }) {
   const grids = [homeGrid(0), homeGrid(1)];
   const available = houseWishes.map(([id, room, label, point, yaw, anim, sound, hearts, message, land]) => ({
     id,
@@ -14802,8 +14829,84 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       : "Nova’s keeping her paws dry. Try again when the yard dries.", "", 4);
     return true;
   }
+  // The two cats keep their own walkable approach and nap. Only the
+  // close-up is transient. A saved invitation resumes as two ordinary naps.
+  const restSpots = available.filter(a => ["sofa", "duvet", "quilt"].includes(a.id));
+  const bed = m => m?.a === snuggle ? sofa : m?.a.beside || m?.a;
+  function otherPillow(a, front) {
+    return { ...a, beside: a, id: "groomNova", extra: true, label: "Groom Nova", hearts: 0,
+      to: a === sofa ? (front ? sofa.to : snuggle.to) : [a.to[0] - 0.55, a.to[1], a.to[2]],
+      yaw: front ? -1.65 : 1.65 };
+  }
+  function settleCompanion(a) {
+    // An outdoor companion enters downstairs at the slider, regardless
+    // of the indoor position retained from her last visit.
+    const start = q.floor < 0 ? [6.23, 0, 1.58] : q.p;
+    const path = grids[a.floor].route(start, a.p);
+    if (!path) return false;
+    q.path = path;
+    q.job = { ...napVisit(a), paired: true };
+    return true;
+  }
+  function groomWish() {
+    if (s.hearts < goalById.groom.need || p.name !== "Epsilon" || home.travel) return;
+    if (q.job?.stairTime != null) return say("Nova’s on the stairs. Let her land first.");
+    if (q.floor < 0 && !callInside()) return;
+    const rest = q.job && !q.job.leaving && !q.job.roll && restSpots.includes(bed(q.job));
+    const a = rest ? bed(q.job) : restSpots.filter(a => a.floor === Math.max(0, q.floor))
+      .sort((a, b) => dist(a.p, q.p) - dist(b.p, q.p))[0];
+    if (!rest && !settleCompanion(a)) return say("Nova can’t reach that bed.");
+    const m = q.job;
+    m.paired = true;
+    m.offered = false;
+    const perch = otherPillow(a, (m.to || m.a.to) === snuggle.to);
+    if (home.task?.sleeping && bed(home.task) === a) {
+      // On a single bed Epsilon may already occupy the only landing
+      // point. Make space for Nova without sending him back to the floor.
+      if (a !== sofa || (m.sleeping && dist(p.spot || home.task.a.to, m.to || a.to) < 0.34)) {
+        home.task.a = perch;
+        home.task.to = perch.to;
+      }
+      return;
+    }
+    go(perch, true);
+  }
+  function discoverGrooming(dt, input) {
+    if (s.hearts < goalById.groom.need || s.social || home.target || home.travel || home.waiting ||
+        home.restTime || retreatAt || p.floor !== q.floor || input.x || input.z || s.map) return;
+    const epsilon = p.name === "Epsilon" ? p : q, nova = epsilon === p ? q : p;
+    const m = nova === p ? home.task : nova.job, a = bed(m);
+    if (!restSpots.includes(a) || m.offered || m.roll || m.leaving || nova.action !== "sleep" ||
+        (nova === p && !m.settled) || dist(epsilon.p, a.p) > 2.55) return;
+    const other = epsilon === p ? home.task : epsilon.job;
+    if (other?.sleeping && bed(other) === a && !other.leaving && epsilon.spot && nova.spot) {
+      if (dist(epsilon.spot, nova.spot) > 0.83) return;
+      return s.inviteGrooming(a === sofa ? "couch" : a.id, epsilon, nova, dt);
+    }
+    // Never hijack an activity. A walking companion can turn around,
+    // while a player must have stopped moving near the sleeping cat.
+    if (other && (epsilon === p || !epsilon.path.length || other.a.beside || other.a.id === "carton")) return;
+    if (epsilon === p && (p.motion || p.action !== "idle" || p.age < 0.65)) return;
+    const perch = otherPillow(a, (m.to || m.a.to) === snuggle.to);
+    if (epsilon === p) {
+      m.paired = m.sleeping = m.settled = true;
+      go(perch);
+    } else settleCompanion(perch);
+  }
+  function partWays() {
+    const n = p.name === "Nova" ? home.task : q.job;
+    n.offered = true;
+    return n;
+  }
+  function offended() {
+    const n = partWays(), e = n === home.task ? q.job : home.task;
+    e.washAt = s.t;
+    n.goAway = n.a.room === "living" ? [5.12, 0, 14.3] :
+      n.a.room === "guest" ? [6.17, 0, 4.22] : [6.65, 0, 5.4];
+    hopDown(n);
+  }
   function spotTaken(a) {
-    if (a.id === "cuddle" || a === sofa || a === snuggle || a === belly) return false;
+    if (a.beside || a.id === "cuddle" || a === sofa || a === snuggle || a === belly) return false;
     return q.job?.sleeping && (a.p === q.job.a.p || a.id === q.job.a.id);
   }
   function go(a, run = false) {
@@ -14858,7 +14961,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   // Save the wish and its progress rather than animation objects or live resident references.
   function saveNap(cat, m, data) {
     if (!m?.sleeping || cat.action !== "sleep") return;
-    data.nap = m.a.id;
+    data.nap = (m.a.beside || m.a).id;
+    if (m.a.beside) data.beside = true;
     if (!m.settled) data.slept = m.time - m.a.leg;
     if (m.fold) data.fold = m.fold;
     if (m.lap) data.lap = m.lap.name;
@@ -14879,6 +14983,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
         continue;
       }
       let a = [...available, blanket, cuddle, snuggle, ...family].find(x => x.id === d.nap && x.anim === "sleep");
+      if (d.beside && cat.name === "Epsilon" && restSpots.includes(a)) a = otherPillow(a, d.front);
       if (a === cuddle) a = lapWish(residents().find(r => r.name === d.lap && r.phase === "busy"));
       if (!a || cat.floor !== a.floor || (a === blanket && cat.name !== "Nova")) continue;
       // Older TV laps used the chaise entrance even for the upright seat.
@@ -14888,6 +14993,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       const lap = a.host;
       const m = napVisit(a);
       cushion(m, cat === p ? q.job : home.task, d.front);
+      if (a.beside) m.to = a.to;
+      if (data.Epsilon?.beside && restSpots.includes(a)) {
+        m.to = a === sofa ? m.to : a.to;
+        m.offered = true;
+      }
       m.sleeping = m.heard = true;
       m.settled = !Number.isFinite(d.slept);
       m.time = m.duration - a.leg;
@@ -15150,7 +15260,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       edge[1] = 0.71;
       return edge;
     }
-    if (a.id === "duvet" && home.peopleOn(1).some(r => r.sit && r.action === "doze"))
+    if ((a.beside || a).id === "duvet" && home.peopleOn(1).some(r => r.sit && r.action === "doze"))
       return homePoint("bedroom", 2.09, 2.1, 0.65);
     if (a.room !== "living") return;
     const red = a.host ? a.host.name !== "Brian" : !!m.to;
@@ -15268,9 +15378,25 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     }
     if (!m.time) {
       cushion(m, c === p ? q.job : home.task);
+      if (a.beside || (m.paired && a !== sofa && a !== snuggle)) m.to = a.to;
       m.step = climbStep(m);
     }
     if (!m.settled && (!m.waiting || m.leaving || m.time < a.leg)) m.time += dt;
+    if ((a.beside || m.paired) && !m.leaving && m.time >= a.leg) {
+      m.sleeping = m.settled = true;
+      m.time = m.duration - a.leg;
+    }
+    if (m.washAt != null && !m.leaving) {
+      const age = s.t - m.washAt;
+      if (age < bluffTiming.duration) {
+        c.spot = m.to || a.to;
+        c.alibi = "wash";
+        pose(c, "innocent");
+        if (bluffTiming.licks.some(t => age >= t && age - dt < t)) play("lick", null, c);
+        return false;
+      }
+      hopDown(m);
+    }
     // A family nap lasts across switches like a player nap. Other autonomous
     // visits are still timed so the companion can keep exploring.
     if (a.anim === "sleep" && (c === p || family.includes(a)) && !m.leaving && !m.waiting && m.time >= a.leg)
@@ -15313,6 +15439,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       pose(c, "idle");
       c.spot = null;
     }
+    if (m.goAway || m.washAt != null) return true;
     if (a === belly) {
       // The wish was earned at first contact, never just for hopping down.
       return true;
@@ -15343,18 +15470,23 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     q.t = s.t;
     q.speed = 0;
     q.spot = null;
-    if (zoomies.chase(dt)) return;
+    if (!q.job?.paired && zoomies.chase(dt)) return;
     if (q.job) {
       const missed = familyVisit(q.job) && q.job.a !== familySpot(q);
-      if (!q.job.sleeping && q.job.a.id !== "carton" && (missed || busy(q.job.a))) {
+      if (!q.job.sleeping && !q.job.paired && q.job.a.id !== "carton" && (missed || busy(q.job.a))) {
         q.job = null;
         q.path = [];
         q.wait = 0.35;
         pose(q, "idle");
       } else if (q.path.length) follow(q, dt, q.job.a.id === "launch" ? zoomies.boost || 3.15 : 1.35);
       else if (chore(q.job, q, dt)) {
+        const destination = q.job.goAway;
         q.job = null;
         q.wait = 2.8;
+        if (destination) {
+          q.path = grids[q.floor].route(q.p, destination) || [];
+          q.job = { a: { id: "space", p: destination, anim: "sit", yaw: 0, leg: 0 }, time: 0, duration: 1.5 };
+        }
       }
     } else if ((q.wait -= dt) <= 0) {
       const list = roomsOn(q.floor);
@@ -15453,7 +15585,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       follow(p, dt, approachSpeed(s, p, speed, home.target?.id ? null : home.target?.p));
       if (!p.path.length) arrive(home.target.a, home.target.slip);
     } else if (home.task) {
-      if (chore(home.task, p, dt)) home.task = null;
+      if (chore(home.task, p, dt)) {
+        const destination = home.task.goAway;
+        home.task = null;
+        if (destination) walk(destination);
+      }
     } else if (home.waiting) pose(p, home.holdDoor ? "sit" : "idle");
     else if ((home.restTime = Math.max(0, home.restTime - dt)) <= 0) pose(p, "idle");
     if (home.quietSofa && (home.floor !== sofa.floor || dist(p.p, sofa.p) >= reach))
@@ -15483,6 +15619,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   return Object.assign(home, {
     send, nextChore, updateResident, selectCat, resumeWindow, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
     staysDry, spotTaken, checkBlanket, canCuddle, pinned, saveNap, resumeNaps,
+    groomWish, discoverGrooming, partWays, offended,
   });
 }
 
@@ -16498,11 +16635,31 @@ function createGame(name, audio, signal) {
   }
   const lapOpen = () => h.mode === "chair" && !s.pinned(h) &&
     s.task?.a.id !== "chairs" && s.target?.id !== "chairs";
+  function callInside() {
+    if (s.rescue.passenger === q || q.perch || q.p[0] < -4 || s.sneak || !paths(q, loc.home)) {
+      say("Bring Nova back from her adventure first.", "", 3);
+      return false;
+    }
+    q.nap = q.napTime = q.garden = null;
+    aiTask = "comeIn";
+    return true;
+  }
   function sibling(dt) {
     if (waitingOutside()) return;
     // Off camera, let the yard cat wander without triggering encounters,
     // spending a snack, or doing mischief on the player's behalf.
     if (p.indoors) {
+      if (aiTask === "comeIn") {
+        if (q.path.length) stroll(q, dt, 2.25);
+        else {
+          q.inside.floor = 0;
+          q.inside.p = [6.23, 0, 1.58];
+          s.household.slider.returning();
+          aiTask = "";
+          q.outAt = undefined;
+        }
+        return;
+      }
       if (q.garden || s.sneak || aiTask === "stick") return;
       q.age += dt;
       q.t = s.t;
@@ -16687,6 +16844,97 @@ function createGame(name, audio, signal) {
       }
     }
   }
+  // Resting cats may invite a close-up, but only a tap on the heart or
+  // the action button opens the question. A walk or a new wish always wins.
+  let sunApproach = false, sunOffered = false, yardWash = null;
+  s.inviteGrooming = (place, epsilon, nova, dt) => {
+    const center = blend(epsilon.spot || epsilon.p, nova.spot || nova.p, 0.5);
+    const m = s.grooming ??= { place, epsilon, nova, center, age: 0 };
+    m.at = s.t;
+    m.age += dt;
+    if (m.age >= 1.24 && m.age - dt < 1.24) play("lick");
+    if (m.age >= 1.78 && !m.ready) {
+      m.ready = true;
+      play("purr");
+    }
+  };
+  function sunnyGrooming(dt, input) {
+    if (yardWash) {
+      const { epsilon, start } = yardWash;
+      if (epsilon.nap !== "sun" || s.t - start >= bluffTiming.duration) {
+        if (epsilon !== p && epsilon.nap === "sun") epsilon.nap = null;
+        if (epsilon.action === "innocent") pose(epsilon, epsilon.nap ? "sleep" : "idle");
+        yardWash = null;
+      }
+    }
+    const epsilon = E ? p : q, nova = E ? q : p;
+    const resting = nova.nap === "sun" || (E && aiTask === "sun" && q.action === "sleep");
+    if (!resting) sunOffered = false;
+    if (!resting || sunOffered || s.hearts < goalById.groom.need || input.x || input.z ||
+        q.indoors || s.social || s.alarm || s.innocent || s.carrier || s.meow || s.sneak ||
+        s.task || s.target || s.high() || s.leap || s.stickPlay || s.hiding || p.motion ||
+        q.perch || s.rescue.active || s.away() || s.pursued() || s.feedFocus || p.peanut || p.loot ||
+        dist(epsilon.p, nova.p) > 2.25 || Math.abs(epsilon.p[1] - nova.p[1]) > 0.15) {
+      if (sunApproach) epsilon.path = [];
+      sunApproach = false;
+      return false;
+    }
+    if (!sunApproach && !s.grooming) {
+      if (epsilon.nap || (E ? epsilon.action !== "idle" || epsilon.age < 0.65 : !!q.garden)) return false;
+      const sign = epsilon.p[0] > nova.p[0] ? 1 : -1;
+      const [x, , z] = nova.p;
+      if (![sign, -sign].some(d => paths(epsilon, vec(x + d * 0.73, z)))) return false;
+      sunApproach = true;
+      if (!E) aiTask = "";
+    }
+    if (epsilon.path.length) stroll(epsilon, dt, 1.5);
+    else {
+      pose(epsilon, "sit");
+      aim(epsilon, dir(epsilon.p, nova.p), dt);
+      s.inviteGrooming("yard", epsilon, nova, dt);
+      sunApproach = false;
+    }
+    return true;
+  }
+  s.endGrooming = (outcome, won) => {
+    const m = s.grooming;
+    if (!m?.ready) return;
+    s.grooming = null;
+    const lost = outcome === "lost";
+    if (m.place === "yard") {
+      const { epsilon, nova } = m;
+      sunOffered = true;
+      if (lost) {
+        nova.nap = nova.napTime = null;
+        epsilon.nap = "sun";
+        epsilon.alibi = "wash";
+        pose(epsilon, "innocent");
+        yardWash = { epsilon, start: s.t };
+        if (nova === p) walk(loc.grass);
+        else {
+          paths(nova, loc.grass);
+          aiTask = "grass";
+        }
+      } else if (won) {
+        for (const c of [p, q]) {
+          c.nap = "sun";
+          pose(c, "sleep");
+          c.yaw = dir(c.p, (c === p ? q : p).p) + (c.p[0] < m.center[0] ? 0.52 : -0.52);
+        }
+      }
+    } else if (lost) s.house.offended();
+    else s.house.partWays();
+    if (won) {
+      s.energy = p.energy = q.energy = 100;
+      s.exhausted = exhausted = false;
+      if (!s.goals.groom) {
+        // The older reciprocal wash has its own two-heart "groom" entry.
+        s.earn("groomNova", 3, m.center);
+        s.achieve("groom");
+      }
+    }
+    signal("save");
+  };
   function tick(dt, input) {
     s.t += dt;
     p.watchingNova = q.watchingNova = false;
@@ -16714,7 +16962,10 @@ function createGame(name, audio, signal) {
       }
       dogAt += dt;
       s.nextFeed += dt;
-      return s.house.tick(dt,input);
+      s.house.tick(dt, input);
+      if (!dialog) s.house.discoverGrooming(dt, input);
+      if (s.grooming && s.grooming.at !== s.t) s.grooming = null;
+      return;
     }
     if (
       input.x ||
@@ -16739,7 +16990,9 @@ function createGame(name, audio, signal) {
     s.cover = mix(s.cover, s.push, 1 - Math.exp(-9 * dt));
     events(dt);
     if (q.indoors) s.house.companion(dt);
-    const available = !q.indoors && !q.nap && s.rescue.passenger !== q;
+    const grooming = sunnyGrooming(dt, input);
+    if (s.grooming && s.grooming.at !== s.t) s.grooming = null;
+    const available = !grooming && !q.indoors && !q.nap && s.rescue.passenger !== q;
     const exploring =
       E && available &&
       sneak.tick(
@@ -16756,7 +17009,7 @@ function createGame(name, audio, signal) {
       aiTask = "";
       wait = 1.65;
     }
-    const together = available && visits.tick(dt, Boolean(input.x || input.z));
+    const together = grooming || available && visits.tick(dt, Boolean(input.x || input.z));
     if (available && !together && !exploring) sibling(dt);
     // A movement on the last tick of inspection still breaks the bluff.
     if (input.x || input.z || s.alarm) s.innocent = 0;
@@ -16874,7 +17127,7 @@ function createGame(name, audio, signal) {
     return c.p;
   }
   s.motives = createMotives(s);
-  s.house=createHouse(s,{P,pose,aim,play,stepSound:audio.step,say,signal,cancel,visits});
+  s.house=createHouse(s,{P,pose,aim,play,stepSound:audio.step,say,signal,cancel,visits,callInside});
   function prepareRescue(c) {
     if (c === p) {
       cancel();
@@ -16944,6 +17197,8 @@ function createGame(name, audio, signal) {
     }
     visits.leave();
     sneak.reset();
+    s.grooming = yardWash = null;
+    sunApproach = sunOffered = false;
     stop();
     if ((!h.rescuing && h.pickup) || pursued()) {
       h.pickup = null;
@@ -17649,6 +17904,10 @@ const goals = [
     hint: "As Epsilon, climb the gray chair upstairs while Eylem cooks. Win her over four times for a bite of chicken." },
   { id: "lunch", title: "Window Seat", character: "Brian", need: 25,
     hint: "As either cat, rub the orange bike in the garage. Win the race to Glen Park Café for the sunny window seat." },
+  { id: "groom", title: "Groom Nova Well", character: "Nova", need: 30,
+    locked: "Earn 30 hearts to discover Epsilon’s hidden talent.",
+    hint: "Find Nova when she’s resting and offer to help her get clean. Try to respect her personal boundaries.",
+    complete: "Nova was already clean, but she appreciates the effort." },
 ];
 const goalCount = (done) => goals.filter(g => done[g.id]).length;
 const goalById = Object.fromEntries(goals.map(g => [g.id, g]));
@@ -17672,7 +17931,7 @@ function goalList() {
     const badge = locked ? '<span class="need">' + g.need + icon("heart") + '</span>' : "";
     return `<li class="${checked ? "finished" : locked ? "locked" : ""}">
       <i aria-label="${checked ? "Complete" : locked ? "Locked" : "Open"}">${checked ? icon("check") : locked ? icon("lock") : ""}</i>
-      <div><b>${g.title}</b>${badge}<small>${g.hint}</small></div></li>`;
+      <div><b>${g.title}</b>${badge}<small>${(checked && g.complete) || (locked && g.locked) || g.hint}</small></div></li>`;
   }).join("");
   const all = count === goals.length;
   popup("goals", `<section id="journal">
@@ -17819,7 +18078,7 @@ function resetGame() {
   if (s || dialog !== "reset") return;
   try {
     // Only the adventure and the former menu's discovery flags belong to this save.
-    for (const id of ["nova", "ants", "breakfast"]) localStorage.removeItem("sot.arcade." + id);
+    for (const id of ["nova", "ants", "breakfast", "groom"]) localStorage.removeItem("sot.arcade." + id);
     localStorage.removeItem("sot." + adventureKey);
   } catch {
     show("resetError", true);
@@ -17987,6 +18246,13 @@ function turnCamera(dx, dy, pinch, twist = 0) {
   return radians;
 }
 function followView(a, focus, dt) {
+  if (s.grooming && !s.map && manualSpan == null) {
+    const { center: [x, y, z], age, place } = s.grooming;
+    const close = smoothStep(age / 0.67);
+    const shot = { x, y: y + 0.32, z, pitch: place === "yard" ? 0.38 : 0.58,
+      angle: place === "yard" ? 0 : -0.36, span: Math.max(1.51, 1.78 * innerHeight / innerWidth) };
+    for (const key in shot) a[key] = mix(a[key], shot[key], close);
+  }
   const manual = !s.map && orbit != null;
   // At close range even a small automatic offset can crop the cat.
   const close = !s.map && manualSpan != null && a.span * Math.min(1, innerWidth / innerHeight) < 1.8;
@@ -19380,6 +19646,26 @@ function offerLitter(m) {
   button.onpointercancel = () => { pressed = undefined; };
 }
 
+function offerGrooming() {
+  const m = s.grooming;
+  if (!m?.ready || s.map || dialog || !canAttempt("groom")) return;
+  popup("groom",
+    '<div class="encounter"><h2 id="heading">I Was Just Trying to Help</h2>' +
+    '<p id="groomStory">Nova appears to be perfectly clean.<br>Epsilon disagrees.</p>' +
+    '<div class="answers"><button id="later">Leave her alone</button>' +
+    '<button class="main" id="startGroom">Start grooming</button></div></div>',
+    { later: () => { dismiss(); s.endGrooming(null, false); },
+      startGroom: () => openArcadeFrame({
+        id: "groom", button: $("startGroom"), title: "I Was Just Trying to Help",
+        query: "place=" + m.place, loading: "One little lick…",
+        failed: () => { $("groomStory").textContent = "Grooming couldn’t load. Try the heart again later."; },
+        exit: data => s.endGrooming(data.outcome, data.won === true),
+      }),
+    },
+  );
+  $("startGroom").focus({ preventScroll: true });
+}
+
 function offerLunch() {
   if (!canAttempt("lunch")) return;
   popup("lunch",
@@ -19394,67 +19680,84 @@ function offerLunch() {
   $("ride").focus({ preventScroll: true });
 }
 
-// The race owns its renderer and controls. Keep the house frozen behind
-// the invitation while it loads, with a way to leave even on a slow network.
-let closeLunch = null;
 function rideForLunch() {
-  if (closeLunch) return;
-  const button = $("ride");
+  openArcadeFrame({
+    id: "lunch", button: $("ride"), title: "Race for lunch at Glen Park Café",
+    query: "cat=" + s.player.name, loading: "Getting the bikes…",
+    failed: () => { $("bikeStory").textContent = "The race couldn’t load. Your wish still counts. Try the bike again later."; },
+    exit(data) {
+      if (data.won === true) s.achieve("lunch");
+      signal("text", {
+        message: "The bell is still ringing. “We haven’t even left yet!” says Eylem.",
+        time: 5.5,
+      });
+    },
+  });
+}
+
+// The arcade owns its renderer and controls. Freeze the house behind the
+// invitation while it loads, with a way to leave even on a slow network.
+let closeArcadeFrame = null;
+function openArcadeFrame({ id, button, title, query, loading, failed, exit }) {
+  if (closeArcadeFrame) return;
   button.disabled = true;
-  button.textContent = "Getting the bikes…";
+  button.textContent = loading;
   const frame = document.createElement("iframe");
-  frame.id = "lunchGame";
-  frame.title = "Race for lunch at Glen Park Café";
+  frame.id = id + "Game";
+  frame.title = title;
   frame.style.visibility = "hidden";
-  frame.src = "./arcade/lunch/index.html?cat=" + s.player.name + "&sound=" + (muted ? 0 : 1);
+  frame.src = "./arcade/" + id + "/index.html?" + query + "&sound=" + (muted ? 0 : 1);
   const timer = setTimeout(unavailable, 25000);
-  closeLunch = () => {
+  closeArcadeFrame = () => {
     clearTimeout(timer);
-    window.removeEventListener("message", raceMessage);
+    window.removeEventListener("message", receive);
     frame.remove();
     $("modal").inert = false;
-    closeLunch = null;
+    closeArcadeFrame = null;
   };
   function unavailable() {
     if (!frame.isConnected) return;
-    closeLunch();
-    $("bikeStory").textContent = "The race couldn’t load. Your wish still counts. Try the bike again later.";
+    closeArcadeFrame();
+    failed();
     button.hidden = true;
     $("later").textContent = "Keep exploring";
     $("later").focus({ preventScroll: true });
   }
-  function raceMessage(event) {
+  function receive(event) {
     // Local file frames may have opaque origins. Check the actual window
     // in both modes and require a matching origin on the hosted site.
     if (event.source !== frame.contentWindow ||
         (location.protocol !== "file:" && event.origin !== location.origin)) return;
     const data = event.data;
-    if (data?.type === "lunch-error") return unavailable();
-    if (data?.type === "lunch-ready") {
+    if (data?.type === id + "-error") return unavailable();
+    if (data?.type === id + "-ready") {
       clearTimeout(timer);
       $("modal").inert = true;
       frame.style.visibility = "visible";
+      if (id === "groom") {
+        frame.contentWindow.postMessage({ type: "groom-voice", meow: recordings.Epsilon[1] },
+          location.protocol === "file:" ? "*" : location.origin);
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+          frame.animate([{ opacity: 0, transform: "scale(1.06)" }, { opacity: 1, transform: "scale(1)" }],
+            { duration: 330, easing: "ease-out" });
+      }
       frame.focus({ preventScroll: true });
     }
-    if (data?.type === "lunch-sound" && typeof data.sound === "boolean") {
+    if (data?.type === id + "-sound" && typeof data.sound === "boolean") {
       muted = !data.sound;
       save("mute", +muted);
       soundIcon();
     }
-    if (data?.type === "lunch-exit") {
-      const won = data.won === true;
+    if (data?.type === id + "-exit") {
       dismiss();
       release();
       $("yard").focus({ preventScroll: true });
-      if (won) s.achieve("lunch");
-      signal("text", {
-        message: "The bell is still ringing. “We haven’t even left yet!” says Eylem.",
-        time: 5.5,
-      });
+      exit(data);
     }
   }
   frame.onerror = unavailable;
-  window.addEventListener("message", raceMessage);
+  window.addEventListener("message", receive);
+  saveAdventure();
   document.body.append(frame);
 }
 
@@ -19519,6 +19822,17 @@ function roomList() {
   let html =
     '<h2 id="heading">House wishes</h2><p>' + s.household.summary() + '</p>';
   const buttons = {};
+  if (h.p.name === "Epsilon" && s.hearts >= goalById.groom.need) {
+    html += '<div class="row"><button id="w-groomNova">' + icon("heart") + 'Groom Nova <small>· Deep groom</small>' +
+      (s.goals.groom ? ' ✓' : '') + '</button></div>';
+    buttons["w-groomNova"] = () => {
+      dismiss();
+      if (s.map) map();
+      release();
+      if (s.grooming?.ready) offerGrooming();
+      else h.groomWish();
+    };
+  }
   const wish = h.brianWish, family = h.familySpot;
   const curled = h.task?.sleeping && h.task.a === wish.a;
   const couch = '<div class="row"><button id="joinFamily"' +
@@ -19764,6 +20078,7 @@ function yardResidents(brush) {
   }
   for (let c of s.cats) {
     if (c.indoors || (c === s.player && s.cloverDepth === 1)) continue;
+    if (drawGroomVisit(brush, c)) continue;
     let stolen = c === s.player && s.task?.steal,
       lap = c.action === "lap",
       climb = s.lapClimb(c),
@@ -20360,6 +20675,20 @@ function updateHud() {
   drawEffects();
 }
 function drawEffects(){
+  const m = s.grooming;
+  show("groomHeart", !!m?.ready && !s.map);
+  if (m?.ready && !s.map) {
+    const [x, y] = r.project(m.center, 0.65);
+    const top = innerHeight < 480 ? 70 : 105;
+    $("groomHeart").style.transform = "translate(" + clamp(x, 32, innerWidth - 32) + "px," +
+      (clamp(y, top, innerHeight - 96) + 3 * Math.sin(m.age * 3.6)) + "px)";
+    setActionLabel("Groom Nova");
+    const glyph = qsel("#act i");
+    if (glyph.dataset.i !== "heart") {
+      glyph.innerHTML = icon("heart");
+      glyph.dataset.i = "heart";
+    }
+  }
   effects = effects.filter((f) => {
     const age = (uiTime - f.t) / 1.55;
     if (age >= 1) {
@@ -20393,6 +20722,7 @@ RAPIER.init().then(() => {
 $("go").onclick = () => start();
 $("gameTime").onclick = timeMenu;
 $("goals").onclick = goalList;
+$("groomHeart").onclick = offerGrooming;
 $("avatar").onclick = switchCat;
 $("floorSwitch").onclick=()=>sendHomeCat(s.house.stairs[s.house.floor]);
 for(const [i,id] of ["loPlan","hiPlan"].entries())$(id).onclick=()=>{
@@ -20423,6 +20753,7 @@ function choose(a) {
   if (s.target?.id === a.id) queued = a;
 }
 function action() {
+  if (s?.grooming?.ready && !s.map) return offerGrooming();
   if(s?.house.active)return houseAction();
   if (!s || dialog || s.task || s.carrier) return;
   if (s.map) map();
@@ -20627,7 +20958,7 @@ function pointAtGame(e) {
   }
 }
 function dismiss() {
-  closeLunch?.();
+  closeArcadeFrame?.();
   if (dialog === "reset") {
     $("title").inert = $("tools").inert = false;
     $("dialog").removeAttribute("aria-describedby");
@@ -20984,7 +21315,7 @@ window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   pointers.stopGlide();
   let k = e.key.toLowerCase();
-  if (houseGame || (dialog === "lunch" && $("modal").inert)) return;
+  if (houseGame || (closeArcadeFrame && $("modal").inert)) return;
   if (dialog) {
     if (dialog === "litter" && k === " " && $("peeNow") && document.activeElement !== $("close")) {
       e.preventDefault();

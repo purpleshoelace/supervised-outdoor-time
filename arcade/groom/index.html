@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#422036">
+<title>I Was Just Trying to Help · Supervised Outdoor Time</title>
+<link rel="stylesheet" href="groom.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+ <defs>
+  <symbol id="i-paw" viewBox="0 0 32 32"><ellipse cx="5" cy="13" rx="3.5" ry="5" transform="rotate(-24 5 13)"/><ellipse cx="12" cy="7" rx="3.5" ry="5"/><ellipse cx="20" cy="7" rx="3.5" ry="5"/><ellipse cx="27" cy="13" rx="3.5" ry="5" transform="rotate(24 27 13)"/><path d="M16 14C10 14 1 25 6 29C9 32 13 29 16 29S23 32 26 29C31 25 22 14 16 14"/></symbol>
+  <symbol id="i-tongue" viewBox="0 0 32 32"><path d="M3 6Q16 1 29 6L27 19C25 34 7 34 5 19Z" fill="currentColor" stroke="#511d38" stroke-width="2.5"/><path d="M16 6L16 17" fill="none" stroke="#af3252" stroke-width="3" stroke-linecap="round"/><path d="M9 17Q9 22 13 23" fill="none" stroke="#ffefd8" stroke-width="2.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-teeth" viewBox="0 0 32 32"><path fill="#fff9e0" stroke="#61263e" stroke-width="2" d="M1 5Q16 1 31 5Q30 22 25 26Q22 27 20 15Q16 20 12 15Q10 27 7 26Q2 22 1 5Z"/><path d="M16 4V16" stroke="#884853" stroke-width="2"/><path d="M2 7Q16 3 30 7" stroke="#fe7580" fill="none" stroke-width="4"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 32 32"><path d="M16 30C-16 9 9 -6 16 7C23 -6 48 9 16 30Z"/><path d="M6 12Q7 7 11 8" fill="none" stroke="#fff6da" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="2"/><rect x="14" y="3" width="6" height="18" rx="2"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M2 8H6L13 2V22L6 16H2Z"/><g stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"><path class="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="cross" d="M16 9L22 15M16 15L22 9"/></g></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 4Q5 1 8 3L21 11Q22 12 21 13L8 21Q5 23 5 20Z"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 32 32"><path d="M3 21L10 28M6 18L13 25M9 15L16 22M12 12L19 19M15 9L22 16M18 6L25 13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M2 22L22 2Q27 -1 28 5L6 26Z"/><path d="M26 16L27 20L31 21L27 22L26 26L25 22L21 21L25 20Z"/></symbol>
+ </defs>
+</svg>
+<main>
+ <canvas id="art" aria-label="Epsilon and Nova"></canvas>
+ <section id="intro" class="panel">
+  <div class="headline">
+   <h1>I Was Just<br><em>Trying to Help</em></h1>
+   <svg viewBox="0 0 340 25" class="swoosh"><path d="M2 20 Q120 -11 334 9 Q171 7 80 24L100 17Z"/></svg>
+  </div>
+  <div id="instructions">
+   <h3>Help Epsilon groom Nova.</h3>
+   <div class="tips">
+    <p><svg><use href="#i-tongue"/></svg><span>Drag to guide his tongue. He’ll do the licking.</span></p>
+    <p><svg><use href="#i-teeth"/></svg><span>Watch out for his little nibbles every five licks!</span></p>
+    <p><svg><use href="#i-heart"/></svg><span>Keep away from Nova’s eyes and steer toward the top of her head before he nibbles.</span></p>
+    <p><svg><use href="#i-paw"/></svg><span>Hold to slow him down. He can only contain his enthusiasm for so long.</span></p>
+   </div>
+  </div>
+  <div class="actions">
+   <button id="start" class="primary"><svg><use href="#i-play"/></svg>Let’s groom</button>
+   <button class="home">Back to house</button>
+  </div>
+ </section>
+ <section id="hud" hidden>
+  <div id="wash" class="plate">
+    <div class="reading"><svg><use href="#i-brush"/></svg><strong id="percent">0%</strong><span>Groomed</span></div>
+    <div class="meter"><i id="progress"></i></div>
+  </div>
+  <div id="mood" class="plate">
+    <div class="reading"><svg><use href="#i-heart"/></svg><strong id="life">100</strong><span>Patience</span></div>
+    <div class="meter"><i id="patience"></i></div>
+  </div>
+  <div id="patch">
+   <svg viewBox="0 0 92 72" aria-hidden="true">
+    <path d="M16 62Q-1 55 7 32L6 6Q6 0 26 14Q39 9 53 14Q74 -1 74 6L73 26Q97 24 87 49L72 52Q58 76 16 62Z" fill="#ffd897" stroke="#462037" stroke-width="4"/>
+    <path d="M9 37Q22 22 39 33Q57 22 73 37Q78 63 40 64Q3 63 9 37" fill="#744046"/>
+    <path d="M18 41Q25 47 31 41M48 41Q55 47 61 41" fill="none" stroke="#311d31" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M36 47H44L40 52Z" fill="#f2ab96"/>
+    <g id="points" stroke-width="2.4" stroke="#411e37"><circle cx="40" cy="16" r="7"/><circle cx="82" cy="37" r="7"/><circle cx="40" cy="31" r="7"/><circle cx="16" cy="52" r="7"/><circle cx="64" cy="52" r="7"/></g>
+   </svg>
+   <div><b id="region">Crown</b><div class="meter"><i id="local"></i></div></div>
+  </div>
+  <div id="rhythm" class="plate">
+   <b id="beat">Next nibble</b>
+   <div id="icons"></div>
+  </div>
+  <div id="hint" hidden></div>
+  <button id="hold" class="plate" aria-label="Hold to restrain Epsilon">
+   <svg><use href="#i-paw"/></svg>
+   <span><strong>Hold</strong><span class="meter"><i id="energy"></i></span><small>Enthusiasm</small></span>
+  </button>
+ </section>
+ <section id="result" class="panel" hidden>
+   <div class="headline"><h2 id="verdict"></h2></div>
+   <div id="report">
+    <h3 id="subtitle"></h3>
+    <div id="perfect"><b>Impeccable Grooming</b><br>For once, Epsilon respected Nova’s boundaries.</div>
+    <dl>
+     <div>Successful licks <b id="licks"></b></div><div>Successful nibbles <b id="nibbles"></b></div>
+     <div>Eye licks <b id="eyes"></b></div><div>Patience remaining <b id="remaining"></b></div>
+     <div>Time taken <b id="time"></b></div><div>Fleas removed <b>0</b></div>
+    </dl>
+   </div>
+   <div class="actions">
+     <button id="mainResult" class="primary"></button>
+     <button id="otherResult" class="home"></button>
+   </div>
+ </section>
+ <div id="tools">
+   <button id="audio" aria-label="Sound" aria-pressed="true"><svg><use href="#i-audio"/></svg></button>
+   <button id="pause" aria-label="Pause" hidden><svg><use href="#i-pause"/></svg></button>
+ </div>
+ <section id="shade" hidden>
+  <div id="guide" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+   <h2 id="pauseTitle">Paws for a break</h2>
+   <p>Groom the crown, neck, forehead and both cheeks. The five dots on Nova’s portrait turn mint when they’re done.</p>
+   <p><b>Aim</b> by dragging, moving the mouse, or using WASD or the arrow keys. Steer to the crown or neck before the teeth flash.</p>
+   <p><b>Hold</b> with a finger, mouse button or Space to delay the next lick. At full enthusiasm he’ll lick three times fast!</p>
+   <button id="resume" class="primary"><svg><use href="#i-play"/></svg>Resume</button>
+   <div><button id="restart">Restart</button><button class="home">Back to house</button></div>
+  </div>
+ </section>
+</main>
+<script src="grooming.js"></script>
+<script src="room.js"></script>
+<script src="cats.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
