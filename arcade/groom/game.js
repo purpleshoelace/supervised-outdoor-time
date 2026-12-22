@@ -152,8 +152,19 @@
     if(standalone)try{localStorage.setItem("sot.mute",muted?"1":"0")}catch{}
     $("audio").blur();
   };
+  // WebKit can send a mouse move at the position of a touch after the
+  // tapped menu disappears. Keep the last aim until a real mouse moves.
+  let touchEnd=null;
+  addEventListener("pointerup",e=>{
+    if(e.pointerType==="touch")touchEnd={x:e.clientX,y:e.clientY};
+  },true);
   function pointer(e){
     const {x,y,z}=camera;
+    if(e.pointerType==="mouse" && touchEnd){
+      if(e.type==="pointermove" && !e.buttons &&
+         Math.hypot(e.clientX-touchEnd.x,e.clientY-touchEnd.y)<3)return;
+      touchEnd=null;
+    }
     if(e.pointerType==="mouse"||e.pointerType==="pen"){
       g.pointer.x=x+e.clientX/z;g.pointer.y=y+e.clientY/z;
     }else if(e.pointerId===drag?.id){
