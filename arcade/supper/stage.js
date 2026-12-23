@@ -87,9 +87,10 @@ function makeSupperStage(canvas,fx,cook){
     new T.MeshBasicMaterial({color:0x75fff7,transparent:true,opacity:.94}));
   here.rotation.x=-PI/2;scene.add(here);
   const halo=here.clone();halo.material=here.material.clone();halo.material.color.setHex(0xffeb87);scene.add(halo);
-  const v=new T.Vector3();let width,height,pixel,dish;
-  function resize(){
+  const v=new T.Vector3();let width,height,pixel,dish,playBottom;
+  function resize(bottom=innerHeight){
     width=innerWidth;height=innerHeight;
+    playBottom=bottom;
     pixel=min(devicePixelRatio||1,2.35,2016/width,2080/height);
     renderer.setPixelRatio(pixel);renderer.setSize(width,height,false);
     fx.width=Math.round(width*pixel);fx.height=Math.round(height*pixel);
@@ -143,14 +144,20 @@ function makeSupperStage(canvas,fx,cook){
     const {state,time:t,age:a,level}=g,serving=state==="serve",spill=state==="spill";
     const aspect=width/height,wide=aspect>1&&height<=510;
     const zoom=serving?ease((a-.21)/1.16):0;
-    const playing=max(7.6/aspect,wide?9.41:10.47);
+    // On shorter touch screens reserve space for both thumbs, keeping
+    // the start rug above the buttons and the bowl below the score.
+    const deck=playBottom<height,tiltStart=aspect<.78?1.06:.983;
+    const room=max(.4*height,playBottom-min(120,.17*height)-8);
+    const playing=max(7.6/aspect,wide?9.41:10.47,deck?9.6*sin(tiltStart)*height/room:0);
     const span=mix(playing,max(2.16/aspect,wide?2.42:2.85),zoom);
     const ty=zoom*(wide?.28:-.12),tx=zoom*(wide?.5:-.26);
-    const tz=mix(wide?-.34:-.12,-4,zoom),tilt=mix(aspect<.78?1.06:.983,.5,zoom),angle=zoom*.64;
+    const startZ=wide?-.34:-.12;
+    const lift=deck?max(0,(4.6-startZ)*sin(tiltStart)+(.5-(playBottom-8)/height)*playing):0;
+    const tz=mix(startZ,-4,zoom),tilt=mix(tiltStart,.5,zoom),angle=zoom*.64;
     const jolt=spill&&!reduced?.081*(1-ease(a*3.7))*sin(72*a):0;
     cam.position.set(tx+14*sin(angle)*cos(tilt)+jolt,ty+14*sin(tilt),tz+14*cos(angle)*cos(tilt));
     cam.lookAt(tx,ty,tz);
-    cam.left=-span*aspect*.5;cam.right=-cam.left;cam.top=span*.5;cam.bottom=-cam.top;
+    cam.left=-span*aspect*.5;cam.right=-cam.left;cam.top=span*.5-lift*(1-zoom);cam.bottom=cam.top-span;
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     set.update(t);
     const eaten=feedback==="eat"?ease((a-1.68)/2.55):0;

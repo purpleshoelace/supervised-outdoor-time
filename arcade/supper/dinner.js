@@ -24,7 +24,7 @@
     return dishes.find(d=>(n-=d.weight)<0);
   }
   const sniff=(food,goal)=>food.id===goal.id?"eat":food.traits.filter(t=>goal.traits.includes(t)).length;
-  const limits={step:.195,tick:1/120};
+  const limits={step:.17,tick:1/120};
   // Cats weave through the whole kitchen, changing lanes at each turn.
   // Position and direction come from the same path, including previews.
   const {sin,cos,PI,abs,min,max,hypot}=Math;
@@ -65,8 +65,10 @@
     };
   }
   function push(g,dx,dz) {
-    if(g.state!=="walk"||g.queue.length>=2)return;
-    g.queue.push([dx,dz]);
+    if(g.state!=="walk")return;
+    // Reserve the current move and only one turn ahead. A last-second
+    // correction replaces the pending turn, even between render frames.
+    g.queue[g.step?0:Math.min(1,g.queue.length)]=[dx,dz];
   }
   // The round capsule ends just behind a cat's nose. Tails, flying ears
   // and sleeves are deliberately forgiving. Only feet can trip the cook.

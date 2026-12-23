@@ -72,3 +72,21 @@ blocked.z=2;push(blocked,0,-1);advance(blocked,1);
 assert.equal(blocked.step,null);
 assert.equal(blocked.z,2);
 console.log("Four clean crossings, safe start and finish, scoring, blocking and spill recovery passed.");
+
+// A queued turn can be corrected up to the frame the next step starts.
+const turn=fresh(1);
+push(turn,-1,0);
+advance(turn,1);
+push(turn,0,-1);
+push(turn,1,0);
+assert.deepEqual(turn.queue,[[1,0]]);
+advance(turn,80);
+assert.deepEqual([turn.x,turn.z,turn.moves],[0,4,2]);
+// Multiple taps between frames must not discard the very first press.
+const fast=fresh(1);
+push(fast,-1,0);
+push(fast,0,-1);
+push(fast,-1,0);
+advance(fast,80);
+assert.deepEqual([fast.x,fast.z,fast.moves],[-2,4,2]);
+console.log("Turn correction and rapid taps passed.");

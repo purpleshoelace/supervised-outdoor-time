@@ -28,7 +28,7 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 At **30 shared hearts**, play as Epsilon and choose **House wishes → Meow for wet food** or tap the heart at the upstairs pink bowl. Choose **Open cupboard** to help Brian or Eylem pick dinner. **Maybe later** keeps the usual meal routine.
 
 - Pick a can or pouch and tap **Deliver**. You have four trips to find the one dish Epsilon wants. Check the **Clue book** for the traits and reactions from earlier trips.
-- Tap to step forward. Swipe to move one step in any direction. On a keyboard, use the arrows or WASD. Wait for an opening, step around the discarded plates and reach the pink bowl. The dots ahead of each moving obstacle show its path. If you spill, retry the same dish for free.
+- On a phone, sidestep with the left pair of arrows and go forward or back with the right pair. Tap for one square or hold to walk. Keep holding forward and tap a side arrow to dodge. You can also tap the floor to step forward, swipe in any direction, or use the arrow keys or WASD. Follow the dotted paths to spot gaps. A spill lets you retry the same dish for free.
 - Each sniff means one shared trait. If Epsilon tries to bury dinner, no traits match. If he eats, you win. Lotus and Reserve never win, but his reaction to them can still help.
 - Gold fish are optional. Each one earns 100 points, along with 100 for a clean delivery and 25 per new row. Winning earns 1,000 points plus 650 per unused trip.
 - **P**, **Esc** or the pause button opens the controls and lets you restart or leave. Choose **Back to house** after winning for Epsilon’s checkmark.

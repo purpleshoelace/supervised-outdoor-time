@@ -19971,7 +19971,7 @@ function offerSupper(order) {
     '<button class="main" id="pickDinner">Open cupboard</button></div></div>',
     { later: dismiss, pickDinner: () => openArcadeFrame({
       id: "supper", button: $("pickDinner"), title: "No, the Other One!",
-      query: "cook=" + who, loading: "Opening…",
+      query: "cook=" + who + "&v=2", loading: "Opening…",
       failed: () => { $("supperStory").textContent = "The cupboard wouldn’t open. Try the pink bowl again later."; },
       exit(data) {
         const h = s.house;

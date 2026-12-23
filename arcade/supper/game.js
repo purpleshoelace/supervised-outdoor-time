@@ -8,7 +8,9 @@
     if(!solo)parent.postMessage({type:"supper-"+type,...data},location.protocol==="file:"?"*":location.origin);
   };
   let goal,choice,journey,mode,history,stage,feedback,spills,won=false,paused=false,closed=false;
-  let lastFrame=0,debt=0,noticeEnd=0,contact=null,held=null,repeat=0,score,best=0;
+  let lastFrame=0,debt=0,noticeEnd=0,contact=null,repeat=0,score,best=0;
+  const held=new Map(),thumbs=$("thumbs"),buttons=[...thumbs.querySelectorAll("button")];
+  const touch=matchMedia("(any-pointer:coarse)").matches||navigator.maxTouchPoints>0;
   try{best=Number(localStorage.getItem("sot.supper.best"))||0}catch{}
   const sound=makeSupperSounds();
   let muted=params.get("sound")==="0";
@@ -21,7 +23,11 @@
     if(!solo&&e.source===parent&&(location.protocol==="file:"||e.origin===location.origin)&&
       e.data?.type==="supper-voice") sound.voice(e.data.meow);
   });
-  function clear(){contact=held=null;if(journey)journey.queue.length=0}
+  function clear(){
+    contact=null;held.clear();
+    for(const b of buttons)b.classList.remove("pressed");
+    if(journey)journey.queue.length=0;
+  }
   function home(){
     closed=true;sound.close();if(solo)location.href="../../index.html";else post("exit",{won});
   }
@@ -73,7 +79,6 @@
   function announce(msg,seconds=1.3){
     $("notice").textContent=msg;noticeEnd=journey.time+seconds;
   }
-  const touch=()=>matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints;
   function tally(){
     $("points").textContent=score+journey.points;
     $("fish").innerHTML=journey.fish.map(f=>'<svg class="'+(f.collected?"caught":"")+
@@ -81,14 +86,20 @@
       '<circle cx="23" cy="10" r="2" fill="#352433"/></svg>').join("");
   }
   function hint(){
-    $("tips").innerHTML=journey.moves&&journey.age>2.7?"":
-      '<b>Reach the pink bowl · Fish are a bonus</b><br>'+(touch()?"Tap to step · Swipe to sidestep or back up":"Arrows or WASD to step · Wait for a gap");
+    $("tips").innerHTML=journey.moves&&journey.age>2.7?"":touch?
+      "<b>Reach the pink bowl</b><br>Tap or hold the arrows":
+      "<b>Reach the pink bowl · Fish are a bonus</b><br>Arrows or WASD to step · Wait for a gap";
+  }
+  function resize(){
+    if(!stage)return;
+    const deck=touch&&!thumbs.hidden&&!$("road").hidden&&matchMedia("(max-aspect-ratio: 13/10)").matches;
+    stage.resize(deck?thumbs.getBoundingClientRect().top:innerHeight);
   }
   function loadStage(){
     if(stage)return true;
     try{
       stage=makeSupperStage($("scene"),$("fx"),cook);
-      stage.resize();
+      resize();
       return true;
     }catch(e){
       console.error(e);
@@ -103,6 +114,7 @@
     lastFrame=0;debt=0;
     $("pantry").hidden=$("result").hidden=true;
     $("road").hidden=$("scene").hidden=$("fx").hidden=false;
+    thumbs.hidden=!touch;resize();
     $("journey").textContent="Trip "+journey.level+" / 4";
     $("carrying").textContent=choice.name;
     $("cargo").innerHTML=SupperCan(choice.id);
@@ -157,7 +169,10 @@
       '<p><b>One craving, four trips.</b> Check the traits on each dish. Epsilon wants the same dinner until the round ends.</p>'+
       '<p><b>'+rule+'</b> If he buries it right away, nothing matches. If he eats, you win!</p>'+
       '<p>Lotus and Reserve always go untouched. A sniff still counts. He rarely goes for rabbit or Tiki chicken.</p>'+
-      '<p><b>Carry the food to the pink bowl.</b> Tap for one step, swipe to move in any direction, or use the arrow keys or WASD. Wait for a gap and step around old plates. A spill costs no guess.</p>'+
+      '<p><b>Reach the pink bowl.</b> '+(touch?
+        'Tap an arrow for one step or hold to walk. Hold forward and tap a side arrow to dodge. You can still tap the floor to advance or swipe in any direction.':
+        'Use the arrow keys or WASD. Hold to walk and tap a side direction to dodge.')+
+      ' Step around old plates. A spill costs no guess.</p>'+
       '<p><b>Bonus points.</b> Each new row earns 25. Gold fish and a spill-free trip earn 100 each. A win earns 1,000 plus 650 per unused trip.'+(best?" Best score · "+best:"")+'</p>';
     $("resume").textContent=book?"Back to cupboard":"Resume";
     $("options").hidden=book;$("shade").hidden=false;
@@ -176,8 +191,46 @@
     if(solo)try{localStorage.setItem("sot.mute",+muted)}catch{}
   };
   $("deliver").onclick=deliver;
+  const dirs={arrowup:[0,-1],w:[0,-1]," ":[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};
+  // Each thumb owns its own hold. The most recent press takes priority,
+  // so a side tap can interrupt a run without lifting the forward thumb.
+  function highlight(){
+    const active=new Set(held.values());
+    for(const b of buttons)b.classList.toggle("pressed",active.has(b.dataset.dir));
+  }
+  function press(id,key){
+    held.delete(id);held.set(id,key);
+    repeat=.265;
+    push(journey,...dirs[key]);
+    highlight();
+  }
+  function release(id){
+    if(!held.delete(id))return;
+    highlight();
+  }
+  function canWalk(){return !paused&&mode==="road"&&journey.state==="walk"}
+  thumbs.addEventListener("pointerdown",e=>{
+    e.stopPropagation();
+    const button=e.target.closest("button");
+    if(!button||!canWalk()||e.button!==0)return;
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    press(e.pointerId,button.dataset.dir);
+  });
+  thumbs.addEventListener("pointermove",e=>{
+    if(!held.has(e.pointerId))return;
+    const button=document.elementFromPoint(e.clientX,e.clientY)?.closest("#thumbs button");
+    if(button&&held.get(e.pointerId)!==button.dataset.dir)press(e.pointerId,button.dataset.dir);
+  });
+  for(const type of ["pointerup","pointercancel","lostpointercapture"])
+    thumbs.addEventListener(type,e=>release(e.pointerId));
+  thumbs.addEventListener("click",e=>{
+    // Keyboard and assistive clicks do not produce a pointerdown.
+    const button=e.target.closest("button");
+    if(button&&e.detail===0&&canWalk())push(journey,...dirs[button.dataset.dir]);
+  });
   $("road").addEventListener("pointerdown",e=>{
-    if(paused||mode!=="road"||journey.state!=="walk"||contact||e.button!==0)return;
+    if(!canWalk()||contact||e.button!==0)return;
     e.preventDefault();$("road").setPointerCapture(e.pointerId);
     contact={id:e.pointerId,x:e.clientX,y:e.clientY};
   });
@@ -188,21 +241,19 @@
     else if(Math.abs(x)>Math.abs(y))push(journey,Math.sign(x),0);
     else push(journey,0,Math.sign(y));
   });
-  $("road").addEventListener("pointercancel",clear);
-  const dirs={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};
+  for(const type of ["pointercancel","lostpointercapture"])
+    $("road").addEventListener(type,e=>{if(contact?.id===e.pointerId)contact=null});
   addEventListener("keydown",e=>{
     const key=e.key.toLowerCase();if(e.altKey||e.ctrlKey||e.metaKey)return;
     if(key==="escape"||key==="p"){
       e.preventDefault();if(!e.repeat)paused?resume():pause();return;
     }
     if(paused)return;
-    if(mode==="road"&&(dirs[key]||key===" ")){
+    if(mode==="road"&&dirs[key]){
       e.preventDefault();
-      if(!e.repeat&&journey.state==="walk"){
-        held=key;repeat=.285;push(journey,...(dirs[key]||[0,-1]));
-      }
+      if(!e.repeat&&canWalk())press(key,key);
     }else if(mode==="pantry"){
-      if(dirs[key]){
+      if(dirs[key]&&key!==" "){
         e.preventDefault();
         const [dx,dy]=dirs[key];
         let n=choice.id+(dx||dy*4);
@@ -214,12 +265,12 @@
       else if(key==="b")pause(true);
     }else if(mode==="result"&&key==="enter"&&!e.repeat&&!(e.target instanceof HTMLButtonElement))$("next").click();
   });
-  addEventListener("keyup",e=>{if(held===e.key.toLowerCase())held=null});
+  addEventListener("keyup",e=>release(e.key.toLowerCase()));
   addEventListener("pointerdown",()=>sound.start(),true);
   addEventListener("keydown",()=>sound.start(),true);
   addEventListener("blur",clear);
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&!paused)pause()});
-  addEventListener("resize",()=>{if(stage){stage.resize();if(journey)stage.draw(journey,feedback)}});
+  addEventListener("resize",()=>{resize();if(journey)stage.draw(journey,feedback)});
   function event(name){
     const g=journey;
     if(name==="row"||name==="fish"||name==="serve")tally();
@@ -232,15 +283,19 @@
     } else if(name==="plate")announce("Step around the plate",.84);
     else if(name==="side")announce(g.x<0?"Bowl to the right →":"← Bowl to the left",1);
     else if(name==="serve"){
-      clear();$("notice").textContent=$("tips").textContent="";sound.play("serve");
-    } else if(name==="step")sound.play("step");
+      clear();thumbs.hidden=true;$("notice").textContent=$("tips").textContent="";sound.play("serve");
+    } else if(name==="step"){
+      sound.play("step");
+      if(touch&&navigator.vibrate)navigator.vibrate(8);
+    }
     else if(name==="reset")hint();
   }
   function tick(dt){
     const g=journey,t=g.age;
-    if(held&&g.state==="walk"&&(repeat-=dt)<=0){
-      if(!g.queue.length)push(g,...(dirs[held]||[0,-1]));
-      repeat+=limits.step;
+    // Repeat only at rest. A release never leaves an automatic step queued.
+    if(held.size&&g.state==="walk"&&(repeat-=dt)<=0&&!g.step&&!g.queue.length){
+      push(g,...dirs[Array.from(held.values()).at(-1)]);
+      repeat=limits.step;
     }
     update(g,dt,event);
     if(g.state==="walk"){
