@@ -17984,6 +17984,26 @@ function zoomSpan(span, steps, ratio) {
   return clamp(span * 1.2 ** steps, Math.max(1.2, 1.16 / ratio), Math.max(15, 9.7 / ratio));
 }
 
+// Only scripted close-ups need to cut away foreground rooms. Keep the house
+// intact while zooming, orbiting or waiting at the fridge or on the table.
+function roomCutaway(cam, ratio, action, manual) {
+  if (!action || manual || cam.span >= Math.max(4.5, 3.6 / ratio)) return false;
+  return !["fridge", "jumpTable", "treats", "wetFood"].includes(action.id);
+}
+
+// Project the room's bounds onto the camera axes, including tall furniture.
+// A shallow or rotated shot can see much farther than a top-down floor crop.
+function roomInView(cam, ratio, x, z, w, d) {
+  const ca = Math.cos(cam.angle), sa = Math.sin(cam.angle);
+  const dx = x + w / 2 - cam.x, dz = z + d / 2 - cam.z;
+  const width = w * Math.abs(ca) + d * Math.abs(sa);
+  if (Math.abs(dx * ca - dz * sa) > (cam.span * ratio + width) / 2 + 0.5) return false;
+  const cy = Math.cos(cam.pitch), sy = Math.sin(cam.pitch);
+  const depth = w * Math.abs(sa) + d * Math.abs(ca);
+  const y = (1.5 - cam.y) * cy - (dx * sa + dz * ca) * sy;
+  return Math.abs(y) <= (cam.span + depth * Math.abs(sy) + 3 * Math.abs(cy)) / 2 + 0.5;
+}
+
 function feedingView(s, ratio, manualSpan = null) {
   const h = s.human;
   const rail = h.mode === "peanuts" ? clamp((h.p[2] - 2.38) / 1.2) : 1;
@@ -18957,7 +18977,9 @@ function houseScene(brush, home, f, overview, eye, time) {
     atPost,
     climbing: !overview && !!home.travel,
   });
-  if (overview || !home.task) {
+  const ratio = innerWidth / innerHeight;
+  const cut = !overview && cam && roomCutaway(cam, ratio, home.task?.a, manualSpan != null || orbit != null);
+  if (!cut) {
     if (!f) {
       insideDoor(
         brush,
@@ -18986,15 +19008,13 @@ function houseScene(brush, home, f, overview, eye, time) {
   // Only build furnishings near the camera during ordinary play.
   const visible = (x, z, w, d, room) => {
     if (overview || !cam) return true;
-    // Cut away nearer rooms that would mask a close-up through a wall.
-    if (home.task?.a.room === "closet") return room === "closet";
-    if (home.task?.a.id === "bay") return room === "living";
-    if (home.task?.a.room === "office") return room === "office";
-    if (home.task?.a.room === "dining") return room === "dining";
-    if (home.task && (z > eye[2] || (home.task.a.id === "table" && x < 5))) return false;
-    const dx = ((cam.span * innerWidth) / innerHeight) * 0.54 + 1.25,
-      dz = cam.span * 0.76 + 2.15;
-    return x < cam.x + dx && x + w > cam.x - dx && z < cam.z + dz && z + d > cam.z - dz;
+    if (cut) {
+      const { id, room: target } = home.task.a;
+      if (id === "bay") return room === "living";
+      if (target === "closet" || target === "office" || target === "dining") return room === target;
+      if (z > eye[2]) return false;
+    }
+    return roomInView(cam, ratio, x, z, w, d);
   };
   homeFurnishings(f, brush, null, visible, time, !overview, atPost, !!sofaMovie);
 }
