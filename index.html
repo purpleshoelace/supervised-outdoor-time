@@ -4227,9 +4227,10 @@ function makeAudio() {
     const sleeping = listener.action === "sleep" || listener.action === "lap";
     const purr = playing("purr");
     const close = min(1, 1.8 / span);
-    if (sleeping) {
+    const nuzzle = h.night.loudPurr;
+    if (sleeping || nuzzle) {
       if (purr && !purr.source.loop) purr.source.loop = true;
-      ambience("purr", close);
+      ambience("purr", nuzzle ? max(sleeping ? close : 0, 2.6 * proximity(nuzzle)) : close);
     } else if (purr?.source.loop) fade(purr);
     else if (purr) adjust(purr, close * proximity(purr.actor));
 
@@ -14217,7 +14218,7 @@ const bedtimeJobs = {
   tuckIn: ["bedroom", 3.14, 0.9, 0, "catch", "Set Epsilon on Eylem"],
 };
 
-function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
+function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown }) {
   const stages = ["brush", "scoopLeft", "scoopRight", "eylemBed", "collectCat", "tuckIn",
     "brianBrush", "brianBed", "nova", "masks", "sleep"];
   const cat = name => s.cats.find(c => c.name === name).inside;
@@ -14226,9 +14227,12 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
   const nightOf = () => Math.floor((s.sky.minutes - 360) / 1440);
   const bed = (x, z, y) => homePoint("bedroom", x, z, y);
   const orange = c => c.name === "Epsilon";
-  const anchor = c => bed(1.44, orange(c) ? 1.64 : 2.2, 0);
+  const chin = () => bed(3.1, 2.46, 1.06);
+  const purrSeconds = 4, curlSeconds = 1.2;
+  const onBrian = m => m?.a?.id === "sleepOnBrian";
+  const anchor = (c, late) => bed(1.44, late ? 2.56 : orange(c) ? 1.64 : 2.2, 0);
   const napId = c => orange(c) ? "sleepOnEylem" : "sleepBesideEylem";
-  let stage, day, elapsed, waiting, fade, following;
+  let stage, day, elapsed, waiting, fade, following, missedPickup;
   function enter(next) {
     stage = next;
     elapsed = waiting = 0;
@@ -14239,8 +14243,10 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
     enter(null);
     fade = 0;
     following = true;
+    missedPickup = false;
     if (!bedtime(s.sky)) return;
     if (saved?.day === day && stages.includes(saved.stage)) {
+      missedPickup = saved.missedPickup === true;
       // A save during the carry resumes from the last safe floor position.
       enter(saved.stage === "tuckIn" ? "collectCat" : saved.stage);
       elapsed = Number.isFinite(saved.elapsed) ? clamp(saved.elapsed, 0, 60) : 0;
@@ -14270,8 +14276,8 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
     }
     return { floor: c.floor, feet: c.p.slice(), yaw: 0 };
   }
-  function start(c, mode) {
-    const a = { id: napId(c), night: true, p: anchor(c), room: "bedroom", floor: 1,
+  function start(c, mode, late = false) {
+    const a = { id: late ? "sleepOnBrian" : napId(c), night: true, p: anchor(c, late), room: "bedroom", floor: 1,
       label: "Bedtime", anim: "sleep", leg: 1, hearts: 0 };
     const m = { a, mode, time: 0, duration: 3 };
     if (c === h.p) h.task = m;
@@ -14286,6 +14292,19 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
     if (s.social || c.floor < 0 || visitOf(c) || c.motion || c.paws || c.speed || s.rescue.active) return false;
     return c !== h.p || !(h.travel || h.target || h.waiting || h.restTime > 0 || h.departing);
   }
+  // A missed pickup belongs to this night only. Finish timed wishes normally.
+  // Release a lap before asking its owner to walk to the bedroom.
+  function joinBrian(eps, b) {
+    const m = visitOf(eps);
+    const ready = resting(b, "brianBed");
+    if (m?.sleeping && !m.roll && (m.lap || ready)) {
+      m.settledForBed = m.settled || h.familyVisit(m);
+      hopDown(m);
+    } else if (ready && free(eps)) {
+      missedPickup = false;
+      start(eps, "walk", true);
+    }
+  }
   function tick(dt) {
     const e = s.human.inside, b = s.brian.inside;
     if (!bedtime(s.sky)) {
@@ -14297,6 +14316,8 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
       if (!stage) enter(s.sky.hour < 22.5 ? "brush" : "eylemBed");
     }
     elapsed += dt;
+    const eps = cat("Epsilon"), nova = cat("Nova");
+    if (missedPickup && stage !== "eylemBed") joinBrian(eps, b);
     if (stage === "sleep") {
       fade = clamp(fade + dt / 1.8);
       return;
@@ -14305,7 +14326,6 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
       if (elapsed > 4.5) enter("sleep");
       return;
     }
-    const eps = cat("Epsilon"), nova = cat("Nova");
     const timeForBed = s.sky.hour >= 22.5 || s.sky.hour < 6;
     if (stage === "nova") {
       if (!waiting && free(nova)) {
@@ -14313,7 +14333,9 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
         waiting = 1;
       }
       const m = visitOf(nova);
-      if (m?.a.night && !m.sleeping && elapsed < 38) return;
+      const late = visitOf(eps);
+      if (elapsed < 38 && ((m?.a.night && !m.sleeping) ||
+          (onBrian(late) && !late.sleeping) || (missedPickup && late?.leaving))) return;
       if (m?.sleeping || elapsed > 5) enter("masks");
       return;
     }
@@ -14338,28 +14360,38 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
       return;
     }
     // Supervision and occupied laps take priority over the clock.
+    if (timeForBed && (h.pinned(e) || e.floor < 0)) {
+      missedPickup = true;
+      return enter("brianBed");
+    }
     if (stage === "eylemBed") {
       if (resting(e, stage) && timeForBed) {
         h.releaseTVLap();
         const cushion = eps === h.q && h.onSofa(eps.job) && eps.spot;
-        if ((free(eps) || (cushion && !s.rescue.active && !s.social)) &&
+        if (!free(eps) && !(cushion && !s.rescue.active && !s.social)) missedPickup = true;
+        if (!missedPickup &&
             b.floor >= 0 && !h.pinned(b) && b.goal !== "outside") {
           const m = start(eps, "wait");
           if (cushion) m.cushion = cushion.slice();
           enter("collectCat");
-        } else if ((waiting += dt) > 3) enter("brianBrush");
-      } else if (timeForBed && (h.pinned(e) || e.floor < 0)) enter("brianBed");
+        } else if ((waiting += dt) > 3) {
+          missedPickup = true;
+          enter("brianBrush");
+        }
+      }
       return;
     }
     if (resting(e, stage) && e.age >= (stage === "brush" ? 2.6 : 1.6))
       enter(stages[stages.indexOf(stage) + 1]);
-    if (timeForBed && (h.pinned(e) || e.floor < 0)) enter("brianBed");
   }
   // Separate lanes keep the cats apart as they walk down the duvet.
   function place(c, step) {
-    const left = orange(c);
-    if (!step) return left && s.human.inside.action === "doze"
-      ? bed(2.99, 1.64, 1.069) : bed(2.99, left ? 1.45 : 2.12, 0.811);
+    const late = onBrian(visitOf(cat("Epsilon")));
+    // Epsilon stays on Brian’s side on nights he walked up himself.
+    const left = orange(c) !== late;
+    if (!step && late && orange(c)) return bed(2.99, 2.56, 1.069);
+    if (!step) return orange(c) && s.human.inside.action === "doze"
+      ? bed(2.99, 1.64, 1.069) : bed(2.99, orange(c) ? 1.45 : 2.12, 0.811);
     const side = left ? -1 : 1;
     return bed(step === 1 ? 2.52 : 2.13 + 0.06 * ((day + step + Number(left)) % 3),
       2.1 + side * (step === 1 ? 0.32 : step === 2 ? 0.58 : 0.33), step === 1 ? 0.985 : 0.891);
@@ -14372,14 +14404,14 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
   }
   function settle(m, c, restored = false) {
     c.p = m.a.p.slice();
-    m.spot = c.spot = place(c, position(c));
+    m.spot = c.spot = place(c, onBrian(m) && !restored ? 0 : position(c));
     c.yaw = orange(c) ? 1.36 : -1.25;
     m.time = 1.5;
     m.mode = "rest";
     m.settled = m.sleeping = true;
     pose(c, "sleep");
     if (!restored) {
-      play("purr", null, c);
+      if (!onBrian(m)) play("purr", null, c);
       signal("save");
     }
   }
@@ -14431,6 +14463,19 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
           m.stairTime = null;
           route(c, m);
         }
+      } else if (onBrian(m)) {
+        // Land on the duvet first, then pad up to Brian's chin.
+        const climb = seatClimb(c.p, bed(2.09, 2.56, 0.89), chin(),
+          clamp((m.time += dt) / 2.2), false);
+        const { action, ...motion } = climb;
+        Object.assign(c, motion);
+        c.stride += dt * 17;
+        pose(c, action);
+        if (m.time >= 2.2) {
+          m.mode = "purr";
+          m.time = 0;
+          play("purr", null, c);
+        }
       } else {
         const u = clamp(m.time += dt);
         c.spot = blend(c.p, place(c, 0), u);
@@ -14441,6 +14486,14 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
         pose(c, "leap");
         if (u === 1) settle(m, c);
       }
+      return false;
+    }
+    if (m.mode === "purr") {
+      const curl = smoothStep(((m.time += dt) - purrSeconds) / curlSeconds);
+      c.spot = blend(chin(), place(c, 0), curl);
+      c.yaw = 1.31 + 0.05 * curl;
+      pose(c, curl > 0 ? "sleep" : "rub");
+      if (curl === 1) settle(m, c);
       return false;
     }
     const target = place(c, position(c));
@@ -14464,7 +14517,9 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
       const e = s.human.inside, b = s.brian.inside;
       let actor;
       if (["brush", "scoopLeft", "scoopRight", "eylemBed"].includes(stage)) actor = e;
-      else if (stage === "nova") actor = cat("Nova");
+      else if (onBrian(h.task) && h.task.mode === "walk" && !h.task.time)
+        return { at: h.p.spot || h.p.p, cat: true };
+      else if (stage === "nova" && !onBrian(visitOf(cat("Epsilon")))) actor = cat("Nova");
       else actor = b;
       if (actor.floor !== 1 || h.pinned(actor)) return;
       if (stage === "sleep" || stage === "masks" || actor.action === "doze" ||
@@ -14472,15 +14527,29 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
           (stage === "tuckIn" && resting(b, stage))) return { bed: true, at: bed(2.99, 2.1, 0.85) };
       return { at: actor.spot || actor.p, cat: actor === cat("Nova"), scoop: actor.action === "scoop" };
     },
-    save: () => stage ? { stage, elapsed, day } : undefined,
+    get loudPurr() {
+      const eps = cat("Epsilon"), m = visitOf(eps);
+      return m?.mode === "purr" && m.time < purrSeconds ? eps : null;
+    },
+    save() {
+      if (!stage) return;
+      const m = visitOf(cat("Epsilon"));
+      const pending = missedPickup || (onBrian(m) && m.mode === "walk");
+      return { stage, elapsed, day, missedPickup: pending || undefined };
+    },
     get scheduled() { return !!stage && stage !== "sleep"; },
     get dark() { return fade === 1; },
     get fade() { return fade || 0; },
     get mask() { return stage === "sleep" ? 1 : stage === "masks" ? smoothStep((elapsed - 1.9) / 1.55) : 0; },
-    waitingFor: c => stage && stage !== "sleep" && stage !== "masks" &&
+    waitingFor: c => (missedPickup && orange(c)) || stage && stage !== "sleep" && stage !== "masks" &&
       (!orange(c) || !["brianBrush", "brianBed", "nova"].includes(stage)),
     resume(c, data) {
       if (!stage || c.floor < 0) return false;
+      if (orange(c) && data.comingToBed && resting(s.brian.inside, "brianBed")) {
+        missedPickup = false;
+        start(c, "walk", true);
+        return true;
+      }
       if (orange(c) && (stage === "collectCat" || stage === "tuckIn") && !data.nap) {
         start(c, "wait");
         return true;
@@ -14489,8 +14558,14 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
         start(c, "walk");
         return true;
       }
-      if (data.nap !== napId(c) || c.floor !== 1 || dist(c.p, anchor(c)) > 0.2) return false;
-      settle(start(c, "rest"), c, true);
+      if (orange(c) && c.floor === 1 && Number.isFinite(data.purring) &&
+          dist(c.p, anchor(c, true)) <= 0.2 && resting(s.brian.inside, "brianBed")) {
+        start(c, "purr", true).time = clamp(data.purring, 0, purrSeconds + curlSeconds);
+        return true;
+      }
+      const late = orange(c) && data.nap === "sleepOnBrian";
+      if ((!late && data.nap !== napId(c)) || c.floor !== 1 || dist(c.p, anchor(c, late)) > 0.2) return false;
+      settle(start(c, "rest", late), c, true);
       return true;
     },
   };
@@ -15149,7 +15224,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   const feeding = home.feeding = createFeeding(s, home, {
     pose, aim, play, signal, say, send, poseChore, grant, availableHuman: a => availableHuman(a),
   });
-  const night = home.night = createBedtime(s, home, { pose, play, signal, setFloor, stairStep });
+  const night = home.night = createBedtime(s, home, { pose, play, signal, setFloor, stairStep, hopDown });
   const zoomies = home.zoomies = createZoomies(s, home, available.find(a => a.id === "duvet"),
     { follow, stairStep, pose, say, play });
   const parcel = home.parcel = createParcel(s, home, available.find(a => a.id === "carton"), { pose, play, say, poseChore });
@@ -15642,6 +15717,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     if (m?.a.night) {
       if (m.sleeping) data.nap = m.a.id;
       if (m.mode === "walk") data.comingToBed = true;
+      if (m.mode === "purr") data.purring = m.time;
       return;
     }
     if (!m?.sleeping || cat.action !== "sleep") return;
@@ -16149,7 +16225,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       if (m.time < m.duration) return false;
       pose(c, "idle");
       c.spot = null;
-      if (m.leaving && epsilonOnly(a)) return true;
+      if (m.leaving && (epsilonOnly(a) || m.settledForBed)) return true;
     }
     if (m.goAway || m.washAt != null) return true;
     if (a === jumpTable) return true;
