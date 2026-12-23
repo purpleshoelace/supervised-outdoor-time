@@ -61,7 +61,7 @@
     return {
       level,plates:dishesOnFloor.slice(0,level-1),kinds:["Epsilon","ball","Nova","vacuum"].slice(0,max(2,level)),
       fish:fishPaths[level-1].map(([x,z])=>({x,z,collected:false})),points:0,bestRow:4,
-      clock:0,time:0,age:0,state:"walk",spills:0,x:0,z:4,yaw:PI,step:null,queue:[],moves:0,hit:"",pace:1
+      clock:0,time:0,age:0,state:"walk",x:0,z:4,yaw:PI,step:null,queue:[],moves:0,hit:""
     };
   }
   function push(g,dx,dz) {
@@ -85,15 +85,7 @@
   }
   function update(g,dt,event=()=>{}) {
     g.time+=dt; g.age+=dt;
-    g.clock+=dt*g.pace*(g.state==="spill"?.35:1);
-    if(g.state==="spill"){
-      if(g.age>1.06) {
-        g.x=0;g.z=4;g.yaw=PI;g.age=0;g.state="walk";g.step=null;
-        g.pace=max(.66,1-.085*max(0,g.spills-1));
-        event("reset");
-      }
-      return;
-    }
+    g.clock+=dt*(g.state==="spill"?.35:1);
     if(g.state!=="walk")return;
     if(!g.step && g.queue.length) {
       const [dx,dz]=g.queue.shift(),x=g.x+dx,z=g.z+dz;
@@ -116,7 +108,7 @@
         if(token){token.collected=true;g.points+=points.fish;event("fish")}
         if(!g.x&&g.z===-4){
           g.state="serve";g.age=0;g.queue.length=0;
-          if(!g.spills)g.points+=points.clean;
+          g.points+=points.clean;
           event("serve");return;
         }
         if(g.z===-4)event("side");
@@ -124,7 +116,7 @@
     } else turn(g,PI,dt);
     for(const kind of g.kinds){
       if(contact(g.x,g.z,path(kind,g.level,g.clock))){
-        g.spills++;g.hit=kind;g.state="spill";g.age=0;g.queue.length=0;event("spill");return;
+        g.hit=kind;g.state="spill";g.age=0;g.step=null;g.queue.length=0;event("spill");return;
       }
     }
   }

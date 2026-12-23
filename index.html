@@ -18186,7 +18186,7 @@ const goals = [
     complete: "Nova was already clean, but she appreciates the effort." },
   { id: "supper", title: "No, the Other One!", character: "Epsilon", need: 30,
     locked: "Earn 30 hearts to find out what Epsilon wants for dinner.",
-    hint: "As Epsilon, meow for wet food at the pink bowl upstairs. Dodge the cats and find his dinner in four tries.",
+    hint: "As Epsilon, meow for wet food at the pink bowl upstairs. Dodge the cats and find his dinner in four turns.",
     complete: "Exactly what I wanted. Yesterday." },
 ];
 const goalCount = (done) => goals.filter(g => done[g.id]).length;
@@ -19966,12 +19966,12 @@ function offerSupper(order) {
     '<div class="encounter"><small>By the pink bowl</small>' +
     '<h2 id="heading">No, the Other One!</h2>' +
     '<p id="supperStory">Epsilon is starving. Apparently, only one of thirteen dinners will do. Help ' +
-    who + ' find it in four trips across the kitchen.</p>' +
+    who + ' find it in four turns. Each spill costs a turn.</p>' +
     '<div class="answers"><button id="later">Maybe later</button>' +
     '<button class="main" id="pickDinner">Open cupboard</button></div></div>',
     { later: dismiss, pickDinner: () => openArcadeFrame({
       id: "supper", button: $("pickDinner"), title: "No, the Other One!",
-      query: "cook=" + who + "&v=2", loading: "Opening…",
+      query: "cook=" + who + "&v=3", loading: "Opening…",
       failed: () => { $("supperStory").textContent = "The cupboard wouldn’t open. Try the pink bowl again later."; },
       exit(data) {
         const h = s.house;

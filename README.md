@@ -27,10 +27,11 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 
 At **30 shared hearts**, play as Epsilon and choose **House wishes → Meow for wet food** or tap the heart at the upstairs pink bowl. Choose **Open cupboard** to help Brian or Eylem pick dinner. **Maybe later** keeps the usual meal routine.
 
-- Pick a can or pouch and tap **Deliver**. You have four trips to find the one dish Epsilon wants. Check the **Clue book** for the traits and reactions from earlier trips.
-- On a phone, sidestep with the left pair of arrows and go forward or back with the right pair. Tap for one square or hold to walk. Keep holding forward and tap a side arrow to dodge. You can also tap the floor to step forward, swipe in any direction, or use the arrow keys or WASD. Follow the dotted paths to spot gaps. A spill lets you retry the same dish for free.
+- Pick a can or pouch and tap **Deliver**. You have four turns to find the one dish Epsilon wants. Check the **Clue book** for the traits and reactions from earlier deliveries.
+- **A spill costs one turn.** You keep your points but get no clue. If you have turns left, you can retry that dish or pick another. Only a refusal makes the crossing harder.
+- On a phone, sidestep with the left pair of arrows and go forward or back with the right pair. Tap for one square or hold to walk. Keep holding forward and tap a side arrow to dodge. You can also tap the floor to step forward, swipe in any direction, or use the arrow keys or WASD. Follow the dotted paths to spot gaps.
 - Each sniff means one shared trait. If Epsilon tries to bury dinner, no traits match. If he eats, you win. Lotus and Reserve never win, but his reaction to them can still help.
-- Gold fish are optional. Each one earns 100 points, along with 100 for a clean delivery and 25 per new row. Winning earns 1,000 points plus 650 per unused trip.
+- Gold fish are optional. Each one earns 100 points, along with 100 for a clean delivery and 25 per new row. Winning earns 1,000 points plus 650 per unused turn.
 - **P**, **Esc** or the pause button opens the controls and lets you restart or leave. Choose **Back to house** after winning for Epsilon’s checkmark.
 
 You can also [practice the dinner game](arcade/supper/index.html) without changing your adventure. Run `node arcade/supper/checks.cjs` to test the puzzle and crossings.

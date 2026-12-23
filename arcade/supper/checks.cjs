@@ -29,7 +29,7 @@ function possible(left,turns,choices=left){
   });
 }
 for(const dish of dishes)assert(possible(dinners,4,[dish]),dish.name);
-console.log("All 13 opening dishes have a four-trip strategy.");
+console.log("All 13 opening dishes have a four-turn strategy with clean deliveries.");
 
 function advance(g,n){
   for(let i=0;i<n;i++)update(g,limits.tick);
@@ -48,7 +48,6 @@ for(const [level,delay,input] of [
 ]){
   const g=route(level,delay,input);
   assert.equal(g.state,"serve");
-  assert.equal(g.spills,0);
   assert.equal(g.points,8*points.row+points.clean+points.fish*g.fish.filter(f=>f.collected).length);
   assert.equal(g.plates.length,level-1);
   assert(g.fish.every(f=>!g.plates.some(([x,z])=>x===f.x&&z===f.z)));
@@ -63,15 +62,18 @@ for(const [level,delay,input] of [
 assert(points.unused>8*points.row+points.clean+3*points.fish);
 const spill=route(1,0,"uuuu");
 assert.equal(spill.state,"spill");
-assert.equal(spill.spills,1);
+const stopped=[spill.x,spill.z,spill.points];
+assert.equal(spill.points,(4-spill.bestRow)*points.row+spill.fish.filter(f=>f.collected).length*points.fish);
 push(spill,1,0);
 advance(spill,132);
-assert.deepEqual([spill.x,spill.z,spill.level,spill.state],[0,4,1,"walk"]);
+assert.equal(spill.state,"spill");
+assert.deepEqual([spill.x,spill.z,spill.points],stopped);
+assert.deepEqual(spill.queue,[]);
 const blocked=fresh(2);
 blocked.z=2;push(blocked,0,-1);advance(blocked,1);
 assert.equal(blocked.step,null);
 assert.equal(blocked.z,2);
-console.log("Four clean crossings, safe start and finish, scoring, blocking and spill recovery passed.");
+console.log("Four clean crossings, safe start and finish, scoring, blocking and turn-ending spills passed.");
 
 // A queued turn can be corrected up to the frame the next step starts.
 const turn=fresh(1);

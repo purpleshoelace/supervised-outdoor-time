@@ -32,6 +32,9 @@
     closed=true;sound.close();if(solo)location.href="../../index.html";else post("exit",{won});
   }
   const rule="Each sniff means one shared trait.";
+  // Only dishes that reached the bowl give clues and add kitchen obstacles.
+  const used=()=>history.length+spills;
+  const turnLabel=()=>"Turn "+(used()+1)+" / 4";
   const meaning=n=>["Buried it · no matches","One sniff · one match","Two sniffs · two matches"][n];
   const tags=d=>'<div class="tags">'+d.traits.map(t=>{
     const c=["Seafood","Broth","Consommé"].includes(t)?"blue":["Vegetables","Pouch","Shreds","Smooth"].includes(t)?"green":
@@ -48,11 +51,11 @@
       el.setAttribute("aria-pressed",selected);
     }
     $("details").innerHTML=SupperCan(id)+'<small>'+choice.brand+'</small><h2>'+choice.name+'</h2>'+tags(choice)+
-      '<p>'+(history.length?rule:"Pick a dish. You have four tries.")+'</p>';
+      '<p>'+(used()?rule:"Four turns. A spill costs one.")+'</p>';
     $("epsilon").style.setProperty("--gaze",((id<=5?id-3:(id-6)%4-1.5)*2.7-1)+"px");
     if(!quiet)sound.play("pick");
   }
-  function pantry(){
+  function pantry(retry){
     clear();mode="pantry";journey=null;
     $("scene").hidden=$("fx").hidden=$("road").hidden=$("result").hidden=true;
     $("pantry").hidden=false;$("shelves").replaceChildren();
@@ -68,10 +71,14 @@
       });
       $("shelves").append(shelf);
     }
-    $("tries").innerHTML="Trip "+(history.length+1)+" / 4 "+Array.from({length:4},(_,i)=>
-      '<i class="'+(i===history.length?"now":i<history.length?"used":"")+'"></i>').join("");
+    $("tries").innerHTML=turnLabel()+" "+Array.from({length:4},(_,i)=>
+      '<i class="'+(i===used()?"now":i<used()?"used":"")+'"></i>').join("");
     $("nClues").textContent=history.length||"";
-    pick(dishes.find(d=>!tried(d.id)).id,true);
+    pick(retry?.id??dishes.find(d=>!tried(d.id)).id,true);
+    if(retry){
+      const left=4-used();
+      $("details").querySelector("p").textContent="Spilled! No clue. "+left+(left===1?" turn":" turns")+" left.";
+    }
   }
   function newDinner(){
     history=[];spills=score=0;goal=draw();pantry();
@@ -110,12 +117,12 @@
   }
   function deliver(){
     if(mode!=="pantry"||paused||!loadStage())return;
-    clear();journey=fresh(history.length+1);mode="road";feedback=sniff(choice,goal);
+    clear();journey=fresh(history.length+1);mode="road";feedback=null;
     lastFrame=0;debt=0;
     $("pantry").hidden=$("result").hidden=true;
     $("road").hidden=$("scene").hidden=$("fx").hidden=false;
     thumbs.hidden=!touch;resize();
-    $("journey").textContent="Trip "+journey.level+" / 4";
+    $("journey").textContent=turnLabel();
     $("carrying").textContent=choice.name;
     $("cargo").innerHTML=SupperCan(choice.id);
     $("notice").textContent="";
@@ -126,12 +133,19 @@
   }
   function conclude(){
     mode="result";clear();
+    const spilled=journey.state==="spill";
+    score+=journey.points;
+    if(spilled){
+      spills++;
+      if(used()<4)return pantry(choice);
+    }else{
+      history.push({food:choice,clue:feedback});
+    }
+    const turn=used();
     const win=feedback==="eat";
     won=won||win;
-    history.push({food:choice,clue:feedback});
-    const lost=!win&&history.length===4;
-    score+=journey.points;
-    if(win)score+=Supper.points.dinner+(4-history.length)*Supper.points.unused;
+    const lost=!win&&turn===4;
+    if(win)score+=Supper.points.dinner+(4-turn)*Supper.points.unused;
     const record=win&&score>best;
     if(record){
       best=score;
@@ -141,19 +155,19 @@
     const desc=win?(spills===0?"Not a drop spilled!":"Spills on the way · "+spills):
       lost?"He wanted "+goal.brand+" "+goal.name+".":
       ["Rule out dishes with any of these traits.","One of these traits is right.","Two of these traits are right."][feedback];
-    const heading=win?["","First try!","That’s the one!","Dinner is served!","Just in time!"][history.length]:
+    const heading=win?["","First try!","That’s the one!","Dinner is served!","Just in time!"][turn]:
       lost?"Still hungry!":feedback===0?"He’s burying it!":feedback===1?"One sniff…":"Two sniffs!";
     $("notice").textContent="";
-    $("reveal").innerHTML='<small>'+(win?"Epsilon approves · "+history.length+" / 4":
-      lost?"Four dinners refused":choice.brand+" · "+choice.name)+'</small><h2>'+heading+'</h2><p>'+desc+'</p>'+
+    $("reveal").innerHTML='<small>'+(win?"Epsilon approves · "+turn+" / 4":
+      lost?(spilled?"Spill · Out of turns":"Out of turns"):choice.brand+" · "+choice.name)+'</small><h2>'+heading+'</h2><p>'+desc+'</p>'+
       (win?'<p>'+choice.brand+" · "+choice.name+'</p>':lost?tags(goal):tags(choice))+
       '<div class="total">'+(win?(record?"New best! ":"Best "+best+" · ")+score+" pts":
-        (journey.spills?"Delivery":"Clean delivery")+" · +"+journey.points+" pts")+'</div>';
+        lost?score+" pts":"Clean delivery · +"+journey.points+" pts")+'</div>';
     $("home").hidden=!(win||lost);
     $("home").className=win&&!solo?"primary":"flat";
     $("next").className=win&&!solo?"flat":"primary";
     $("next").innerHTML=(win||lost?"Play again":"Back to cupboard")+' <svg><use href="#i-go"/></svg>';
-    $("next").onclick=win||lost?newDinner:pantry;
+    $("next").onclick=win||lost?newDinner:()=>pantry();
     $("result").hidden=false;
     if(win||lost)sound.play(win?"win":"lost");
   }
@@ -166,14 +180,14 @@
       food.brand+' · '+food.name+'</b><br><span>'+food.traits.join(" · ")+'</span><strong>'+
       (clue==="eat"?"Clean bowl":meaning(clue))+'</strong></div></div>').join("");
     $("contents").innerHTML=(book?previous:"")+
-      '<p><b>One craving, four trips.</b> Check the traits on each dish. Epsilon wants the same dinner until the round ends.</p>'+
+      '<p><b>One craving, four turns.</b> Epsilon wants the same dinner all round. A spill costs one turn and gives no clue. You can try that dish again.</p>'+
       '<p><b>'+rule+'</b> If he buries it right away, nothing matches. If he eats, you win!</p>'+
       '<p>Lotus and Reserve always go untouched. A sniff still counts. He rarely goes for rabbit or Tiki chicken.</p>'+
       '<p><b>Reach the pink bowl.</b> '+(touch?
         'Tap an arrow for one step or hold to walk. Hold forward and tap a side arrow to dodge. You can still tap the floor to advance or swipe in any direction.':
         'Use the arrow keys or WASD. Hold to walk and tap a side direction to dodge.')+
-      ' Step around old plates. A spill costs no guess.</p>'+
-      '<p><b>Bonus points.</b> Each new row earns 25. Gold fish and a spill-free trip earn 100 each. A win earns 1,000 plus 650 per unused trip.'+(best?" Best score · "+best:"")+'</p>';
+      ' Step around old plates.</p>'+
+      '<p><b>Bonus points.</b> Each new row earns 25. Gold fish and clean deliveries earn 100 each. A win earns 1,000 plus 650 per unused turn.'+(best?" Best score · "+best:"")+'</p>';
     $("resume").textContent=book?"Back to cupboard":"Resume";
     $("options").hidden=book;$("shade").hidden=false;
     $("shade").querySelector("section").scrollTop=0;
@@ -278,17 +292,17 @@
       sound.play("fish"+g.fish.filter(f=>f.collected).length);
       g.catch={x:g.x,z:g.z,at:g.time};
     }else if(name==="spill"){
-      spills++;clear();sound.play("spill");$("tips").textContent="";
-      announce(g.hit==="ball"?"Mind the ball!":g.hit==="vacuum"?"Oh, crumbs!":g.hit+"!",1.02);
+      clear();thumbs.hidden=true;sound.play("spill");$("tips").textContent="";
+      announce((g.hit==="ball"?"Mind the ball!":g.hit==="vacuum"?"Oh, crumbs!":g.hit+"!")+" −1 turn",1.06);
     } else if(name==="plate")announce("Step around the plate",.84);
     else if(name==="side")announce(g.x<0?"Bowl to the right →":"← Bowl to the left",1);
     else if(name==="serve"){
+      feedback=sniff(choice,goal);
       clear();thumbs.hidden=true;$("notice").textContent=$("tips").textContent="";sound.play("serve");
     } else if(name==="step"){
       sound.play("step");
       if(touch&&navigator.vibrate)navigator.vibrate(8);
     }
-    else if(name==="reset")hint();
   }
   function tick(dt){
     const g=journey,t=g.age;
@@ -308,7 +322,6 @@
       if(t<1.43&&g.age>=1.43)sound.play(feedback==="eat"?"eat":feedback?"sniff":"bury");
       if(feedback===2&&t<2.09&&g.age>=2.09)sound.play("sniff");
       if(feedback!=="eat"&&t<2.86&&g.age>=2.86)sound.play("meow");
-      if(g.age>=3.02)conclude();
     }
   }
   function frame(now){
@@ -321,6 +334,9 @@
     debt+=dt;
     while(debt>=limits.tick){tick(limits.tick);debt-=limits.tick}
     stage.draw(journey,feedback);
+    // Settle once after the animation. A spill can return directly to the cupboard.
+    if(mode==="road"&&((journey.state==="spill"&&journey.age>=1.06)||
+      (journey.state==="serve"&&journey.age>=3.02)))conclude();
   }
   volume();newDinner();requestAnimationFrame(frame);
   post("ready");

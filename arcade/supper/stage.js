@@ -223,7 +223,7 @@ function makeSupperStage(canvas,fx,cook){
           }
         }else{
           cat.group.position.set(h.x,0,h.z);cat.group.rotation.y=h.yaw;
-          cat.animate(t,h.speed*g.pace,0,"run");
+          cat.animate(t,h.speed,0,"run");
           if(cat===nova)cat.group.visible=!serving||a<.57;
         }
       }
