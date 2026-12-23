@@ -4392,6 +4392,7 @@ function drawIndoorCat(brush, h, c, model = c) {
   const visit = c === h.p ? h.task : c.job;
   if (visit?.a.id === "treats" || visit?.a.id === "wetFood" || visit?.a.id === "kibble")
     model = { ...model, raisedFood: true };
+  if (visit && epsilonOnly(visit.a) && c.action === "sleep") model = { ...model, snuggleSide: -1 };
   if (visit?.inCarton) model = { ...model, inCarton: true };
   if (visit?.a.id === "spoon" && c.action === "sleep") {
     drawCat(brush(pos, c.yaw, 1.14), { ...model, snuggleSide: 1, tucked: true });
@@ -12662,10 +12663,22 @@ function furnishUp(r) {
     e(0.646, 0.63, 2.922, 0.011, 0.01, 0.009, coral);
     // Corrugated scratcher along the hearth.
     solid(g, 1.017, 2.155, 0.327, 0.872);
-    for (let i = -6; i <= 6; i++) {
-      const h = 0.157 + i * i * 0.0024;
-      b(1.017, h / 2, 2.155 + 0.065 * i, 0.313, h, 0.067, 0xad8c6e);
-      b(1.017, h, 2.155 + 0.065 * i, 0.326, 0.042, 0.067, i % 2 ? 0xdaba8b : 0xe3c79b);
+    // A single bent strip of cardboard, with an open waist beneath the nap.
+    const strip = (z, y, endZ, endY, i) => {
+      const tilt = -Math.atan2(endY - y, endZ - z);
+      const length = Math.hypot(endY - y, endZ - z);
+      const midZ = 2.155 + (z + endZ) / 2, midY = (y + endY) / 2;
+      b(1.017, midY, midZ, 0.326, 0.044, length + 0.008, 0x885544, tilt);
+      b(1.017, midY, midZ, 0.305, 0.048, length + 0.005, i % 2 ? 0xdaba8b : 0xe3c79b, tilt);
+    };
+    for (const side of sides) {
+      const waist = i => 0.117 + side * (0.043 + 0.05 * Math.sin(i * Math.PI / 24) ** 2);
+      for (let i = -12; i < 12; i++)
+        strip(i * 0.0265, waist(i), (i + 1) * 0.0265, waist(i + 1), i);
+      const tip = i => i * Math.PI / 12;
+      for (let i = 0; i < 12; i++)
+        strip(side * (0.318 + 0.093 * Math.sin(tip(i))), 0.117 + 0.093 * Math.cos(tip(i)),
+          side * (0.318 + 0.093 * Math.sin(tip(i + 1))), 0.117 + 0.093 * Math.cos(tip(i + 1)), i);
     }
     // Built-in shelves run from the TV mantel to the kitchen jamb.
     solid(g, 0.276, 0.533, 0.474, 1.155);
@@ -12698,14 +12711,26 @@ function furnishUp(r) {
     d(1.751, 0.013, 0.264, 1.751, 0.057, 0.264, 0.297, ink, 0.261);
     d(1.751, 0.055, 0.264, 1.751, 0.667, 0.264, 0.055, dark);
     e(1.751, 0.689, 0.264, 0.318, 0.088, 0.321, 0x485252);
+    b(1.614, 0.908, 0.081, 0.605, 0.38, 0.08, 0x474746, 0, 0.9);
     for (let col = -1; col <= 1; col++)
       for (const y of [0.826, 1.004])
-        e(1.624 + col * 0.121, y, 0.086 - col * 0.153, 0.124, 0.121, 0.108, 0x606c67, 0, 0.9);
+        e(1.624 + col * 0.121, y, 0.086 - col * 0.153, 0.132, 0.115, 0.084, 0x5d5855, 0, 0.9);
     e(1.798, 0.756, 0.324, 0.349, 0.043, 0.283, 0x94918c, 0, 0.9);
-    for (let j = -3; j <= 3; j++) {
-      const drop = 0.117 + 0.043 * Math.abs(j);
-      e(1.931 + j * 0.064, 0.766 - drop / 2, 0.481 - j * 0.079,
-        0.083, drop / 2 + 0.013, 0.037, j % 2 ? 0x918e8a : 0x99968f, 0, 0.9);
+    // The throw folds over the front edge, lower at the two corners.
+    function throwPoint(i, row) {
+      const u = i / 8, fold = Math.sin(i * 1.3);
+      const reach = [0.08, 0.197, 0.24, 0.235 + 0.024 * fold][row] - 0.06 * u * u;
+      const drop = [0, 0.021, 0.071, 0.244 + 0.12 * u * u + 0.018 * fold][row];
+      return [1.798 + 0.206 * u + 0.783 * reach, 0.792 - drop, 0.324 - 0.26 * u + 0.622 * reach];
+    }
+    for (let i = -8; i < 8; i++) {
+      for (let row = 0; row < 3; row++) {
+        const a = throwPoint(i, row), b = throwPoint(i + 1, row);
+        const c = throwPoint(i + 1, row + 1), edge = throwPoint(i, row + 1);
+        g.tri(a, b, c, 0x94918c);
+        g.tri(a, c, edge, 0x94918c);
+        if (row === 2) d(...edge, ...c, 0.009, 0x777574);
+      }
     }
     solid(g, 2.414, 0.467, 0.695, 0.473);
     for (let i = 0; i < 2; i++) {
@@ -14366,6 +14391,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
 
 const waterBowl = { x: 2.257, z: 0.823 };
 const chairTreads = [homePoint("living", 2.584, 0.467, 0.1945), homePoint("living", 2.242, 0.467, 0.3755)];
+const epsilonOnly = a => a.id === "grayChair" || a.id === "tvScratcher";
 // Add a cat activity here. The room-relative floor point [x,z] must be
 // reachable. A [x,y,z] landing adds a jump up and down (or a crawl at y=0).
 const houseWishes = [
@@ -14530,11 +14556,15 @@ const houseWishes = [
   ],
   [
     "grayChair", "living", "Climb the gray chair", [3.065, 0.467], -Math.PI / 2,
-    "sit", "purr", 1, "Two steps and a hop. Best seat in the house.", [1.809, 0.8, 0.32],
+    "sleep", "purr", 1, "Two steps and a hop. The blanket is just right.", [1.809, 0.8, 0.32],
   ],
   [
     "water", "living", "Drink water", [waterBowl.x, waterBowl.z + 0.375], Math.PI,
     "drink", "lick", 1, "A cool drink by the steps.",
+  ],
+  [
+    "tvScratcher", "living", "Nap on the TV scratcher", [1.56, 2.155], 2.83,
+    "sleep", "purr", 1, "The best seat in front of the TV.", [1.017, 0.184, 2.155],
   ],
   [
     "sofa",
@@ -14729,6 +14759,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     get snuggleReady() { return !!spareCushion(q.job); },
     get departing() { return home.waiting || home.target?.a === exit || home.after === exit; },
     get cooking() { return home.people.some(a => a.job.id === "dinner" && a.phase === "busy"); },
+    get wakeForDinner() {
+      return home.task?.a.id === "grayChair" && home.task.sleeping && home.dinnerReady;
+    },
     get dinnerReady() {
       return p.name === "Epsilon" && home.cooking &&
         s.hearts + (s.done.grayChair ? 0 : 1) >= goalById.fuss.need;
@@ -14753,13 +14786,13 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     return a === parcel.box ? parcel.phase === "open" : !messes.dirty(a.id);
   };
   const roomsOn = f => available.filter(a => a.floor === f && a !== parcel.box &&
-    !Object.hasOwn(messJobs, a.id) && !["litter", "grayChair", "water"].includes(a.id));
+    !Object.hasOwn(messJobs, a.id) && !epsilonOnly(a) && !["litter", "water"].includes(a.id));
   let retreatAt = 0,
     nextCat = 0,
     stepMeters = 0;
   function selectCat() {
     [p, q] = s.cats.map(c => c.inside);
-    actions = available.filter(a => a.id !== "grayChair" || p.name === "Epsilon");
+    actions = available.filter(a => !epsilonOnly(a) || p.name === "Epsilon");
     if (p.name === "Epsilon") actions[actions.indexOf(water)] = pawDrink;
     if (p.name === "Nova") actions.push(jumpTable);
     actions.push(...menu.filter(a => a.id !== "wetFood" || p.name === "Epsilon"));
@@ -14948,7 +14981,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       // Hold the seat only for the trip. Steering away clears both routes.
       if ((home.after || home.target?.a || home.task?.a)?.host === a) return;
       // If Epsilon set out while dinner was cooking, let him finish his climb.
-      const climbing = home.target?.id === "grayChair" || home.task?.a.id === "grayChair";
+      const climbing = home.target?.id === "grayChair" ||
+        (home.task?.a.id === "grayChair" && home.task.time < home.task.a.leg);
       if (home.searching && j.id.startsWith("inspect")) return;
       // A short shower may end before a second trip downstairs. Once a
       // cushion is free, finish the current activity and head back in time.
@@ -15162,6 +15196,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   function go(a, run = false) {
     if (!offered(a) || home.travel || (a === exit && staysDry(p))) return;
     if (a.id === "wetFood" && p.name !== "Epsilon") return;
+    if (a.id === "grayChair" && home.wakeForDinner) return makeFuss(home.task);
     if (a === treats && home.perched) {
       // Already at the landing point. Start the call without routing to the floor.
       home.task = { a, time: a.leg, duration: 2 * a.leg + 1 };
@@ -15248,6 +15283,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       if (d.beside && cat.name === "Epsilon" && restSpots.includes(a)) a = otherPillow(a, d.front);
       if (a === cuddle) a = lapWish(residents().find(r => r.name === d.lap && r.phase === "busy"));
       if (!a || cat.floor !== a.floor || (a === blanket && cat.name !== "Nova")) continue;
+      if (epsilonOnly(a) && cat.name !== "Epsilon") continue;
       // Older TV laps used the chaise entrance even for the upright seat.
       if (a.seat === "tv" && dist(cat.p, sofa.p) < 0.2) cat.p = a.p.slice();
       if (dist(cat.p, a.p) > 0.2) continue;
@@ -15376,6 +15412,16 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       else home.usedBox = true;
     }
   }
+  function makeFuss(m) {
+    m.fussing = true;
+    m.sleeping = m.settled = false;
+    m.time = m.a.leg;
+    chairVisit(m, p, 0);
+    grant(m.a, p.p);
+    signal("save");
+    signal("fuss");
+    return false;
+  }
   // The padded treads are separate landings. Epsilon pauses on each
   // before the bigger spring onto the blanket, then retraces his route.
   function chairVisit(m, c, dt) {
@@ -15391,7 +15437,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     c.spot[1] += (i === 2 ? 0.17 : 0.086) * 4 * u * (1 - u);
     const moving = u > 0 && u < 1;
     const settled = time >= a.leg;
-    const yaw = settled ? 0.99 : Math.atan2(to[0] - from[0], to[2] - from[2]) + (out ? Math.PI : 0);
+    const yaw = settled ? (m.fussing ? 0.99 : 1.39) : Math.atan2(to[0] - from[0], to[2] - from[2]) + (out ? Math.PI : 0);
     aim(c, yaw, dt * 1.45);
     if (moving) {
       c.flight = out ? 1 - u : u;
@@ -15399,7 +15445,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       pose(c, "leap");
     } else {
       if (c.action === "leap") play("pawWood");
-      pose(c, settled ? a.anim : "idle");
+      pose(c, settled ? (m.fussing ? "sit" : a.anim) : "idle");
     }
     if (settled && !m.heard) {
       m.heard = true;
@@ -15568,10 +15614,13 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
           f = rung - i;
         c.spot[2] = mix(windowSteps[i], windowSteps[i + 1], f);
         c.spot[1] = Math.min(officeWindow.sill, (i + f * (2 - f)) * 0.16);
-      } else if (!walkIn) c.spot[1] += 0.48 * 4 * phase * (1 - phase);
+      } else if (!walkIn) {
+        const arc = a.id === "tvScratcher" ? 0.12 : 0.48;
+        c.spot[1] += arc * 4 * phase * (1 - phase);
+      }
     }
     let yaw = a.yaw;
-    if (hop && (a === jumpTable || a === treats)) yaw = out ? dir(to, a.p) : dir(a.p, to);
+    if (hop && (a === jumpTable || a === treats || a.id === "tvScratcher")) yaw = out ? dir(to, a.p) : dir(a.p, to);
     else if (out) yaw += Math.PI;
     else if (!hop && a.id === "hammock") yaw = Math.PI;
     else if (!hop && m.waiting) {
@@ -15663,8 +15712,12 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     }
     // A family nap lasts across switches like a player nap. Other autonomous
     // visits are still timed so the companion can keep exploring.
-    if (a.anim === "sleep" && (c === p || family.includes(a)) && !m.leaving && !m.waiting && m.time >= a.leg)
+    if (a.anim === "sleep" && (c === p || family.includes(a)) &&
+        !m.leaving && !m.waiting && !m.fussing && !m.sleeping && m.time >= a.leg) {
+      // A later dinner offers a choice. Only the initial climb starts it automatically.
+      if (a.id === "grayChair" && home.dinnerReady) return makeFuss(m);
       m.sleeping = true;
+    }
     const nap = m.sleeping && !m.leaving && !m.waiting;
     if (nap) m.time = Math.min(m.time, m.duration - a.leg);
     if (a.id === "litter") litterVisit(m, c, dt);
@@ -15686,13 +15739,6 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       m.landed = true;
       zoomies.land(c);
     }
-    const chair = c === p && c.name === "Epsilon" && a.id === "grayChair";
-    if (chair && !m.checkedDinner && m.time >= a.leg && m.time <= m.duration - a.leg && home.cooking) {
-      m.checkedDinner = true;
-      grant(a, c.p);
-      signal("fuss");
-      return false;
-    }
     // Award the duvet before starting the dream. A settled nap can resume
     // across cat switches without replaying the encounter or earning twice.
     const dreaming = c === p && c.name === "Epsilon" && a.id === "duvet" && m.time >= a.leg + 2.05;
@@ -15712,6 +15758,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       if (m.time < m.duration) return false;
       pose(c, "idle");
       c.spot = null;
+      if (m.leaving && epsilonOnly(a)) return true;
     }
     if (m.goAway || m.washAt != null) return true;
     if (a === jumpTable) return true;
@@ -15722,10 +15769,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     }
     if (c === p) {
       s.energy = Math.min(100, s.energy + (a.anim === "sleep" ? 65 : 15));
-      if (!m.checkedDinner) {
+      if (!m.fussing) {
         grant(a, c.p);
-        if (chair && !s.goals.fuss) say("Try the gray chair while Eylem is cooking.", "", 3.5);
-        else if (!m.result) say(a.message, "win", 2.65);
+        if (!m.result) say(a.message, "win", 2.65);
       }
       if (a.id === "sofa" && !home.mouseFound) {
         if (c.name === "Nova") signal("sofa");
@@ -19431,6 +19477,7 @@ function houseDetails(brush, home, f) {
 const houseShots = {
   glass: [-1.95, 0.97, 3.06],
   paper: [-0.74, 0.92, 2.57],
+  tvScratcher: [1.72, 0.35, 1.56],
   jumpTable: [-0.22, 0.44, 2.20],
   carton: [0.08, 0.78, 2.55],
   table: [-1.55, 0.152, 1.94],
@@ -19561,12 +19608,13 @@ function houseCamera(dt) {
   }
   if (m?.a.id === "grayChair" || m?.a.id === "water") {
     const chair = m.a.id === "grayChair";
-    const target = homePoint("living", chair ? 2.351 : 2.268, chair ? 0.38 : 1.085);
-    a.angle = mix(a.angle, chair ? 0.52 : 1.61, near);
+    const asleep = chair && m.sleeping ? smoothStep((m.time - m.a.leg) / 0.85) : 0;
+    const target = homePoint("living", chair ? 2.351 - 0.48 * asleep : 2.268, chair ? 0.38 : 1.085);
+    a.angle = mix(a.angle, chair ? 0.52 - 0.26 * asleep : 1.61, near);
     a.pitch = mix(a.pitch, chair ? 0.41 : 0.493, near);
-    a.span = mix(a.span, chair ? Math.max(2.28, 2.51 / ratio) : Math.max(1.12, 1.27 / ratio), near);
+    a.span = mix(a.span, chair ? Math.max(2.28 - 0.85 * asleep, (2.51 - 1.06 * asleep) / ratio) : Math.max(1.12, 1.27 / ratio), near);
     a.x = mix(a.x, target[0], near);
-    a.y = mix(a.y, chair ? 0.593 : 0.248, near);
+    a.y = mix(a.y, chair ? 0.593 + 0.21 * asleep : 0.248, near);
     a.z = mix(a.z, target[2], near);
   }
   // The guest stands between the blanket and the usual sofa camera.
@@ -19869,6 +19917,8 @@ function houseAction() {
   if (h.task?.roll) return;
   if (h.perched) return sendHomeCat(h.tableAction);
   if (h.task?.a.id === "jumpTable") return;
+  if (h.wakeForDinner) return sendHomeCat(h.task.a);
+  if (h.task?.sleeping && epsilonOnly(h.task.a)) return h.hopDown();
   if (h.task || h.target) return h.stop();
   const a = h.nearby();
   if (a) sendHomeCat(a);
@@ -20264,7 +20314,7 @@ function roomList() {
         '"><span><small>' +
         (a.id === "cuddle" ? "Where they’re sitting" : homeRooms[a.room][5]) +
         (a.id === "snuggle" ? (h.snuggleReady ? " · " + h.q.name + " is asleep" : " · Claim the sofa first") : "") +
-        (a.id === "grayChair" ? (h.cooking ? " · Eylem is cooking!" : " · Try at dinnertime") : "") +
+        (a.id === "grayChair" ? (h.dinnerReady ? " · Eylem is cooking!" : " · Nap on the blanket") : "") +
         (a.id === "bike" && !bike ? " · Race at " + goalById.lunch.need + " ♥" : "") +
         (a.id === "wetFood" && !supper ? " · Dinner game at " + goalById.supper.need + " ♥" : "") +
         "</small>" +
@@ -20332,8 +20382,9 @@ function houseHud() {
   const progress = roll ? roll.time / (roll.until + bellyTiming.recover)
     : h.task && !h.perched && !h.task.waiting && !h.task.sleeping && !h.task.inCarton ? h.task.time / h.task.duration : 0;
   $("progress").style.transform = "scaleX(" + progress + ")";
-  set(qsel("#sit span"), ready || h.perched ? "Hop down" : h.holdDoor ? "Leave" : h.departing ? "Sit here" : "Sit");
-  const sit = qsel("#sit i"), kind = ready || h.perched ? "down" : "innocent";
+  const hop = ready || h.perched || h.wakeForDinner;
+  set(qsel("#sit span"), hop ? "Hop down" : h.holdDoor ? "Leave" : h.departing ? "Sit here" : "Sit");
+  const sit = qsel("#sit i"), kind = hop ? "down" : "innocent";
   if (sit.dataset.i !== kind) {
     sit.innerHTML = icon(kind);
     sit.dataset.i = kind;
@@ -20352,6 +20403,7 @@ function houseHud() {
     h.task?.inCarton ? "Hop out" :
     h.familyVisit(h.task) && h.task.waiting ? "Waiting for Brian…" :
     h.task?.a.id === "cuddle" && h.task.waiting ? "Waiting for a lap…" :
+    h.wakeForDinner ? "Make a Fuss" :
     h.task?.sleeping && !ready ? (h.blanketCat === p ? "Come out" : "Wake up") :
     ready ? "Roll over" : roll ? (roll.rubbing ? "Belly rubs!" : "Belly up…") : h.travel
       ? "On the stairs"
@@ -20399,7 +20451,7 @@ function houseHud() {
           : spot.id === "laundry" && s.map
             ? [1.13, 0, 12.94]
             : spot.p;
-    if (spot.id === "grayChair" || spot.id === "tub" || spot.id === "jumpTable" || spot.id === "treats") pin = spot.to;
+    if (spot.id === "grayChair" || spot.id === "tvScratcher" || spot.id === "tub" || spot.id === "jumpTable" || spot.id === "treats") pin = spot.to;
     if (spot.id === "water") pin = homePoint("living", waterBowl.x, waterBowl.z);
     let [x, y] = r.project(pin, s.map ? 0.14 : active ? 1.08 : 0.58);
     if (spot === h.exit && active && h.waiting) y = Math.min(y, r.project(p.p)[1] - 58);
@@ -21195,7 +21247,7 @@ function hello() {
 }
 function innocent() {
   if (s.house.active) {
-    if (s.house.canRoll()) return s.house.hopDown();
+    if (s.house.canRoll() || s.house.wakeForDinner) return s.house.hopDown();
     return s.house.rest(false);
   }
   if (!s.map && !s.high()) {
