@@ -14210,7 +14210,7 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
 
 // The two trays share a mat, but each gets its own pass with the scoop.
 const bedtimeJobs = {
-  brush: ["bath", 1.21, 2.31, -Math.PI / 2, "brush", "Brush teeth"],
+  brush: ["bath", 2, 1.24, Math.PI, "brush", "Brush teeth"],
   scoopLeft: ["office", 1.22, 3.312, -Math.PI / 2, "scoop", "Scoop the first box"],
   scoopRight: ["office", 1.22, 2.602, -Math.PI / 2, "scoop", "Scoop the second box"],
   collectCat: ["living", 7.2, 2.3, 0, "catch", "Pick up Epsilon"],
@@ -14257,6 +14257,11 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
   function pickupPoint() {
     const c = cat("Epsilon"), grid = h.grids[c.floor];
     if (!grid) return null;
+    const cushion = visitOf(c)?.cushion;
+    if (cushion) {
+      const feet = grid.route(c.p, [cushion[0], 0, cushion[2]], true)?.at(-1);
+      if (feet) return { floor: c.floor, feet, yaw: dir(feet, cushion) };
+    }
     for (let i = 0; i < 8; i++) {
       const yaw = i * Math.PI / 4;
       const feet = [c.p[0] - 0.41 * Math.sin(yaw), 0, c.p[2] - 0.41 * Math.cos(yaw)];
@@ -14335,8 +14340,12 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
     // Supervision and occupied laps take priority over the clock.
     if (stage === "eylemBed") {
       if (resting(e, stage) && timeForBed) {
-        if (free(eps) && b.floor >= 0 && !h.pinned(b) && b.goal !== "outside") {
-          start(eps, "wait");
+        h.releaseTVLap();
+        const cushion = eps === h.q && h.onSofa(eps.job) && eps.spot;
+        if ((free(eps) || (cushion && !s.rescue.active && !s.social)) &&
+            b.floor >= 0 && !h.pinned(b) && b.goal !== "outside") {
+          const m = start(eps, "wait");
+          if (cushion) m.cushion = cushion.slice();
           enter("collectCat");
         } else if ((waiting += dt) > 3) enter("brianBrush");
       } else if (timeForBed && (h.pinned(e) || e.floor < 0)) enter("brianBed");
@@ -14384,23 +14393,26 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
       if (stage !== "collectCat" && stage !== "tuckIn") return true;
       const lifting = stage === "collectCat";
       if (lifting && !resting(b, stage)) {
-        pose(c, "sit");
+        if (m.cushion) c.spot = m.cushion;
+        pose(c, m.cushion ? "sleep" : "sit");
         return false;
       }
       const lift = lifting ? smoothStep((b.age - 0.25) / 0.8) : 1;
       const down = !lifting && resting(b, stage) ? smoothStep(b.age / 1.3) : 0;
       const grip = lifting ? smoothStep(b.age / 0.3) : 1 - smoothStep((down - 0.8) * 5);
-      const forward = 0.41 - 0.1 * lift + 0.39 * down, height = lift * (0.89 + 0.13 * down);
-      b.pickup = { height, forward, grip, reach: grip * (1 - lift + down * 0.43) };
+      const reach = lifting && m.cushion ? dist(b.p, m.cushion) : 0.41;
+      const forward = reach * (1 - lift) + 0.31 * lift + 0.39 * down;
+      const height = (m.cushion?.[1] || 0) * (1 - lift) + lift * (0.89 + 0.13 * down);
+      b.pickup = { height, forward, grip, reach: grip * ((1 - lift) * (m.cushion ? 0.62 : 1) + down * 0.43) };
       if (c.floor !== b.floor) {
         if (c === h.p) setFloor(b.floor);
         else c.floor = b.floor;
       }
       const held = [b.p[0] + Math.sin(b.yaw) * forward, b.p[1] + height, b.p[2] + Math.cos(b.yaw) * forward];
-      c.spot = blend(blend(c.p, held, lift), place(c, 0), down);
+      c.spot = blend(blend(m.cushion || c.p, held, lift), place(c, 0), down);
       if (lift === 1) c.p = b.p.slice();
       c.yaw = b.yaw + Math.PI / 2;
-      pose(c, lift > 0 ? "carried" : "sit");
+      pose(c, lift > 0 ? "carried" : m.cushion ? "sleep" : "sit");
       return false;
     }
     if (m.mode === "walk") {
@@ -14447,7 +14459,8 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep }) {
     leave() { following = false; },
     get focus() {
       if (!stage || h.floor !== 1 || h.travel || h.target || h.waiting || h.departing) return;
-      if (!h.task?.a.night && (!following || !free(h.p) || stage === "sleep")) return;
+      const watchingFromSofa = h.p.name === "Nova" && h.onSofa(h.task) && fade < 1;
+      if (!h.task?.a.night && !watchingFromSofa && (!following || !free(h.p) || stage === "sleep")) return;
       const e = s.human.inside, b = s.brian.inside;
       let actor;
       if (["brush", "scoopLeft", "scoopRight", "eylemBed"].includes(stage)) actor = e;
@@ -15101,6 +15114,16 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     get fold() { return blanketNap()?.fold || 0; },
     get checker() { return residents().find(a => a.goal === "peek"); },
     couchJob, onCouch, familyVisit,
+    onSofa: m => !!m?.sleeping && (familyVisit(m) || m.a === sofa || m.a === snuggle),
+    releaseTVLap() {
+      // A lap wish pins its host. Leave Nova on Brian's cushion when he
+      // gets up for bedtime, just like the dedicated TV cuddle.
+      const m = home.task, b = s.brian.inside;
+      if (p.name !== "Nova" || m?.lap !== b || !m.sleeping || !onCouch(b)) return;
+      m.a = spoon;
+      m.lap = null;
+      p.p = spoon.p.slice();
+    },
     get eveningTV() { return s.sky.hour >= routineHours.tv && s.sky.hour < routineHours.bed; },
     get brianWish() { return brianWish(); },
     get familySpot() { return familySpot(p); },
@@ -15448,7 +15471,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     return closest;
   }
   function stop(quiet = false) {
-    if (home.task?.a.night) night.leave();
+    if (home.task?.a.night || (!quiet && home.onSofa(home.task))) night.leave();
     visits.leave();
     if (!quiet) s.household.slider.cancel();
     home.holdDoor = false;
@@ -18412,7 +18435,9 @@ function zoomSpan(span, steps, ratio) {
 // intact while zooming, orbiting or waiting at the fridge or on the table.
 function roomCutaway(cam, ratio, action, manual) {
   if (!action || manual || cam.span >= Math.max(4.5, 3.6 / ratio)) return false;
-  return !["fridge", "jumpTable", "treats", "wetFood"].includes(action.id);
+  // Opt in only for shots looking through a specific obstruction. The
+  // bedtime camera can be several rooms away from the active cat.
+  return ["table", "bay", "windowBox", "scratchpost", "hideaway"].includes(action.id);
 }
 
 // Project the room's bounds onto the camera axes, including tall furniture.
