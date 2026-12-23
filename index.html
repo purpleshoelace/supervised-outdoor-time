@@ -814,9 +814,13 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
 #groomHeart svg { width: 25px; height: 25px; }
 #dialog #w-groomNova { background: #ffdee1; color: #72283b; }
 #dialog #w-groomNova svg { color: #d03967; }
+#dialog .supperWish { flex-direction: column; }
+#dialog .supperWish #askMeal { background: #ffdfc5; color: #812d20; }
+#dialog .supperWish #askMeal svg { color: #d44146; }
+#dialog .encounter:has(#pickDinner) #later { min-width: 6.9em; }
 .encounter #startGroom { flex: 3; margin: 0; }
 #dialog .encounter:has(#groomStory) h2 { text-wrap: balance; }
-#lunchGame, #groomGame {
+#lunchGame, #groomGame, #supperGame {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -14054,6 +14058,14 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
     }
     if (!m.called) request(m, c);
     c.spot = (a.to || a.p).slice();
+    // Only the player's own call opens the cupboard. The companion's
+    // autonomous meals and a declined invitation follow the usual routine.
+    if (!treat && c === h.p && !m.offeredSupper && s.hearts >= goalById.supper.need) {
+      m.offeredSupper = true;
+      pose(c, "meow");
+      signal("supper", m);
+      return false;
+    }
     const server = m.server;
     const ready = order === m && server.goal === a.id && server.phase === "busy";
     if (order !== m || m.time > 52) {
@@ -18172,6 +18184,10 @@ const goals = [
     locked: "Earn 30 hearts to discover Epsilon’s hidden talent.",
     hint: "Find Nova when she’s resting and offer to help her get clean. Try to respect her personal boundaries.",
     complete: "Nova was already clean, but she appreciates the effort." },
+  { id: "supper", title: "No, the Other One!", character: "Epsilon", need: 30,
+    locked: "Earn 30 hearts to find out what Epsilon wants for dinner.",
+    hint: "As Epsilon, meow for wet food at the pink bowl upstairs. Dodge the cats and find his dinner in four tries.",
+    complete: "Exactly what I wanted. Yesterday." },
 ];
 const goalCount = (done) => goals.filter(g => done[g.id]).length;
 const goalById = Object.fromEntries(goals.map(g => [g.id, g]));
@@ -19943,6 +19959,37 @@ function offerGrooming() {
   $("startGroom").focus({ preventScroll: true });
 }
 
+function offerSupper(order) {
+  if (!canAttempt("supper")) return;
+  const who = order.server ? residentName(order.server) : "Brian";
+  popup("supper",
+    '<div class="encounter"><small>By the pink bowl</small>' +
+    '<h2 id="heading">No, the Other One!</h2>' +
+    '<p id="supperStory">Epsilon is starving. Apparently, only one of thirteen dinners will do. Help ' +
+    who + ' find it in four trips across the kitchen.</p>' +
+    '<div class="answers"><button id="later">Maybe later</button>' +
+    '<button class="main" id="pickDinner">Open cupboard</button></div></div>',
+    { later: dismiss, pickDinner: () => openArcadeFrame({
+      id: "supper", button: $("pickDinner"), title: "No, the Other One!",
+      query: "cook=" + who, loading: "Opening…",
+      failed: () => { $("supperStory").textContent = "The cupboard wouldn’t open. Try the pink bowl again later."; },
+      exit(data) {
+        const h = s.house;
+        if (data.won === true) {
+          h.feeding.eat("Epsilon", "wetFood");
+          s.earn("wetFood", order.a.hearts, h.p.p);
+          s.achieve("supper");
+        }
+        // If nobody was available the delivery happened in Epsilon's
+        // imagination. A real server can still finish a successful meal.
+        if (data.won !== true || !order.server) h.stop();
+        signal("save");
+      }
+    }) }
+  );
+  $("pickDinner").focus({ preventScroll: true });
+}
+
 function offerLunch() {
   if (!canAttempt("lunch")) return;
   popup("lunch",
@@ -20011,8 +20058,8 @@ function openArcadeFrame({ id, button, title, query, loading, failed, exit }) {
       clearTimeout(timer);
       $("modal").inert = true;
       frame.style.visibility = "visible";
-      if (id === "groom") {
-        frame.contentWindow.postMessage({ type: "groom-voice", meow: recordings.Epsilon[1] },
+      if (id === "groom" || id === "supper") {
+        frame.contentWindow.postMessage({ type: id + "-voice", meow: recordings.Epsilon[1] },
           location.protocol === "file:" ? "*" : location.origin);
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
           frame.animate([{ opacity: 0, transform: "scale(1.06)" }, { opacity: 1, transform: "scale(1)" }],
@@ -20102,8 +20149,11 @@ function roomList() {
   const hungry = h.feeding.hungry(h.p.name);
   const meal = h.p.name === "Epsilon" ? "wetFood" : "kibble";
   const tableAction = h.tableAction;
+  const supper = meal === "wetFood" && s.hearts >= goalById.supper.need;
   html += '<p><strong>' + h.p.name + '</strong> · ' + (hungry ? "Hungry" : "Content") +
-    '</p><div class="row"><button id="askMeal">' + (meal === "wetFood" ? "Meow for wet food" : "Crunch kibble") +
+    '</p><div class="row' + (supper ? ' supperWish' : '') + '"><button id="askMeal">' + (supper ? icon("heart") + "Meow for wet food" +
+      '<small> · No, the Other One!' + (s.goals.supper ? ' ✓' : '') + '</small>' :
+      meal === "wetFood" ? "Meow for wet food" : "Crunch kibble") +
     '</button><button id="askTreats">' + tableAction.label + '</button></div>';
   buttons.askMeal = () => buttons["w-" + meal]();
   buttons.askTreats = () => sendHomeCat(tableAction);
@@ -20158,17 +20208,19 @@ function roomList() {
     for (const a of wishes) {
       const key = "w-" + a.id,
         done = !!s.done[a.id];
-      const invitation = a === chair ? "Make a Fuss" : a === bike ? "Race for lunch" : "";
+      const invitation = a === chair ? "Make a Fuss" : a === bike ? "Race for lunch" :
+        a.id === "wetFood" && supper ? "No, the Other One!" : "";
       html +=
         '<button id="' +
         key +
         '" class="' +
-        (a === chair ? "dinner" : a === bike ? "lunch" : done ? "checked" : "") +
+        (a === chair || (a.id === "wetFood" && supper) ? "dinner" : a === bike ? "lunch" : done ? "checked" : "") +
         '"><span><small>' +
         (a.id === "cuddle" ? "Where they’re sitting" : homeRooms[a.room][5]) +
         (a.id === "snuggle" ? (h.snuggleReady ? " · " + h.q.name + " is asleep" : " · Claim the sofa first") : "") +
         (a.id === "grayChair" ? (h.cooking ? " · Eylem is cooking!" : " · Try at dinnertime") : "") +
         (a.id === "bike" && !bike ? " · Race at " + goalById.lunch.need + " ♥" : "") +
+        (a.id === "wetFood" && !supper ? " · Dinner game at " + goalById.supper.need + " ♥" : "") +
         "</small>" +
         a.label +
         "</span><b>" +
@@ -20336,12 +20388,14 @@ function houseHud() {
       y < 17 ||
       y > innerHeight - 10;
     if (el.hidden) continue;
-    const dinner = spot.id === "grayChair" && h.dinnerReady;
+    const dinner = (spot.id === "grayChair" && h.dinnerReady) ||
+      (spot.id === "wetFood" && s.hearts >= goalById.supper.need);
     const lunch = spot.id === "bike" && h.lunchReady;
     const key = dinner || lunch ? "heart" : !spot.hearts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
     el.className = "mark" + (active ? " active" : "") +
       (dinner ? " dinner" : lunch ? " lunch" : !spot.hearts ? " door" : s.done[spot.id] ? " done" : "");
     if (spot.id === "grayChair") set(el.lastChild, dinner ? "Make a Fuss" : spot.label);
+    if (spot.id === "wetFood") set(el.lastChild, dinner ? "No, the Other One!" : spot.label);
     if (spot.id === "bike") set(el.lastChild, lunch ? "Race for lunch" : spot.label);
     if (el.dataset.kind !== key) {
       el.firstChild.innerHTML = icon(key);
@@ -20580,6 +20634,7 @@ function signal(type, data) {
   }
   if (type === "litter") return offerLitter(data);
   if (type === "officeBowl") return offerAntRace();
+  if (type === "supper") return offerSupper(data);
   if (type === "bikeBell") return offerLunch();
   if (type === "mischief") {
     const el = document.createElement("div");

@@ -4,7 +4,7 @@
 
 Epsilon and Nova start together in the upstairs living room. Tap the cat portrait to switch between them anywhere in the house or yard. Each cat has a location and stamina of their own. The other cat can wander off or take a nap while you explore.
 
-Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, a mutual ear wash earns two, and Nova’s belly rubs and Epsilon’s deep groom each earn three. Hearts unlock breakfast at five, the mouse hunt at ten, a chance to beg for dinner at fifteen, a bicycle race at twenty-five and a deep groom at thirty. You keep every heart.
+Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, a mutual ear wash earns two, and Nova’s belly rubs and Epsilon’s deep groom each earn three. Hearts unlock breakfast at five, the mouse hunt at ten, a chance to beg for dinner at fifteen, a bicycle race at twenty-five and both the deep groom and Epsilon’s dinner puzzle at thirty. You keep every heart.
 
 Brian, Eylem, Nova or Epsilon checks off each goal. Complete the list for a family celebration, then keep exploring. The main adventure has no deadline or score.
 
@@ -22,6 +22,18 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 
 <details>
 <summary>Where can I find the minigames?</summary>
+
+### No, the Other One!
+
+At **30 shared hearts**, play as Epsilon and choose **House wishes → Meow for wet food** or tap the heart at the upstairs pink bowl. Choose **Open cupboard** to help Brian or Eylem pick dinner. **Maybe later** keeps the usual meal routine.
+
+- Pick a can or pouch and tap **Deliver**. You have four trips to find the one dish Epsilon wants. Check the **Clue book** for the traits and reactions from earlier trips.
+- Tap to step forward. Swipe to move one step in any direction. On a keyboard, use the arrows or WASD. Wait for an opening, step around the discarded plates and reach the pink bowl. The dots ahead of each moving obstacle show its path. If you spill, retry the same dish for free.
+- Each sniff means one shared trait. If Epsilon tries to bury dinner, no traits match. If he eats, you win. Lotus and Reserve never win, but his reaction to them can still help.
+- Gold fish are optional. Each one earns 100 points, along with 100 for a clean delivery and 25 per new row. Winning earns 1,000 points plus 650 per unused trip.
+- **P**, **Esc** or the pause button opens the controls and lets you restart or leave. Choose **Back to house** after winning for Epsilon’s checkmark.
+
+You can also [practice the dinner game](arcade/supper/index.html) without changing your adventure. Run `node arcade/supper/checks.cjs` to test the puzzle and crossings.
 
 ### I Was Just Trying to Help
 

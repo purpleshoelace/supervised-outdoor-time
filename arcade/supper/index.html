@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#155b56">
+<title>No, the Other One! · Supervised Outdoor Time</title>
+<link rel="stylesheet" href="supper.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="i-book" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M2 6Q10 3 16 8Q22 3 30 6V26Q22 23 16 28Q10 23 2 26ZM16 8V27"/></symbol>
+<symbol id="i-pause" viewBox="0 0 32 32"><rect x="6" y="4" width="7" height="24" rx="2"/><rect x="19" y="4" width="7" height="24" rx="2"/></symbol>
+<symbol id="i-sound" viewBox="0 0 32 32"><path d="M2 11H8L17 3V29L8 21H2Z"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path class="waves" d="M21 11Q26 16 21 21M25 6Q34 16 25 26"/><path class="mute" d="M22 12L29 20M22 20L29 12"/></g></symbol>
+<symbol id="i-go" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" d="M4 16H27M17 5L28 16L17 27"/></symbol>
+<symbol id="i-paw" viewBox="0 0 32 32"><ellipse cx="5" cy="13" rx="3.5" ry="5" transform="rotate(-24 5 13)"/><ellipse cx="12" cy="7" rx="3.5" ry="5"/><ellipse cx="20" cy="7" rx="3.5" ry="5"/><ellipse cx="27" cy="13" rx="3.5" ry="5" transform="rotate(24 27 13)"/><path d="M16 14C10 14 1 25 6 29C9 32 13 29 16 29S23 32 26 29C31 25 22 14 16 14"/></symbol>
+<symbol id="i-check" viewBox="0 0 32 32"><path d="M5 16L13 24L27 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<main id="app">
+ <canvas id="scene" hidden></canvas><canvas id="fx" hidden></canvas>
+ <section id="pantry">
+  <header><h1><em>No,</em> the Other One!</h1></header>
+  <div id="cupboard">
+   <div id="frame"><div id="shelves"></div></div>
+   <div id="below">
+    <div id="tries"></div>
+    <button id="notes"><svg><use href="#i-book"/></svg> Clue book <span id="nClues"></span></button>
+   </div>
+  </div>
+  <div id="selection">
+   <svg id="epsilon" viewBox="0 0 320 170" aria-hidden="true">
+    <defs>
+     <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#ffc656"/><stop offset=".5" stop-color="#ff9b30"/><stop offset="1" stop-color="#f47731"/></linearGradient>
+     <linearGradient id="iris" x2="0" y2="1"><stop stop-color="#519562"/><stop offset=".65" stop-color="#bee34c"/><stop offset="1" stop-color="#ffef79"/></linearGradient>
+     <g id="ear"><path fill="url(#fur)" d="M48 87Q37 -9 56 6Q83 13 116 54"/><path fill="#ff9287" stroke="#cb572b" stroke-width="3" d="M58 71Q52 16 61 21Q75 26 98 54Z"/><path fill="#ffdf86" stroke="none" d="M55 74L52 53L64 60L60 47L83 61Z"/></g>
+     <g id="eye"><ellipse rx="29" ry="32" fill="url(#iris)" stroke="#492334"/><g class="pupil"><ellipse rx="20" ry="27" cy="-2" fill="#321e30" stroke="none"/><circle cx="-8" cy="-14" r="7" fill="#fff" stroke="none"/><circle cx="7" cy="-4" r="3" fill="#fff7cf" stroke="none"/></g></g>
+    </defs>
+    <g id="peek" stroke="#6e342a" stroke-width="5" stroke-linejoin="round">
+     <use href="#ear"/><use href="#ear" transform="translate(320 0) scale(-1 1)"/>
+     <path d="M51 75Q77 31 141 31L134 21Q153 20 164 28L175 18L179 31Q264 37 276 104L286 104L277 117L286 122Q259 174 158 167Q58 175 34 122L44 117L35 108L44 106Z" fill="url(#fur)"/>
+     <path fill="#c95528" stroke="none" d="M114 39L131 35L143 68Q125 61 114 39M147 34L172 34Q160 86 157 66ZM186 36L205 40Q198 59 177 70ZM50 80L78 94L46 94ZM44 101L78 110L52 117ZM270 80L242 94L274 94ZM275 101L242 110L268 117Z"/>
+     <path fill="#ffe9b6" stroke="none" d="M99 134Q119 105 146 113L160 92L173 113Q204 108 221 136L217 165L104 166"/>
+     <g id="eyepair"><use href="#eye" x="107" y="98"/><use href="#eye" x="212" y="98"/></g>
+     <path d="M149 117Q157 112 170 117Q167 124 160 126Z" stroke-width="3.5" fill="#fa8177"/>
+     <path d="M160 125Q157 139 144 132M160 125Q163 139 176 132" stroke-width="3.5" fill="none"/>
+     <path stroke="#fff6d6" stroke-linecap="round" stroke-width="3" fill="none" d="M92 124Q45 116 6 123M93 131Q43 130 17 144M227 124Q275 116 314 123M227 131Q277 130 305 144"/>
+    </g>
+   </svg>
+   <div id="recipe" class="paper">
+    <div class="paw"></div><div class="paw right"></div>
+    <div id="details" aria-live="polite"></div>
+    <button class="primary" id="deliver">Deliver <svg><use href="#i-go"/></svg></button>
+   </div>
+  </div>
+ </section>
+ <section id="road" hidden>
+  <div id="trip"><span id="cargo"></span><div><small id="journey"></small><strong id="carrying"></strong></div></div>
+  <div id="score"><span id="fish"></span><b id="points">0</b> pts</div>
+  <div id="tips"></div><div id="notice" aria-live="polite"></div>
+  <section id="result" hidden><div class="paper">
+   <div id="reveal"></div><div id="decision"><button id="home" class="flat">Back to house</button>
+    <button class="primary" id="next"></button></div>
+  </div></section>
+ </section>
+ <nav><button id="sound" aria-label="Sound"><svg><use href="#i-sound"/></svg></button><button id="pause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button></nav>
+</main>
+<div id="shade" hidden><section class="paper" role="dialog" aria-modal="true" aria-labelledby="heading">
+ <h2 id="heading"></h2>
+ <div id="contents"></div>
+ <button id="resume" class="primary">Resume</button>
+ <div id="options"><button class="flat" id="restart">New dinner</button><button class="flat" id="back">Back to house</button></div>
+</section></div>
+<noscript>Turn on JavaScript to play.</noscript>
+<script src="../lunch/three.min.js"></script>
+<script src="cans.js"></script>
+<script src="kitchen.js"></script>
+<script src="cast.js"></script>
+<script src="dinner.js"></script>
+<script src="sounds.js"></script>
+<script src="stage.js"></script>
+<script src="game.js"></script>
+</body></html>

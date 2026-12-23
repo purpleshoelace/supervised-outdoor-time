@@ -8,9 +8,19 @@ That change of perspective gives *Supervised Outdoor Time* room for both a quiet
 
 ## What you can play today
 
-Both cats start upstairs and share one open-ended adventure. **Goals** lists eleven accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse, get both humans to investigate, charm Eylem into sharing her dinner, win the window seat at Glen Park Café and groom Nova well. The last checkmark brings the family together for a celebration. Play continues.
+Both cats start upstairs and share one open-ended adventure. **Goals** lists twelve accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse, get both humans to investigate, charm Eylem into sharing her dinner, win the window seat at Glen Park Café, groom Nova well and find the one dinner Epsilon wants. The last checkmark brings the family together for a celebration. Play continues.
 
 New wishes earn one heart each unless the activity specifies a larger reward. The first mutual ear wash the player initiates earns two. Both cats share each first visit. Switching cats changes the camera, available actions and stamina while leaving the checklist and heart balance intact. Hearts unlock experiences and are never spent.
+
+### No, the Other One!
+
+At 30 shared hearts, Epsilon’s own wet food call opens a choice at the pink bowl upstairs. His human has only a few steps to walk from the food cart. In Epsilon’s imagination those steps take place in an enormous kitchen where a very hungry cat keeps getting underfoot.
+
+The cupboard has eleven cans and two pouches. Dinner stays fixed for four tries. Lotus and Reserve have zero weight, rabbit has a weight of 0.2, Tiki Cat chicken has 0.5, and the rest have 1 each. Even a certain refusal can test a hunch. A wrong dish gets one sniff per shared trait or an immediate attempt to bury it if there are no matches. The clue book records each refusal. Every opening choice permits a solution within four deliveries.
+
+Epsilon weaves around a rolling ball. With each refusal the player has to step around another abandoned plate. Epsilon widens his route on trip two, Nova joins on three and the vacuum starts on four. A stumble spills the food and returns the cook to the rug. The player keeps collected fish and row points, and the crossing slows after repeated spills. No guess is lost. Each unused trip is worth more than a perfect crossing.
+
+The house keeps the original one-time wet food heart. Any win during the visit counts toward `goals.supper` on return. The best score lives separately in `sot.supper.best`. Playing the [standalone game](arcade/supper/index.html) leaves the shared checklist alone.
 
 ### I Was Just Trying to Help
 
