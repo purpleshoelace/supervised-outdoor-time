@@ -4912,12 +4912,14 @@ function drawHuman(g, h) {
       });
     }
     if (typing) {
-      const lid = basis(0,0.766,0.58,0.215,0);
-      g.box(0,0.759,0.46,0.39,0.018,0.254,steel);
-      g.box(0,0.769,0.475,0.344,0.005,0.117,glass);
+      // Rest the laptop and both wrists on the occupied work surface.
+      const top = h.job?.id === "tableWork" ? 0.904 : h.job?.id === "deskWork" ? 0.765 : 0.75;
+      const lid = basis(0,top + 0.016,0.58,0.215,0);
+      g.box(0,top + 0.009,0.46,0.39,0.018,0.254,steel);
+      g.box(0,top + 0.019,0.475,0.344,0.005,0.117,glass);
       for (let j = 0; j < 4; j++)
-        g.box(0,0.772,0.436 + j * 0.027,0.335,0.003,0.004,steel);
-      g.box(0,0.769,0.378,0.112,0.003,0.055,0x849499);
+        g.box(0,top + 0.022,0.436 + j * 0.027,0.335,0.003,0.004,steel);
+      g.box(0,top + 0.019,0.378,0.112,0.003,0.055,0x849499);
       g.box(...lid(0,0.121,0),0.39,0.25,0.017,glass,0.215);
       g.box(...lid(0,0.121,-0.01),0.364,0.223,0.006,0x77bdcb,0.215);
       g.box(...lid(-0.018,0.118,-0.015),0.235,0.178,0.005,porcelain,0.215);
@@ -4932,7 +4934,7 @@ function drawHuman(g, h) {
         bead(lid(j * 0.028,0.152 - 0.012 * j * j,0.01),0.012,porcelain);
       return [-1, 1].map((side) => [
         side * (0.079 + 0.02 * sin(4 * t + side)),
-        0.81 + 0.012 * sin(18 * t + 1.45 * side),
+        top + 0.06 + 0.012 * sin(18 * t + 1.45 * side),
         0.417 + 0.019 * sin(6 * t + side),
       ]);
     }
@@ -14118,9 +14120,10 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   const onDuty = a => !a.indoors && !a.leaving;
   const guardingYard = a => onDuty(a) && !a.rescuing;
   const rhythm = [
-    [6, "coffee", "read"], [9, "work", "book"],
+    [6, "coffee", "read"], [9, "work", "deskWork"],
     [12, "dinner", "coffee"], [14, "wash", "read"],
-    [routineHours.dinner, "dinner", "tv"], [routineHours.tv, "book", "tv"],
+    [17, "wash", "tableWork"], [routineHours.dinner, "dinner", "tableWork"],
+    [routineHours.tv, "book", "tv"],
   ];
   const sky = s.sky = createDaylight();
   let shift = 0, handoff = null, peanuts = false;
@@ -14139,7 +14142,14 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     if (evening || rainy)
       return a === e ? (rainy ? "redNap" : "redTV") : (rainy ? "grayNap" : "grayTV");
     const current = rhythm.findLast(([start]) => sky.hour >= start) || rhythm.at(-1);
-    return current[a === e ? 1 : 2];
+    if (a === e) return current[1];
+    const job = current[2];
+    // The saved clock keeps both shifts on the same reading day across reloads.
+    if (Math.floor(sky.minutes / 1440) % 5 === 4) {
+      if (job === "deskWork") return "read";
+      if (job === "tableWork") return "book";
+    }
+    return job;
   }
   const upstairs = a => a === e ? "work" : "tv";
   const seat = a => a === e ? stand : footrest;
@@ -14152,7 +14162,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     if (!a.indoors || r.goal === "outside" || s.pinned(a)) return;
     // Recheck chores and time-sensitive routines after supervision.
     r.resume = home.feeding.serving(r) || Object.hasOwn(indoorChores, r.goal) || home.couchJob(r.goal) ||
-      r.job?.anim === "doze" ? null : r.goal;
+      r.job?.anim === "doze" || r.goal === "deskWork" || r.goal === "tableWork" ? null : r.goal;
     home.send(r, "outside");
   }
   const rescue = s.rescue = createRescue(s, {
@@ -14554,6 +14564,7 @@ const houseWishes = [
 const indoorChores = { ...parcelJobs, ...messJobs };
 const redSeat = ["living", 8.72, 3.06, -Math.PI / 2];
 const graySeat = ["living", 9.055, 2.055, Math.PI];
+const studySeat = ["study", 3.99, 2.075, Math.PI / 2];
 const houseJobs = {
   eylemBed: ["bedroom", 2.97, 1.64, -Math.PI / 2, "doze", "Asleep", [1.44, 1.64]],
   brianBed: ["bedroom", 2.97, 2.56, -Math.PI / 2, "doze", "Asleep", [1.44, 2.56]],
@@ -14568,7 +14579,10 @@ const houseJobs = {
   inspectEylem: ["living", 6.75, 2.21, 0.9, "look", "Check for a mouse"],
   // room, local x and z, yaw, action, name in the activity list, clear floor access
   coffee: ["galley", 3.22, 5.42, 0, "brew", "Make coffee"],
-  read: ["study", 3.945, 2.075, Math.PI / 2, "read", "Read in the office", [3.31, 2.075]],
+  read: [...studySeat, "read", "Read in the office", [3.31, 2.075]],
+  deskWork: [...studySeat, "type", "Work at the downstairs desk", [3.31, 2.075]],
+  // Use the far chair beside the cubbies. Nova patrols the near edge at z = 2.34.
+  tableWork: ["dining", 3.05, 1.306, 0, "type", "Work at the dining table", [3.68, 1.306]],
   wash: ["garage", 1.57, 5.34, -Math.PI / 2, "fold", "Fold laundry"],
   book: ["bedroom", 1.12, 0.74, 0.35, "read", "Read by the window", [1.41, 1.55]],
   work: ["office", 2.65, 1.45, Math.PI, "type", "Work at the desk", [2, 1.68]],
@@ -14838,7 +14852,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     const [room, x, z, yaw, anim, , approach] = houseJobs[id];
     const dest = homePoint(room, x, z);
     const feet = approach ? homePoint(room, ...approach) : dest;
-    schedule(a, { id, dest, feet, yaw, anim, sit: approach ? 1 : 0 }, immediate);
+    // Switch from a book to the keyboard without getting out of the same chair.
+    const sameSeat = approach && a.phase === "busy" && a.sit && dist(a.p, dest) < 0.01;
+    schedule(a, { id, dest, feet, yaw, anim, sit: approach ? 1 : 0 }, immediate || sameSeat);
   }
   function schedule(a, job, immediate) {
     const start = a.sit ? a.stand : a.p;
@@ -14869,7 +14885,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   }
   function changeJob(a, requested) {
     if (!a || a.phase !== "busy" || home.task?.roll?.who === a || pinned(a) || a.goal === "peek") return;
-    const choices = a.name === "Brian" ? ["tv", "book", "read", "coffee"] : ["work", "dinner", "coffee", "wash"];
+    const choices = a.name === "Brian" ? ["tv", "book", "read", "deskWork", "coffee", "tableWork"] : ["work", "dinner", "coffee", "wash"];
     const id = requested || choices[(choices.indexOf(a.goal) + 1) % choices.length];
     if (id === a.goal || [s.human.inside, s.brian.inside].some(b => b.goal === id))
       return a.wait = 5;
@@ -14939,7 +14955,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       if (routine !== j.id && houseJobs[routine]?.[4] === "snooze") a.wait = Math.min(a.wait, 6);
       // Start the walk at 7, even if the ordinary TV seat still has time left.
       const makeRoom = (couchJob(j.id) || routine === "grayTV" || routine === "redTV") && j.id !== routine;
-      if ((makeRoom || (a.wait -= dt) <= 0) && !(j.id === "dinner" && climbing))
+      const startWork = (routine === "deskWork" || routine === "tableWork") && j.id === "read";
+      if ((makeRoom || startWork || (a.wait -= dt) <= 0) && !(j.id === "dinner" && climbing))
         changeJob(a, nextChore(a) || routine);
     } else if (a.phase === "rise") {
       const u = clamp((a.elapsed += dt * 1.54));
@@ -19486,6 +19503,15 @@ function houseCamera(dt) {
     ),
     z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
   };
+  // Share the shot across the table until Nova asks for a treat.
+  const brian = s.brian.inside;
+  if (m?.a.id === "jumpTable" && brian.goal === "tableWork" && brian.phase === "busy") {
+    const both = near * smoothStep(brian.age / 0.6);
+    a.x = mix(a.x, (focus[0] + brian.p[0]) / 2, both);
+    a.z = mix(a.z, (focus[2] + brian.p[2]) / 2, both);
+    a.y = mix(a.y, 1.12, both);
+    a.span = mix(a.span, Math.max(2.3, 2.34 / ratio), both);
+  }
   if (h.p.paws && !s.map) framePawNap(a, h.p, ratio);
   if (s.social && s.social.phase !== "approach") {
     const center = blend(p, h.q.p, 0.5);
