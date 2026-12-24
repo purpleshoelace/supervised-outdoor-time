@@ -46,22 +46,23 @@ function makeActors(c) {
       grad(0,-15,0,22,"#fff888","#ffd62f","#ff8a21"),"#8b3b20",3);
     stroke("M-14 -5L-6 -6L-2 -13","#fffce1",4);end();
   }
-  function fly(x,y,k,a,t,flap=0,crown=0,blink=0) {
+  function fly(x,y,k,a,t,flap=0,crown=0,blink=0,act={}) {
     const navy="#221b38";
-    pose(x,y,a,k);
+    const {turn=1,proud=0,panic=0,perch=0}=act;
+    pose(x,y,a,k*turn,k);
     // Long scarf ends flutter on separate phases of the wing beat.
-    pose(-10,5,.09*sin(t*15));
+    pose(-10,5,.13*sin(t*15)-.45*perch);
     draw("M0 1C-27 4 -36 -18 -59 -7L-48 0L-55 6Q-18 3 0 11Z","#e22648",navy,3);
     stroke("M-45 -5Q-38 -6 -29 -1","#ff9574",3);end();
     for(let i=0;i<2;i++) {
-      pose(-7+i*5,-7,-.51+i*.76+sin(47*t+i*.29)*(.28+.15*flap),.92+i*.08);
+      pose(-7+i*5,-7,-.51+i*.76+sin(47*t+i*.29)*(.28+.15*flap)*(1-perch)-.16*perch,.92+i*.08);
       draw("M0 0C-24 -1 -53 -24 -41 -37C-28 -51 -3 -26 0 0Z",
         grad(0,0,-18,-31,"#53c8fd","#94f6ff","#f6ffff"),navy,2.9);
       stroke("M-37 -30Q-37 -40 -24 -31","#ffffff",4);
       draw("M-2 -1Q-31 -11 -37 -24L-26 -16Q-18 -9 -2 -1","#3ebce4");end();
     }
     for(let i=-1;i<=1;i++){
-      pose(9*i,11,sin(10*t+i)*.32-i*.4);
+      pose(9*i,11,sin(10*t+i)*.32*(1-perch)-i*(.4+panic*.86));
       stroke("M0 0Q-5 8 1 12",navy,2.6);ell(2,12,3,2,navy);end();
     }
     const body=ell(-7,1,18,15,grad(0,-10,0,12,"#6664a1","#35345c","#1d1833"),navy,3,-.3);
@@ -76,9 +77,16 @@ function makeActors(c) {
     for(const j of [1,0]){
       pose(6+12*j,-6-j*2,0,1-j*.2,max(.07,1-blink));
       ell(0,0,10.8,13.5,"#fffdf4",navy,2.5);
-      ell(4,0,5.7,8.2,navy);ell(5,-3,2.4,2.7,"white");end();
+      ell(4-proud*3,0,5.7-3*panic,8.2-4*panic,navy);
+      ell(5-proud*3,-3,2.4,2.7,"white");end();
     }
-    stroke("M11 10Q17 13 21 8","#fffbdc",2.5);
+    if(panic>.5)ell(16,10,3,3,"#ff8895",navy,1.7);
+    else stroke("M11 10Q17 13 21 8","#fffbdc",2.5);
+    if(proud>0){
+      pose(-7,8,proud*(2.2+.31*sin(t*14)));
+      stroke("M0 0Q-7 8 -2 18",navy,3);
+      ell(-2,18,4,4,cream,navy,2);end();
+    }
     ell(1,8,3.4,2.2,"#f8707a");
     if(crown){
       pose(8,-19,.22,crown);
@@ -113,9 +121,10 @@ function makeActors(c) {
       }
       stroke(d,ink,6);end();return;
     }
-    const brow=p.focus*16*(far?-1:1);
+    const brow=p.focus*12*(far?-1:1);
     if(p.open<.09){
-      stroke(bez(-43,3,-23,25,15,26,43,-2),ink,8);
+      if(p.squeeze)stroke("M-38 -9L4 4L-38 19M-10 10Q17 24 42 -1",ink,7);
+      else stroke(bez(-43,3,-23,25,15,26,43,-2),ink,8);
       stroke("M-29 22Q-11 31 10 26","#d97633",3);end();return;
     }
     const up=9-58*p.open;
@@ -124,19 +133,26 @@ function makeActors(c) {
     shape.bezierCurveTo(52,53-25*shut, -35,69-52*shut,-47,8+brow);
     draw(shape,"#fff7c8",ink,6);
     clip(shape);
-    const dx=14*p.gx+(far?5:-4),dy=12*p.gy;
-    const shade=grad(0,-41,0,42,"#294530","#68b45c","#e6f265");
-    ell(dx*.7,-1,46,49,shade,"#423026",2.5);
-    for(let i=0;i<13;i++){
-      const a=i*.216+.14;
-      const d=new Path2D();
-      d.moveTo(dx*.7+32*cos(a),32*sin(a));d.lineTo(dx*.7+40*cos(a),40*sin(a));
-      stroke(d,"#ffff9d60",2.5);
+    // A thin, mobile slit while stalking. The black of the eye fills
+    // the iris on commitment. Pupil and iris both follow the gaze.
+    const d=p.pupil??.57;
+    const dx=(18-6*d)*p.gx+(far?1:-1)*(4+18*(p.cross||0)),dy=16*p.gy;
+    const shade=grad(0,-43,0,43,"#195240","#5ec951","#ccf665","#fff59f");
+    ell(dx*.55,dy*.23,47,54,shade,"#493125",2.4);
+    for(let i=0;i<22;i++){
+      const a=i*.283;
+      const ray=new Path2D();
+      ray.moveTo(dx*.55+24*cos(a),dy*.23+29*sin(a));
+      ray.lineTo(dx*.55+41*cos(a),dy*.23+47*sin(a));
+      stroke(ray,i%2?"#fffca556":"#4c7b464b",2.3);
     }
-    ell(dx,dy-3,30+p.focus*5,40,"#251a34");
-    ell(dx-10,dy-18,11,11,"#fffef8");
-    ell(dx+8,dy-5,4.4,4.4,"white");
-    ell(dx+7,dy+21,14,6,"#7e74cc55",null,0,-.3);
+    const pupil=9+34*d,height=37+10*d;
+    ell(dx,dy,pupil,height,grad(0,-38,0,42,"#130e26","#221933","#35204b"),"#25162c",2);
+    if(d>.43){
+      ell(dx+3,dy+height*.52,pupil*.52,7,"#9083ee45",null,0,-.26);
+    }
+    ell(dx-4-8*d,dy-10-6*d,6+6*d,6+6*d,"#fffef8");
+    ell(dx+7,dy-5,2.7+2*d,2.7+2*d,"white");
     ell(20,25,9,4,"#ffffedc4",null,0,-.6);
     end();stroke(lid,ink,7.5);
     if(!far) draw("M37 -15Q52 -6 60 -19Q59 -3 44 6Z",ink);
@@ -144,8 +160,8 @@ function makeActors(c) {
   }
   function head(p) {
     const {t,jaw,focus,lick}=p;
-    const twitch=.125*Math.pow(max(0,cos(4*t)),20);
-    ear(-114,-85,-.09-.34*focus,-.89);
+    const twitch=.125*Math.pow(max(0,cos(4*t)),20)+(p.ears||0);
+    ear(-114,-85,-.09-.34*focus-twitch*.56,-.89);
     ear(95,-88,.09+.35*focus+twitch,1.01);
     const fur=draw("M-160 -47C-149 -119 -89 -144 -24 -146Q-11 -161 11 -160L4 -149Q27 -157 39 -148L30 -143C105 -141 153 -83 158 -25L180 -2L168 -3Q179 15 196 22L177 27L193 43L175 45C154 105 85 135 -7 140Q-117 147 -158 80L-179 75L-169 60L-190 59L-169 40L-182 39L-163 18Q-168 -18 -160 -47Z",
       glow(-57,-90,250,"#ffcd53","#ff9a2e","#e75923"),line,6);
@@ -177,23 +193,24 @@ function makeActors(c) {
       end();end();
     }
     for(const side of [-1,1]){
-      pose(-82,58-lift,0,side*(side<0?.81:1),1);
+      const cheek=max(0,side*(p.chew||0));
+      pose(-82,58-lift,0,side*(side<0?.81:1)*(1+cheek*.32),1+cheek*.36);
       ell(35,0,48,33,glow(38,-11,56,"#fffbee","#fff1c6","#ffdd93"));
       stroke("M0 -3C8 31 37 46 65 22",ink,5.5);
       for(let i=0;i<3;i++) ell(46+14*(i%2),-6+i*9,2.5,2.5,"#c26a43");
       end();
-    }
-    if(lick>0) {
-      pose(-74,84-lift,0,1,lick);
-      draw("M-20 0C-19 -27 -15 -63 6 -59C31 -55 27 -23 12 2Z",
-        grad(0,-52,0,0,"#ff8c98","#d22f54"),ink,3.5);
-      stroke("M1 -40L0 -11","#c23a50",3);end();
     }
     pose(-83,41-lift);
     stroke("M0 2L0 16",ink,6);
     draw("M-21 -6C-22 -18 22 -17 23 -6Q23 1 4 13Q0 16 -6 12Q-21 0 -21 -6Z",
       grad(0,-13,0,11,"#ff9883","#e85158","#a42a47"),"#6c2732",4);
     ell(-7,-8,7,2.7,"#ffe0b9");end();
+    if(lick>0) {
+      pose(-74,84-lift,p.sweep||0,1,lick);
+      draw("M-20 0C-19 -27 -15 -63 6 -59C31 -55 27 -23 12 2Z",
+        grad(0,-52,0,0,"#ff8c98","#d22f54"),ink,3.5);
+      stroke("M1 -40L0 -11","#c23a50",3);end();
+    }
     for(const side of [-1,1]){
       pose(-82+side*68,53-lift,0,side*(side<0?.6:1),1);
       for(let i=0;i<3;i++){
@@ -231,10 +248,11 @@ function makeActors(c) {
   function cat(p) {
     const {x,y,k,t,leap,lift,roll,rest,gulp}=p;
     pose(x,y,p.body,k,k);
-    const r=194+89*leap,h=128-42*leap;
+    const {hip=0,crouch=0,wrap=0,swat=0}=p;
+    const r=194+89*leap+30*hip-24*rest,h=128-42*leap-47*crouch-16*hip+7*rest;
     // The spine leads the hindquarters into the air. Tail and legs follow.
-    const swish=sin(t*3.2);
-    pose(r,h,1.04*roll);
+    const swish=sin(t*3.2)+hip;
+    pose(r,h,.94*roll-.78*crouch-.24*hip+.35*leap,1-wrap*.91,1-wrap*.82);
     c.translate(-r,-h);
     const tail=bez(r+23,h,r+116,h+43,r+154,h-5,r+144,h-98,
       r+134,h-212+swish*38,r+220+swish*56,h-172,r+202+swish*59,h-103);
@@ -246,15 +264,24 @@ function makeActors(c) {
     }
     ell(r+202+swish*59,h-103,23,23,"#ffd176");
     end();
-    const rump=draw(bez(-71,78, -21,20, r-142,h-133,r,h-108, r+127,h-88,r+124,h+86,r+15,h+92,
-      r-8,h+96, 41,251-116*leap,-32,203-35*leap, -72,181,-86,106,-71,78),
-      grad(0,h-104,0,h+92,"#ffb239","#f37a24","#c74c26"),line,6);
+    const toes=216-22*rest;
+    // Feet grip the sill as the haunches rise and shift left and right.
+    const heel=209+89*leap-20*rest;
+    const thigh=bez(r,h+25, r+18,h+86,heel-57,toes-83,heel,toes-23-90*leap);
+    stroke(thigh,line,86);stroke(thigh,"#e56b27",76);
+    const rump=draw(bez(-71,78, -21,20, r-142,h-124,r,h-108, r+127,h-88,r+124,h+86,r+15,h+92,
+      r-8,h+110, 41,251-116*leap,-32,203-35*leap, -72,181,-86,106,-71,78),
+      grad(0,h-104,0,h+108,"#ffd04c","#ff9226","#dd5a20","#b9442a"),line,6);
     clip(rump);
     for(let i=0;i<3;i++) {
-      pose(r-109+i*50,h-114,i*.25-.18);
+      pose(r-80+i*50,h-114,i*.25-.18);
       draw("M-23 -12Q-21 53 6 84Q9 53 24 0Z",stripe);end();
     }
     ell(15,134,143,103,grad(-26,73,3,218,"#faae4f","#ffdc8b","#fff0be"));
+    pose(r,h);
+    draw("M-59 -92Q15 -132 74 -49Q20 -105 -59 -92","#ffef97");
+    draw("M62 -25Q100 -12 111 6L109 -28Z M47 1Q86 10 100 22L101 8Z",stripe);
+    end();
     end();
     if(gulp>0&&gulp<1){
       const u=sin(PI*gulp);
@@ -262,18 +289,38 @@ function makeActors(c) {
       ell(-40+13*gulp,105+69*gulp,39+9*u,32,"#ffdf94");
       stroke(bez(-78-9*u,99+69*gulp,-84-8*u,105+69*gulp,-76-8*u,116+69*gulp,-73-7*u,118+69*gulp),"#fff7cd",5);
     }
-    const toes=216-28*rest;
-    paw(r+15+leap*63,toes-74*leap,.85,-leap*.67,roll>.45);
+    paw(heel+leap*63,toes-74*leap,.85,-leap*.67,roll>.45);
     const arm=(u,v,w)=>{
       const d=bez(33,99,14,139,u+39,v-10-w,u,v);
       stroke(d,line,84);stroke(d,grad(u,v-80,u,v,"#fc932c","#ffce72"),74);
     };
-    const u=-110-49*lift-42*leap,v=toes-lift*108-78*leap;
-    arm(u,v,20-106*lift);paw(u,v,1.02+lift*.22,-.42*lift+.08*swish*lift,lift>.51||roll>.45);
+    const u=-110-49*lift-42*leap+16*hip,v=toes-lift*108-78*leap;
+    if(!swat){
+      arm(u,v,20-106*lift);paw(u,v,1.02+lift*.22,-.42*lift+.08*swish*lift,lift>.51||roll>.45);
+    }
     const ax=61-87*leap+roll*31,ay=toes-38*leap-sin(t*15)*roll*21;
     arm(ax,ay,40);paw(ax,ay,1.08,-leap*.3+.3*roll,roll>.45);
     pose(-14*rest,p.dy+51*rest,p.angle-p.body,p.sx,p.sy);
-    head(p);end();end();
+    head(p);end();
+    if(swat){
+      const ux=u+swat*(p.pawX-u),uy=v+swat*(p.pawY-v);
+      const d=bez(-54,166,-134,205,-159,91+uy*.47,ux,uy);
+      stroke(d,line,77);stroke(d,grad(-47,164,ux,uy,"#ee7223","#ffb239","#ffe489"),67);
+      paw(ux,uy,1.04+.1*swat,p.pawA*swat,p.pads);
+    }
+    if(wrap>0){
+      // Wrap the tail around his toes as he settles down.
+      const d=bez(r+37,h+32,r+123,h+160,139,206,119-109*wrap,211+sin(t*2)*3);
+      const len=520*wrap;
+      c.setLineDash([len,700]);stroke(d,line,68);stroke(d,"#fb932c",58);
+      c.setLineDash([]);
+      if(wrap>.78){
+        c.save();c.globalAlpha=(wrap-.78)/.22;
+        for(let i=1;i<=3;i++)ell(37+i*42,211+sin(t*2)*2,10,29,stripe,null,0,.16);
+        ell(119-109*wrap,211+sin(t*2)*3,28,28,"#ffe68e");end();
+      }
+    }
+    end();
   }
   return {cat,fly,star,spark};
 }

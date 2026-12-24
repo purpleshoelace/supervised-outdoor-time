@@ -5,7 +5,7 @@
   <title>Catch Me If You Can! · Supervised Outdoor Time</title>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <meta name="theme-color" content="#76d1fa">
-  <link rel="stylesheet" href="fly.css">
+  <link rel="stylesheet" href="fly.css?v=2">
   <link rel="preload" href="window.webp" as="image">
 </head>
 <body>
@@ -33,20 +33,29 @@
   <symbol id="star" viewBox="0 0 32 32">
     <path d="M14 3Q16 -1 18 3L22 10L29 11Q33 12 30 15L25 21L26 28Q26 32 22 30L16 27L9 30Q5 32 6 28L7 21L2 15Q-1 11 3 11L10 10Z"/>
   </symbol>
+  <symbol id="arrow" viewBox="0 0 32 32">
+    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" fill="none" d="M5 16H27M17 6L27 16L17 26"/>
+  </symbol>
 </svg>
 <main>
   <canvas id="art" aria-label="A fly with a red scarf dodges Epsilon at the office window"></canvas>
   <div id="intro" class="board">
     <h1><span>Catch Me</span> <span>If You Can!</span></h1>
-    <p>You’re the fly. Dodge 8 bites!</p>
+    <p>You’re the fly. Dodge 8 bites!<br>Move when his eyes go wide.</p>
     <button id="start" class="primary"><svg><use href="#play"/></svg>Take flight</button>
-    <small id="control">Tap or press Space to flap</small>
+    <small id="control">Click or Space to flap · Drag or A/D to steer</small>
   </div>
   <div id="hud" hidden>
     <span id="count" aria-live="polite">0 / 8</span>
     <div id="stars" aria-hidden="true"></div>
   </div>
-  <div id="hint" hidden>Fly out of the red ring!</div>
+  <div id="steer" role="group" aria-label="Hold to steer" hidden>
+    <button id="left" aria-label="Hold to fly left" aria-keyshortcuts="ArrowLeft A"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button id="right" aria-label="Hold to fly right" aria-keyshortcuts="ArrowRight D"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+  </div>
+  <button id="skip" aria-label="Skip to results" aria-keyshortcuts="Enter" title="Skip to results (Enter)" hidden>
+    Skip<svg aria-hidden="true"><use href="#play"/></svg>
+  </button>
   <div id="result" class="board" hidden aria-live="polite">
     <h2 id="verdict"></h2>
     <p id="report"></p>
@@ -63,17 +72,19 @@
   <section id="shade" hidden>
     <div id="guide" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
       <h2 id="pauseTitle">Flight break</h2>
-      <p>Tap anywhere or press Space to flap. Tap twice to climb higher. Stop tapping to drop.</p>
-      <p>Epsilon aims at the dotted ring. When it turns red, fly out before he snaps. Dodge all eight bites to win.</p>
+      <p>Tap, click or press Space to flap. Stop to drop. Drag sideways or hold the arrows or A/D to steer.</p>
+      <p>A butt wiggle means get ready. When his pupils go wide, dodge! After a few jumps he’ll aim ahead of you. Try doubling back.</p>
       <button id="resume" class="primary"><svg><use href="#play"/></svg>Resume</button>
       <div><button id="restart">Restart</button><button class="back">Back to house</button></div>
     </div>
   </section>
 </main>
-<script src="flight.js"></script>
-<script src="actors.js"></script>
-<script src="scene.js"></script>
+<script src="flight.js?v=2"></script>
+<script src="actors.js?v=2"></script>
+<script src="judge.js?v=2"></script>
+<script src="film.js?v=2"></script>
+<script src="scene.js?v=2"></script>
 <script src="sounds.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>

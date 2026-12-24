@@ -20614,12 +20614,12 @@ function offerFly(visit) {
   if (!canAttempt("fly")) return;
   popup("fly",
     '<div class="encounter"><h2 id="heading">Catch Me If You Can!</h2>' +
-    '<p id="flyStory">Epsilon spots a fly on the window screen. He’s practicing his pounce. You’re the fly.</p>' +
+    '<p id="flyStory">Epsilon spots you on the window screen. Watch his eyes. When they go wide, fly!</p>' +
     '<div class="answers"><button id="later">Maybe later</button>' +
     '<button class="main" id="playFly">Play as the fly</button></div></div>',
     { later: dismiss, playFly: () => openArcadeFrame({
       id: "fly", button: $("playFly"), title: "Catch Me If You Can!",
-      query: "v=1", loading: "Taking off…",
+      query: "v=2", loading: "Taking off…",
       failed: () => { $("flyStory").textContent = "The fly got away. Try the window steps again later."; },
       exit(data) {
         visit.fly = false;

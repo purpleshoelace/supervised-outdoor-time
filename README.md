@@ -27,9 +27,9 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 
 At **35 shared hearts**, play as Epsilon and choose **House wishes → Climb the window steps** in the upstairs office. A first climb can earn heart 35. Choose **Play as the fly** when Epsilon spots his tiny rival. **Maybe later** lets him enjoy the view.
 
-- Tap or click anywhere on the field, or press **Space**, **W** or **↑** to flap. Keep tapping to climb. Stop to drop.
-- The dotted ring follows you. When it turns red, Epsilon has picked his spot. Get out of the ring before he snaps. Each miss earns a star. Dodge **eight bites** to win.
-- Press **P**, **Esc** or the pause button to take a break, restart or leave. Choose **Back to house** after a win for Epsilon’s checkmark. You can retry without losing a win from that visit.
+- Tap, click or press **Space**, **W** or **↑** to flap. Keep tapping to climb. Stop to drop. Drag sideways or hold **←** and **→** or **A** and **D** to steer. On a phone, you can hold an arrow with one thumb and flap with the other.
+- Watch his eyes. A butt wiggle gives you an occasional early warning. The moment his pupils go wide, he’s picked a spot. Change course! As he gets better at leading you, try doubling back. Each miss earns a star. Dodge **eight bites** to win.
+- Press **P**, **Esc** or the pause button to take a break, restart or leave. **Skip** or **Enter** jumps to the result during either ending. Choose **Back to house** after a win for Epsilon’s checkmark. You can retry without losing a win from that visit.
 
 [Practice as the fly](arcade/fly/index.html) without changing your adventure. Run `node arcade/fly/checks.cjs` from the game folder to test the flight and bite timing.
 
