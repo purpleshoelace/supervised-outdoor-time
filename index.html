@@ -1762,11 +1762,19 @@ body:not(.playing) #gameTime, .mapping #gameTime { display:none }
   #watch { left:calc(50% - 24px) }
   #timeStops button { padding:6px 10px; font-size:14px }
 }
-.season { display:flex; align-items:center; justify-content:center; gap:10px; font-weight:800 }
-.season select { padding:9px; border:1px solid #adbcaa; border-radius:12px; color:inherit; font:inherit; background:#fffdf8 }
-
+.season {
+  display: grid; align-items: center; justify-content: center; text-align: right;
+  grid-template-columns: 66px minmax(0, min(210px, 56vw)); gap: 10px; font-weight: 800;
+}
 .season + .season { margin-top: 6px }
-.season select { width: min(210px, 56vw); min-width: 0; font-size: 16px }
+.season select {
+  padding: 9px; border: 1px solid #adbcaa; border-radius: 12px; background: #fffdf8;
+  color: inherit; font: inherit; font-size: 16px; min-width: 0;
+}
+@media (max-height: 660px) {
+  #dialog:has(#decor) .cat { display: none }
+  #dialog:has(#decor) p { margin: 7px 0 }
+}
 .conditions { margin: 12px 0; line-height: 1.5; font-size: 14px; color: #415442 }
 .conditions a { color: inherit; font-size: 12px }
 
@@ -4426,7 +4434,7 @@ function drawIndoorCat(brush, h, c, model = c) {
   if (drawGroomVisit(brush, c)) return;
   const pos = c.spot || c.p;
   const visit = c === h.p ? h.task : c.job;
-  if (visit?.a.id === "treats" || visit?.a.id === "wetFood" || visit?.a.id === "kibble")
+  if (visit?.a.id === "treats" || visit?.a.id === "wetFood" || visit?.a.id === "kibble" || visit?.a.id === "nibble")
     model = { ...model, raisedFood: true };
   if (visit && (visit.a.night || epsilonOnly(visit.a)) && c.action === "sleep") model = { ...model, snuggleSide: -1 };
   if (visit?.inCarton) model = { ...model, inCarton: true };
@@ -4575,7 +4583,8 @@ function drawHuman(g, h) {
     looking = act === "look" ? gesture * (h.meal === "wetFood" ? smoothStep((2.18 - h.servingTime) / 0.8) : 1)
       : act === "found" ? 1 - gesture : 0,
     reading = act === "read" ? gesture : 0,
-    reach = h.pickup?.reach || (act === "scoop" ? gesture : 0) || looking || chore * (mending ? 0.72 : 1);
+    shoo = act === "shoo" ? gesture * ease(sat((1.45 - age) / 0.65)) : 0,
+    reach = h.pickup?.reach || 0.26 * shoo || (act === "scoop" ? gesture : 0) || looking || chore * (mending ? 0.72 : 1);
   const doubtful = act === "skeptical" ? gesture : 0;
   const pet = act === "pet" ? gesture : 0,
     call = act === "call" ? gesture : 0;
@@ -5153,6 +5162,8 @@ function drawHuman(g, h) {
     if (act === "watch" && s > 0.55 && !pet)
       wrist = blend(wrist, [sign * 0.293, 0.614, 0.115], lean * s);
     if (reading) wrist = blend(wrist, [sign * 0.165, 0.82, 0.31], reading);
+    if (shoo && sign < 0)
+      wrist = blend(wrist, [-0.056 + 0.054 * sin(8 * age), 1.23, 0.61], shoo);
     if (looking)
       wrist = blend(wrist, [sign * 0.16 + 0.06 * sin(5 * age), 0.44, 0.40], looking);
     if (sign < 0 && h.mode === "peanuts")
@@ -7429,6 +7440,7 @@ void main(){
      vec3 moonlit=col*vec3(.46,.54,.74);
      if(material==${bulbGlass}.)col=edisonGlass(col,normal,night);
      else if(night>0.)col=mix(col,nightLight(col*vec3(.55,.61,.81),normal),night);
+     if(material==${seasonalLight}.)col=c*(1.12+.40*night)+vec3(.15,.095,.04);
      if(pos.x>5.4 && pos.z<6.56)col=mix(col,moonlit,bedroomDark);
      #endif
      col+=tone*vec3(.23,.10,.015)*warmth;
@@ -9410,6 +9422,55 @@ const forecastURL = "https://api.open-meteo.com/v1/forecast?latitude=37.77&longi
 const sfCalendar = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit",
 });
+// Follow the real calendar in the game's city. Bring out the next season's
+// decorations about two weeks early, with short runs for particular holidays.
+const decorThemes = {
+  winter: { name: "Winter", plant: "winter fern", colors: [0x519bc4, 0xb9e7ee, 0xfffaf2],
+    line: "Leave the snowman’s fern alone!" },
+  valentine: { name: "Valentine’s", plant: "roses", colors: [0xe53258, 0xff96ae, 0xffedd0],
+    line: "Those roses were a gift, Epsilon!" },
+  spring: { name: "Spring", plant: "spring flowers", colors: [0xf483a7, 0xffce57, 0xada4f8],
+    line: "I just got those to bloom!" },
+  summer: { name: "Summer", plant: "sunflowers", colors: [0xffb91b, 0x1cb8bf, 0xf86a47],
+    line: "Hey! The sunflowers stay in the pot." },
+  harvest: { name: "Harvest", plant: "pumpkin vine", colors: [0xf88a24, 0xab3927, 0xffca4e],
+    line: "That pumpkin needs its leaves!" },
+  halloween: { name: "Halloween", plant: "spooky vine", colors: [0xff8624, 0x8753c0, 0xffca39],
+    line: "Epsilon! You’re scaring the pumpkin." },
+  christmas: { name: "Christmas", plant: "plastic tree", colors: [0xd92142, 0xffcb48, 0x2a9972],
+    line: "Epsilon! That tree is plastic!" },
+  newYear: { name: "New Year", plant: "party palm", colors: [0xfbb429, 0x6273cb, 0xffefbc],
+    line: "First rule of the new year. No eating the palm!" },
+};
+function decorOn(date) {
+  const day = sfCalendar.format(date).slice(5);
+  if (day >= "12-27" || day < "01-06") return "newYear";
+  if (day < "02-01") return "winter";
+  if (day < "02-15") return "valentine";
+  if (day < "05-18") return "spring";
+  if (day < "08-18") return "summer";
+  if (day >= "11-29") return "christmas";
+  return day >= "10-01" && day < "11-01" ? "halloween" : "harvest";
+}
+function createDecorCalendar() {
+  let minute, current;
+  return {
+    preview: "",
+    get automatic() {
+      const now = Date.now(), key = Math.floor(now / 60000);
+      if (key !== minute) {
+        minute = key;
+        const id = decorOn(now);
+        current = { id, ...decorThemes[id] };
+      }
+      return current;
+    },
+    get theme() { return this.preview || this.automatic; },
+  };
+}
+// The butcher block over the appliance rack has room for one cat and a small plant.
+const displaySpot = { x: 5.41, z: 0.17, top: 1.1 };
+
 function sfReport(data, date) {
   const { hourly, current } = data;
   const day = sfCalendar.format(date);
@@ -10497,7 +10558,7 @@ const homeRooms = {
 };
 // Negative instance parameters distinguish the glass and full-height wall trim
 // from ordinary shapes (-1) and the nonnegative taper ratios used by rods.
-const bulbGlass = -4;
+const bulbGlass = -4, seasonalLight = -5;
 // Lamp bases in room coordinates. Heights are relative to the tabletops.
 const bedsideLamps = [[3.862, 0.597, 3.415], [4.016, 1.126, 0.394]];
 const edisonHeight = 0.296;
@@ -12897,19 +12958,9 @@ function furnishUp(r) {
     b(pot, 0.603, 0.364, 0.129, 0.054, 0.013, ink);
     d(pot, 0.735, 0.163, pot, 0.821, 0.163, 0.203, ink, 0.174);
     b(pot, 0.859, 0.163, 0.169, 0.075, 0.061, ink);
-    // Food processor and a cookbook propped open on the top shelf.
-    d(mixer, 1.039, 0.148, mixer, 1.195, 0.148, 0.167, dark);
-    d(mixer, 1.196, 0.148, mixer, 1.412, 0.148, 0.159, 0xa5bcb5);
-    d(mixer, 1.413, 0.148, mixer, 1.438, 0.148, 0.166, porcelain);
-    d(mixer, 1.438, 0.148, mixer, 1.588, 0.148, 0.069, 0x8fa9ac);
-    books(g, rack - 0.103, 1.039, 0.168, [coral, denim, teal]);
-    for (const s of sides) {
-      const x = rack + 0.31 + s * 0.144;
-      b(x, 1.218, 0.178, 0.287, 0.379, 0.033, paper, -0.43, -s * 0.13);
-      e(x, 1.236, 0.2, 0.088, 0.079, 0.013, s > 0 ? coral : teal, -0.43, -s * 0.13);
-      for (let j = 0; j < 3; j++)
-        b(x, 1.106 + j * 0.019, 0.262 - j * 0.009, 0.161, 0.007, 0.009, coffee, -0.43, -s * 0.13);
-    }
+    // A butcher block spans the top shelf. The left end is Epsilon’s landing.
+    b(rack, displaySpot.top - 0.031, displaySpot.z, 1.47, 0.062, 0.54, honey);
+    b(rack, displaySpot.top - 0.044, displaySpot.z, 1.475, 0.011, 0.545, walnut);
 
     // Matching buttoned armchairs, each with its own blanket. The bentwood
     // footstool is on the left when looking out toward the street.
@@ -13019,6 +13070,300 @@ function raisedDish(g, x, z, y, color, portion, wet = false) {
   }
 }
 
+
+// Each swag hangs between two pins. The ornaments face into the room.
+function seasonalTrim(brush, floor, visible, theme, time) {
+  const { id, colors } = theme;
+  const christmas = id === "christmas", brass = 0xe9b052, ivory = 0xfff4db;
+  const inView = room => visible(...homeRooms[room].slice(1, 5), room);
+  function ornament(g, x, y, r, color) {
+    const p = (u, v, d = 0) => [x + u * r, y + v * r, 0.04 + d * r];
+    const center = p(0, 0, 0.2);
+    const ray = (a, length) => p(length * Math.sin(a), length * Math.cos(a));
+    g.rod(...p(0, 1.25, -0.24), ...p(0, 0.35), 0.005, brass);
+    if (christmas) {
+      g.box(...p(0, 0.69), 0.042, 0.031, 0.035, brass);
+      g.ell(...p(0, 0), r * 0.67, r * 0.72, r * 0.67, color);
+      g.ell(...p(-0.23, 0.31, 0.55), 0.012, 0.014, 0.008, ivory);
+    } else if (id === "newYear") {
+      for (let j = 0; j < 10; j++) {
+        const a = j * Math.PI / 5;
+        g.tri(center, ray(a, j % 2 ? 0.46 : 1.1), ray(a + Math.PI / 5, j % 2 ? 1.1 : 0.46), j % 2 ? color : brass);
+      }
+    } else if (id === "winter") {
+      for (let j = 0; j < 6; j++) {
+        const a = j * Math.PI / 3;
+        g.rod(...p(0, 0), ...ray(a, 1.1), 0.009, ivory);
+        for (const s of [-1, 1]) g.rod(...ray(a, 0.51), ...ray(a + s * 0.34, 0.86), 0.008, 0xbde9ff);
+      }
+    } else if (id === "valentine") {
+      for (const s of [-1, 1]) g.ell(...p(s * 0.4, 0.32), r * 0.54, r * 0.54, r * 0.28, color);
+      g.tri(p(-0.84, 0.06), p(0.84, 0.06), p(0, -1, 0.17), color);
+    } else if (id === "spring") {
+      for (let j = 0; j < 6; j++) {
+        const a = j * Math.PI / 3;
+        g.rod(...center, ...ray(a, 0.73), r * 0.14, color, r * 0.33);
+      }
+      g.ell(...p(0, 0, 0.36), r * 0.39, r * 0.39, r * 0.21, 0xffbc29);
+    } else if (id === "summer") {
+      // Fold a two-tone pennant over the cord.
+      for (const s of [-1, 1]) g.tri(p(s * 1.19, 1), p(0, 1, 0.23), p(0, -1.38), color);
+      g.box(...p(0, 0.87, 0.22), r * 2.12, 0.014, 0.007, ivory);
+    } else if (id === "harvest") {
+      for (let j = -2; j <= 2; j++) {
+        const a = Math.PI + j * 0.69, tip = ray(a, 1.23 - 0.17 * Math.abs(j));
+        g.tri(center, tip, ray(a - 0.58, 0.64), color);
+        g.tri(center, tip, ray(a + 0.58, 0.64), color);
+      }
+      g.rod(...p(0, 0.64, 0.26), ...p(0, -0.85, 0.11), 0.005, brass);
+    } else if (id === "halloween") {
+      // Two peaked ears and scalloped wings, bent forward at the wrists.
+      for (const s of [-1, 1]) {
+        const wrist = p(s * 0.87, 0.66, 0.27), notch = p(s * 0.78, -0.24);
+        g.tri(p(0, 0.19), wrist, p(0, -0.59), 0x281f38);
+        g.tri(wrist, notch, center, 0x392455);
+        g.tri(wrist, p(s * 1.55, 0.31), notch, 0x281f38);
+        g.tri(center, p(s * 0.31, 0.68), p(s * 0.37, -0.12), 0x241731);
+      }
+      g.ell(...center, r * 0.29, r * 0.52, r * 0.23, 0x241731);
+    }
+  }
+  function swag(g, width, steps, sag) {
+    const point = i => [width * (i / steps - 0.5), -sag * Math.sin(Math.PI * i / steps), 0.02];
+    const glow = id === "halloween" ? 0xff9227 : id === "winter" ? 0xd9f7ff : 0xffdc83;
+    for (let i = 0; i <= steps; i++) {
+      const [x, y, z] = point(i);
+      if (i) g.rod(...point(i - 1), x, y, z, christmas ? 0.026 : 0.008, christmas ? 0x16583e : 0x94602e);
+      if (christmas && i) {
+        for (const s of [-1, 1]) {
+          g.rod(x, y, z, x - 0.12, y + s * 0.05, 0.052, 0.031, s > 0 ? 0x368254 : 0x22704c, 0.005);
+        }
+      }
+      if (christmas && (!i || i === steps)) {
+        for (const s of [-1, 1]) {
+          g.tri([x,y,0.09], [x+s*0.112,y+0.072,0.07], [x+s*0.095,y-0.059,0.08], 0xd52538);
+          g.box(x + s * 0.036, y - 0.07, 0.064, 0.044, 0.15, 0.013, 0xb5142e, 0, 0, s * 0.46);
+        }
+        g.ell(x, y, 0.092, 0.04, 0.036, 0.031, brass);
+      } else if (i % 2) {
+        const r = width / steps * 0.53;
+        ornament(g, x, y - 1.25 * r, r, colors[i % 3]);
+      } else {
+        const r = 0.03 + 0.004 * Math.sin(2.2 * time + i);
+        g.ell(x, y, z + 0.033, r, r * 1.16, r, glow, 0, 0, 0, seasonalLight);
+      }
+    }
+  }
+  if (floor) {
+    if (inView("living")) {
+      const rack = brush(homePoint("living", 5.07, 0.39, 1.02));
+      swag(rack, 1.36, 10, 0.076);
+      // One red stocking and one green, with ivory toes and folded cuffs.
+      if (christmas) for (const side of [-1, 1]) {
+        const x = side * 0.28, red = side < 0 ? 0xce1d36 : 0x138461;
+        rack.rod(x, -0.057, 0.044, x, -0.193, 0.082, 0.011, brass);
+        rack.box(x, -0.31, 0.086, 0.165, 0.236, 0.077, red);
+        rack.box(x, -0.215, 0.092, 0.206, 0.073, 0.097, ivory);
+        rack.ell(x + side * 0.044, -0.424, 0.09, 0.139, 0.067, 0.048, red);
+        rack.ell(x + side * 0.143, -0.424, 0.09, 0.055, 0.063, 0.051, ivory);
+      }
+    }
+    if (inView("office")) swag(brush(homePoint("office", 3.36, 0.28, 2.385)), 3.56, 24, 0.067);
+    if (visible(0, 8.54, 1.66, 2.96, "stairs")) swag(brush([1.55, 0.74, 10.02], -Math.PI / 2), 2.9, 18, 0.092);
+  } else {
+    if (inView("study")) swag(brush(homePoint("study", 1.73, 0.28, 2.255)), 1.86, 12, 0.119);
+    if (inView("galley")) swag(brush(homePoint("galley", 1.68, 0.28, 2.145)), 2.18, 14, 0.11);
+  }
+}
+
+// All displays have a leafy tip at the same height above the worktop.
+// Epsilon pulls on it in time with the head bob in his eating pose.
+function seasonalDisplay(brush, floor, visible, theme, visit, time) {
+  const { id, colors } = theme;
+  const [red, gold, accent] = colors, white = 0xfff4df, pine = 0x1c6647, ink = 0x36263d;
+  const autumn = id === "harvest" || id === "halloween";
+  const inView = room => visible(...homeRooms[room].slice(1, 5), room);
+  const light = (g, x, y, z, r, color) =>
+    g.ell(x, y, z, r, r, r, color, 0, 0, 0, seasonalLight);
+  function star(g, x, y, z, size) {
+    const tip = i => {
+      const a = Math.PI * i / 5, r = size * (i % 2 ? 0.46 : 1);
+      return [x + r * Math.sin(a), y + r * Math.cos(a), z];
+    };
+    for (let i = 0; i < 10; i++) for (const side of [-1, 1])
+      g.tri([x, y, z + side * size * 0.32], tip(i), tip(i + 1), i % 2 ? 0xffb01e : 0xffe66a);
+    light(g, x, y, z + size * 0.29, size * 0.16, 0xffe678);
+  }
+  function gift(g, x, z, w, h, wrap, ribbon) {
+    g.box(x, h / 2, z, w, h, w, wrap);
+    g.box(x, h * 0.89, z, w * 1.05, h * 0.23, w * 1.05, wrap);
+    for (const s of [-1, 1]) {
+      g.box(x, h / 2, z, w * 0.16, h + 0.006, w * 1.07, ribbon, 0, s < 0 ? 0 : Math.PI / 2);
+      g.ell(x + s * w * 0.12, h + w * 0.08, z, w * 0.16, w * 0.067, w * 0.09, ribbon, 0, 0, s * 0.52);
+    }
+  }
+  function fir(g) {
+    // Four tiers of swept tips with a string of lights tucked into the boughs.
+    g.rod(0, 0.01, 0, 0, 0.68, 0, 0.039, 0x81432c);
+    for (let i = 0; i < 4; i++) {
+      const y = 0.19 + i * 0.133, radius = 0.261 - i * 0.047, n = 16 - 2 * i;
+      const tip = j => {
+        const a = j * Math.PI * 2 / n + i * 1.12;
+        return [Math.sin(a) * radius, y + 0.034 * Math.sin(3 * a), Math.cos(a) * radius];
+      };
+      g.rod(0, y, 0, 0, y + 0.224, 0, radius * 0.93, pine, 0.008);
+      for (let j = 0; j < n; j++) {
+        const [x, b, z] = tip(j);
+        g.rod(0, y + 0.15, 0, x, b - 0.008, z, 0.071, [0x248253, 0x237044, 0x31905b][j % 3], 0.016);
+        g.rod(x, b, z, ...tip(j+1), 0.005, 0xc79b47);
+        if (j % 2) light(g, x, b, z, 0.018 + 0.003 * Math.sin(time * 2 + j), 0xffdd70);
+        else {
+          g.rod(x, b, z, x, b - 0.026, z, 0.007, 0xfcc452);
+          g.ell(x, b - 0.044, z, 0.034, 0.036, 0.034, (j + i) % 3 ? red : gold);
+          g.ell(x - 0.01, b - 0.03, z + 0.028, 0.007, 0.009, 0.006, white);
+        }
+      }
+    }
+    star(g, 0, 0.846, 0, 0.106);
+    gift(g, 0.219, 0.104, 0.137, 0.11, red, gold);
+    gift(g, 0.152, -0.096, 0.153, 0.132, accent, white);
+  }
+  function gingerbread(g) {
+    const cookie = 0xac5328;
+    g.ell(0, 0.008, 0, 0.401, 0.014, 0.272, white);
+    g.box(0, 0.153, 0, 0.5, 0.289, 0.36, cookie);
+    g.box(0, 0.119, 0.18, 0.12, 0.22, 0.025, red);
+    g.ell(0.04, 0.11, 0.196, 0.013, 0.013, 0.013, gold);
+    for (const s of [-1, 1]) {
+      const z = s * 0.18;
+      g.tri([-0.25, 0.297, z], [0.25, 0.297, z], [0, 0.529, z], cookie);
+      g.box(s * 0.148, 0.418, 0, 0.41, 0.054, 0.459, white, 0, 0, -s * 0.75);
+      g.box(s * 0.158, 0.17, 0.183, 0.111, 0.113, 0.014, 0xffca51, 0, 0, 0, seasonalLight);
+      g.box(s * 0.158, 0.17, 0.194, 0.119, 0.014, 0.013, white);
+      g.box(s * 0.158, 0.17, 0.194, 0.014, 0.12, 0.013, white);
+      for (let i = 1; i <= 5; i++)
+        g.ell(s * i * 0.051, 0.553 - i * 0.047, 0.224, 0.023, 0.023, 0.023, i % 2 ? accent : red);
+    }
+    star(g, 0, 0.359, 0.19, 0.069);
+  }
+  function pumpkin(g, x, z, size, color, face) {
+    const y = size * 0.74;
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5;
+      g.ell(x + 0.56 * size * Math.sin(a), y, z + 0.56 * size * Math.cos(a),
+        size * 0.42, y, size * 0.48, color, 0, a);
+    }
+    g.rod(x, y * 1.64, z, x + size * 0.14, y * 2.32, z, size * 0.154, 0x55642b, size * 0.09);
+    if (!face) return;
+    for (const s of [-1, 1]) {
+      const px = x + s * 0.35 * size;
+      g.ell(px, y * 1.24, z + size * 0.92, size * 0.193, size * 0.14, size * 0.074, ink, 0, 0, s * 0.48);
+      light(g, px, y * 1.23, z + size * 0.98, size * 0.067, 0xffc33b);
+    }
+    for (let i = -3; i <= 3; i++)
+      g.box(x + i * 0.132 * size, y * (0.65 + 0.025 * i*i), z + size * (0.984 - 0.012 * i*i),
+        size * 0.143, size * (i % 2 ? 0.103 : 0.209), size * 0.1, ink, 0, i * 0.13);
+  }
+  function bouquet(g) {
+    const roses = id === "valentine", summer = id === "summer";
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 0.119, y = 0.78 - 0.145 * Math.abs(i), z = (i % 2 ? 0.146 : 0.014);
+      const r = summer ? 0.139 : 0.102;
+      g.rod(0, 0.13, 0, x, y, z, 0.009, pine);
+      const side = i < 0 ? -1 : 1;
+      g.ell(x * 0.48 + side * 0.049, 0.52 * y + 0.10, 0.48 * z, 0.097, 0.028, 0.046, 0x63944d, 0, 0, side * 0.6);
+      const color = roses ? (i % 2 ? gold : red) : summer ? red : colors[(i+2) % 3];
+      const n = roses ? 9 : summer ? 13 : 6;
+      for (let k = 0; k < n; k++) {
+        const a = k * 2 * Math.PI / n, d = r * (roses ? 0.72 - k * 0.064 : 0.66);
+        g.ell(x + d * Math.cos(a), y + d * Math.sin(a), z + (roses ? k * 0.009 : 0),
+          0.52 * r, (summer ? 0.194 : 0.375) * r, r * 0.266, color, 0, 0, a + (roses ? 1.12 : 0));
+      }
+      g.ell(x, y, z + (roses ? 0.083 : 0.033), r * 0.49, r * 0.49, 0.035, roses ? 0xb61536 : summer ? 0x6f371b : 0xffbe24);
+    }
+  }
+  function snowman(g) {
+    g.ell(0.12, 0.155, 0.052, 0.16, 0.18, 0.155, white);
+    g.ell(0.12, 0.397, 0.052, 0.132, 0.133, 0.132, white);
+    for (const x of [0.074, 0.166]) g.ell(x, 0.415, 0.172, 0.015, 0.015, 0.012, ink);
+    g.rod(0.12, 0.383, 0.177, 0.108, 0.362, 0.259, 0.024, 0xf17d1e, 0.002);
+    g.rod(0.12, 0.26, 0.052, 0.12, 0.316, 0.052, 0.131, 0xc5293c);
+    g.box(0.194, 0.222, 0.19, 0.047, 0.187, 0.034, 0xd32946, 0, 0, 0.29);
+    g.rod(0.12, 0.49, 0.052, 0.12, 0.51, 0.052, 0.158, ink);
+    g.rod(0.12, 0.51, 0.052, 0.12, 0.632, 0.052, 0.102, ink);
+  }
+  function display(g, active) {
+    g.ell(0, 0.005, 0, 0.331, 0.005, 0.238, id === "christmas" ? 0x962a34 : 0xc79460);
+    const x = id === "winter" ? -0.18 : 0;
+    if (!autumn) {
+      const pot = id === "christmas" || id === "winter" ? red : id === "summer" ? gold : accent;
+      g.rod(x, 0.008, 0, x, 0.188, 0, 0.108, pot, 0.149);
+      for (const y of [0.04, 0.161]) g.rod(x, y, 0, x, y + 0.022, 0, 0.115 + y * 0.23, white);
+      g.rod(x, 0.186, 0, x, 0.192, 0, 0.142, 0x653628);
+    }
+    if (id === "christmas") fir(g);
+    else if (autumn) {
+      pumpkin(g, 0.077, -0.014, 0.239, red, id === "halloween");
+      pumpkin(g, -0.127, 0.126, 0.095, id === "harvest" ? white : gold);
+    } else if (id === "winter" || id === "newYear") {
+      if (id === "winter") snowman(g);
+      for (let j = -3; j <= 3; j++) {
+        const angle = j * 0.38, dx = Math.sin(angle);
+        const y = 0.24 + Math.cos(angle) * 0.32;
+        const tip = x + 0.219 * dx;
+        g.rod(x, 0.17, 0, tip, y, 0.004, 0.011, pine);
+        if (id === "winter") {
+          for (let k = 1; k <= 5; k++) {
+            const u = 0.33 + 0.13 * k;
+            for (const side of [-1, 1])
+              g.ell(mix(x, tip, u) + side * 0.031, mix(0.17, y, u) + 0.028, 0.005,
+                0.062 - k * 0.004, 0.019, 0.023, k % 2 ? 0x6ba952 : 0x278557, 0, 0, side * 0.74);
+          }
+        } else g.ell(x + 0.156 * dx, y, 0, 0.056, 0.193, 0.047, j % 2 ? pine : 0x539952, 0, 0, -angle);
+        if (id === "newYear" && !(j % 2)) {
+          g.rod(0, 0.178, 0, dx * 0.32, y + 0.265, 0, 0.007, red);
+          star(g, dx * 0.32, y + 0.268, 0, 0.127);
+        }
+      }
+    } else bouquet(g);
+    const tug = active && visit ? Math.sin(13 * (visit.time - visit.a.leg)) : 0;
+    const y = 0.139 + tug * 0.015;
+    g.rod(x, 0.212, 0, -0.32, y, 0.154, 0.014, pine, 0.006);
+    for (const sign of [-1, 1])
+      g.ell(-0.259 - tug * 0.012, y + sign * 0.019, 0.13, 0.102, 0.025, 0.038,
+        sign > 0 ? 0x6aab46 : pine, 0, 0.45 + sign * 0.18, -sign * 0.43);
+  }
+  if (floor && inView("living")) {
+    const { x, z, top } = displaySpot;
+    display(brush(homePoint("living", x, z, top)), true);
+    const mantel = brush(homePoint("living", 0.264, 2.188, 1.659), Math.PI / 2);
+    for (const s of [-1, 1]) {
+      const x = s * 0.523;
+      if (id === "christmas") gift(mantel, x, 0.017, 0.199, s < 0 ? 0.17 : 0.241, s < 0 ? red : accent, gold);
+      else if (autumn) pumpkin(mantel, x, 0, 0.15, s < 0 ? red : accent, id === "halloween");
+      else {
+        mantel.rod(x, 0, 0, x, 0.17, 0, 0.117, s < 0 ? red : accent);
+        mantel.rod(x, 0.15, 0, x, 0.19, 0, 0.122, white);
+        light(mantel, x, 0.209, 0, 0.061, 0xffbc59);
+      }
+    }
+    if (id === "christmas") snowman(brush(homePoint("living", 0.264, 2.28, 1.659), Math.PI / 2, 0.83));
+    else display(brush(homePoint("living", 0.264, 2.188, 1.659), Math.PI / 2, 0.62), false);
+  }
+  if (floor && inView("dining")) {
+    const cabinet = brush(homePoint("dining", 3.337, 0.22, 0.909), 0, 0.72);
+    if (id === "christmas") gingerbread(cabinet);
+    else display(cabinet, false);
+  }
+  if (!floor && inView("galley")) {
+    const box = brush(homePoint("galley", 2.562, 1.095, 0.66), 0.23, 0.85);
+    if (id === "christmas") {
+      gift(box, -0.163, -0.051, 0.31, 0.26, red, gold);
+      gift(box, 0.137, 0, 0.24, 0.41, accent, white);
+      gift(box, 0, 0.186, 0.127, 0.11, white, red);
+    } else display(box, false);
+  }
+}
 
 // This sash is open. The cat can walk through it from the landing to the pad.
 // Use the same frame and mesh from the office and from the deck.
@@ -14682,7 +15027,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     const r = a.inside;
     if (!a.indoors || r.goal === "outside" || s.pinned(a)) return;
     // Recheck chores and time-sensitive routines after supervision.
-    r.resume = home.feeding.serving(r) || Object.hasOwn(indoorChores, r.goal) || home.couchJob(r.goal) ||
+    r.resume = home.feeding.serving(r) || r.goal === "stopChew" || Object.hasOwn(indoorChores, r.goal) || home.couchJob(r.goal) ||
       r.job?.anim === "doze" || r.goal === "deskWork" || r.goal === "tableWork" ? null : r.goal;
     home.send(r, "outside");
   }
@@ -14867,7 +15212,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     save: () => ({
       hunger: home.feeding.save(), memory: memory.save(), parcel: home.parcel.save(), messes: home.messes.save(),
       night: home.night.save(), clock: sky.minutes - 480, ...Object.fromEntries(adults.map(a =>
-      [a.name, { floor: a.inside.floor, goal: home.feeding.serving(a.inside) ? null : a.inside.goal, resume: a.inside.resume }])) }),
+      [a.name, { floor: a.inside.floor, goal: home.feeding.serving(a.inside) || a.inside.goal === "stopChew" ? null : a.inside.goal, resume: a.inside.resume }])) }),
     get open() { return slider.open; },
     get supervised() { return adults.some(guardingYard); },
     get emergency() { return escaped || adults.some(a => a.panic === 1); },
@@ -14889,10 +15234,12 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
 
 const waterBowl = { x: 2.257, z: 0.823 };
 const chairTreads = [homePoint("living", 2.584, 0.467, 0.1945), homePoint("living", 2.242, 0.467, 0.3755)];
-const epsilonOnly = a => a.id === "grayChair" || a.id === "tvScratcher";
+const epsilonOnly = a => a.id === "grayChair" || a.id === "tvScratcher" || a.id === "nibble";
 // Add a cat activity here. The room-relative floor point [x,z] must be
 // reachable. A [x,y,z] landing adds a jump up and down (or a crawl at y=0).
 const houseWishes = [
+  ["nibble", "living", "", [displaySpot.x - 0.6, 1.10], Math.PI / 2 - 0.18, "eat", "grass", 1, "",
+    [displaySpot.x - 0.64, displaySpot.top, displaySpot.z + 0.09]],
   cartonWish,
   ...messWishes,
   // id, room, label, approach, yaw, pose, sound, reward, reaction, optional landing
@@ -15098,6 +15445,7 @@ const houseJobs = {
   eylemBed: ["bedroom", 2.97, 1.64, -Math.PI / 2, "doze", "Asleep", [1.44, 1.64]],
   brianBed: ["bedroom", 2.97, 2.56, -Math.PI / 2, "doze", "Asleep", [1.44, 2.56]],
   ...indoorChores,
+  stopChew: ["living", displaySpot.x + 0.13, 0.94, -2.61, "shoo", "Stop Epsilon chewing"],
   ...foodJobs,
   redTV: [...redSeat, "watchTV", "Watch TV", [7.2, 3.06]],
   grayTV: [...graySeat, "watchTV", "Watch TV", [8.22, 2.05]],
@@ -15124,7 +15472,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   const makeWish = ([id, room, label, point, yaw, anim, sound, hearts, message, land]) => ({
     id,
     room,
-    label,
+    get label() { return id === "nibble" ? "Chew the " + home.decor.theme.plant : label; },
     p: homePoint(room, ...point),
     floor: homeRooms[room][0],
     yaw,
@@ -15233,6 +15581,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   }
   let p, q, all, actions;
   const home = {
+    decor: createDecorCalendar(),
     get active() { return p.floor >= 0; },
     get floor() { return p.floor; },
     get busyForVisit() {
@@ -15294,7 +15643,77 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     { follow, stairStep, pose, say, play });
   const parcel = home.parcel = createParcel(s, home, available.find(a => a.id === "carton"), { pose, play, say, poseChore });
   const messes = home.messes = createMesses(s, play);
+  // Use the same visit for the player and the roaming cat. Leave Epsilon on
+  // the counter until someone actually gets to him, even across a cat switch.
+  const nibble = available.find(a => a.id === "nibble");
+  const isChewing = m => m?.a === nibble && m.time >= nibble.leg && !m.caught && !m.leaving;
+  const chewing = () => [home.task, q.job].find(isChewing);
+  function leaveCounter(next) {
+    const m = home.task;
+    m.next = next;
+    if (m.leaving || m.caught) return;
+    // Finish the upward jump before starting the return arc.
+    m.leaving = true;
+    m.duration = Math.max(m.time, nibble.leg) + nibble.leg;
+  }
+  let nextNibble = 15;
+  function tempted() {
+    if (q.name !== "Epsilon" || q.floor !== 1 || p.floor !== 1 || s.t < nextNibble ||
+        roomAt(1, p.p) !== "living" || home.searching || home.departing || bedtime(s.sky)) return;
+    if (dist(nibble.p, p.p) < 0.45 || home.target || home.travel) return;
+    return nibble;
+  }
+  function chewVisit(m, c, dt) {
+    m.time += dt;
+    const a = m.a;
+    if (!m.caught && !m.leaving) m.duration = m.time + a.leg + 1;
+    if (m.time < a.leg || m.time >= m.duration - a.leg) {
+      poseChore(m, c, dt);
+      if (m.time < m.duration) return false;
+      c.spot = null;
+      pose(c, "idle");
+      return true;
+    }
+    c.spot = a.to;
+    if (m.caught) {
+      aim(c, dir(a.to, m.who.p), dt);
+      pose(c, "innocent");
+      return false;
+    }
+    nextNibble = s.t + 135;
+    aim(c, a.yaw, dt * 1.6);
+    pose(c, "eat");
+    const here = home.floor === 1 && roomAt(1, p.p) === "living";
+    if (!m.heard && m.time > a.leg + 0.42) {
+      m.heard = true;
+      play(a.sound, null, c);
+      if (here) say("Epsilon is chewing the " + home.decor.theme.plant + "…", "", 2.3);
+    }
+    if (m.time < a.leg + 2.4) return false;
+    let who = residents().find(a => a.goal === "stopChew");
+    if (!who) {
+      // A lap, a rescue or a meal can tie up a resident. Try again on
+      // the next tick, including at night when a sleeper can get up.
+      if (s.rescue.active || home.searching) return false;
+      who = residents().filter(a => availableHuman(a) && !feeding.serving(a) &&
+        !Object.hasOwn(indoorChores, a.goal) && a.goal !== "collectCat" && a.goal !== "tuckIn" &&
+        !a.goal?.startsWith("inspect") && home.task?.roll?.who !== a &&
+        home.target?.a.host !== a && home.after?.host !== a)
+        .sort((a, b) => b.floor - a.floor || dist(a.p, c.p) - dist(b.p, c.p))[0];
+      if (!who) return false;
+      send(who, "stopChew");
+      if (here) say(residentName(who) + " heard that crunch.", "", 2);
+    }
+    if (who.phase !== "busy" || who.floor !== c.floor || dist(who.p, a.to) > 1.12 || who.age < 0.48) return false;
+    m.who = who;
+    m.caught = true;
+    m.duration = m.time + 1.18 + a.leg;
+    if (here) say(residentName(who) + " says, “" + home.decor.theme.line + "”", "", 3.4);
+    if (c === p) grant(a, c.p);
+    return false;
+  }
   const offered = home.offered = a => {
+    if (a === nibble) return p.name === "Epsilon";
     if (a === jumpTable) return p.name === "Nova" && !home.perched;
     if (a === treats) return p.name === "Epsilon" || home.perched;
     return a === parcel.box ? parcel.phase === "open" : !messes.dirty(a.id);
@@ -15356,7 +15775,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     nextCat = f ? 2 : 0;
   }
   const residents = () => [s.human.inside, s.brian.inside];
-  const availableHuman = a => a.floor >= 0 && !pinned(a) && a.goal !== "outside" && a.goal !== "peek" && !home.searching;
+  const availableHuman = a => a.floor >= 0 && !pinned(a) && a.goal !== "outside" && a.goal !== "peek" && a.goal !== "stopChew" && !home.searching;
   const pinned = a => !!a && (home.task?.lap === a || q.job?.lap === a);
   // A lap follows its owner, including their floor and the approach to
   // their chair. Never send either resident to a different job for a cat.
@@ -15436,7 +15855,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     return messes.next() || parcel.next(a);
   }
   function changeJob(a, requested) {
-    if (!a || a.phase !== "busy" || home.task?.roll?.who === a || pinned(a) || a.goal === "peek") return;
+    if (!a || a.phase !== "busy" || home.task?.roll?.who === a || pinned(a) || a.goal === "peek" || a.goal === "stopChew") return;
     const choices = a.name === "Brian" ? ["tv", "book", "read", "deskWork", "coffee", "tableWork"] : ["work", "dinner", "coffee", "wash"];
     const id = requested || choices[(choices.indexOf(a.goal) + 1) % choices.length];
     if (id === a.goal || [s.human.inside, s.brian.inside].some(b => b.goal === id))
@@ -15448,6 +15867,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     a.age += dt;
     a.t = s.t;
     a.speed = 0;
+    if (a.goal === "stopChew" && !chewing() && (a.phase !== "busy" || a.age > 2.35))
+      send(a, routine);
     if (a.phase !== "stairs" && feeding.serving(a)) {
       feeding.resident(a, routine);
       if (a.phase === "busy") return;
@@ -15475,6 +15896,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
         send(a, a.goal);
       }
     } else if (a.phase === "busy") {
+      if (j.id === "stopChew") return;
       if (Object.hasOwn(indoorChores, j.id)) {
         if (a.age >= 3.5) {
           if (Object.hasOwn(parcelJobs, j.id)) parcel.finish(j.id);
@@ -15522,7 +15944,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
         a.phase = "walk";
       }
     } else if (a.phase === "walk") {
-      follow(a, dt, a.goal === "outside" ? 2.15 : night.scheduled ? 2 : a.job.id.startsWith("inspect") ? 1.9 : 1.15, true);
+      follow(a, dt, a.goal === "outside" || a.goal === "stopChew" ? 2.15 : night.scheduled ? 2 : a.job.id.startsWith("inspect") ? 1.9 : 1.15, true);
       if (!a.path.length) {
         if (j.id === "outside") {
           a.phase = "threshold";
@@ -15719,6 +16141,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     if (!offered(a) || home.travel || (a === exit && staysDry(p))) return;
     if (a.id === "wetFood" && p.name !== "Epsilon") return;
     if (a.id === "grayChair" && home.wakeForDinner) return makeFuss(home.task);
+    if (home.task?.a === nibble) {
+      if (a !== nibble) leaveCounter({ a, run });
+      return;
+    }
     if (a === treats && home.perched) {
       // Already at the landing point. Start the call without routing to the floor.
       home.task = { a, time: a.leg, duration: 2 * a.leg + 1 };
@@ -15779,6 +16205,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   }
   // Save the wish and its progress rather than animation objects or live resident references.
   function saveNap(cat, m, data) {
+    if (isChewing(m)) data.chewing = true;
     if (m?.a.night) {
       if (m.sleeping) data.nap = m.a.id;
       if (m.mode === "walk") data.comingToBed = true;
@@ -15804,6 +16231,14 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   function resumeNaps(data) {
     for (const cat of [p, q]) {
       const d = data[cat.name];
+      if (d.chewing && cat.name === "Epsilon" && cat.floor === nibble.floor && dist(cat.p, nibble.p) < 0.2) {
+        const visit = { a: nibble, time: nibble.leg + 0.5, duration: 4, heard: true };
+        if (cat === p) home.task = visit;
+        else cat.job = visit;
+        cat.spot = nibble.to;
+        pose(cat, "eat");
+        continue;
+      }
       if (night.resume(cat, d)) continue;
       if (cat.paws) {
         pawNap(cat);
@@ -16151,7 +16586,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       }
     }
     let yaw = a.yaw;
-    if (hop && (a === jumpTable || a === treats || a.id === "tvScratcher")) yaw = out ? dir(to, a.p) : dir(a.p, to);
+    if (hop && (a === jumpTable || a === treats || a === nibble || a.id === "tvScratcher")) yaw = out ? dir(to, a.p) : dir(a.p, to);
     else if (out) yaw += Math.PI;
     else if (!hop && a.id === "hammock") yaw = Math.PI;
     else if (!hop && m.waiting) {
@@ -16191,6 +16626,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     const a = m.a;
     if (a.night) return night.visit(m, c, dt);
     if (menu.includes(a)) return feeding.visit(m, c, dt);
+    if (a === nibble) return chewVisit(m, c, dt);
     if (a.id === "carton") return parcel.act(m, c, dt);
     if (m.roll) {
       bellyVisit(m, dt);
@@ -16364,10 +16800,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       const company = !join && q.floor === 1 && s.t >= (q.nextCouchAt || 0) && familySpot(q);
       const request = q.floor === 1 && feeding.hungry(q.name) && !home.task && !home.target &&
         feeding.available() && foodRequest(q);
-      const a = join || company || request || parcel.invite(q) || zoomies.threeAmRun() ||
+      const a = join || company || request || tempted() || parcel.invite(q) || zoomies.threeAmRun() ||
         s.motives.visit(q, list, nextCat++);
       q.wait = 0.62;
-      if (!join && !company && a.id !== "carton" && (busy(a) || (together && dist(a.p, p.p) < 1.12))) return;
+      if (!join && !company && a !== nibble && a.id !== "carton" && (busy(a) || (together && dist(a.p, p.p) < 1.12))) return;
       const path = grids[q.floor].route(q.p, a.p);
       if (path) {
         q.path = path;
@@ -16440,9 +16876,12 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       return;
     }
     const direct = input.x || input.z;
-    if (direct && home.task?.a === jumpTable) {
-      home.task.next = null;
-      if (home.perched) hopDown();
+    if (direct && (home.task?.a === jumpTable || home.task?.a === nibble)) {
+      if (home.task.a === nibble) leaveCounter();
+      else {
+        home.task.next = null;
+        if (home.perched) hopDown();
+      }
       if (chore(home.task, p, dt)) home.task = null;
       return;
     }
@@ -16478,6 +16917,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     if (s.energy >= 31) s.exhausted = false;
   }
   function rest(voice) {
+    if (home.task?.a === nibble) return leaveCounter();
     if (home.task?.a === jumpTable) {
       if (home.perched) voice ? go(treats) : hopDown();
       return;
@@ -16499,7 +16939,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   }
   return Object.assign(home, {
     send, nextChore, updateResident, selectCat, resumeWindow, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
-    staysDry, spotTaken, checkBlanket, canCuddle, pinned, saveNap, resumeNaps,
+    staysDry, spotTaken, checkBlanket, canCuddle, pinned, saveNap, resumeNaps, chewing, leaveCounter,
     groomWish, discoverGrooming, partWays, offended,
   });
 }
@@ -19612,6 +20052,11 @@ function houseScene(brush, home, f, overview, eye, time) {
     return roomInView(cam, ratio, x, z, w, d);
   };
   homeFurnishings(f, brush, null, visible, time, !overview, atPost, !!sofaMovie);
+  if (!overview) {
+    const theme = home.decor.theme;
+    seasonalTrim(brush, f, visible, theme, time);
+    seasonalDisplay(brush, f, visible, theme, home.chewing(), time);
+  }
 }
 // The sofa belongs to the main game. Only load the pinball table on request.
 let sofaMovie = null;
@@ -20024,6 +20469,7 @@ function houseDetails(brush, home, f) {
 }
 // View along the open side of each piece of furniture.
 const houseShots = {
+  nibble: [0.33, 0.235, 2.85],
   glass: [-1.95, 0.97, 3.06],
   paper: [-0.74, 0.92, 2.57],
   tvScratcher: [1.72, 0.35, 1.56],
@@ -20135,6 +20581,16 @@ function houseCamera(dt) {
     a.z = center[2];
     a.span = Math.max(2.7, (dist(p, h.q.p) + 1.65) / ratio);
     a.pitch = 0.62;
+  }
+  if (m?.a.id === "nibble") {
+    // Swing to the other side as the adult approaches, keeping Epsilon in view.
+    const adult = h.people.find(who => who.goal === "stopChew");
+    const close = adult ? smoothStep((3.2 - dist(adult.p, m.a.to)) / 2.1) : 0;
+    a.angle = mix(a.angle, -0.56, near * close);
+    a.x = mix(a.x, displaySpot.x - 0.23 - close * 0.14, near);
+    a.y = mix(a.y, 1.24 + 0.085 * clamp(ratio - 0.65), near);
+    a.z = mix(a.z, homeRooms.living[2] + displaySpot.z + 0.56, near);
+    a.span = mix(a.span, Math.max(2.66, 2.07 / ratio), near);
   }
   if (m?.a.id === "carton") a.x = mix(a.x, m.a.to[0] + 0.35, near);
   if (m?.a.id === "glass") {
@@ -20532,6 +20988,7 @@ function houseAction() {
   if (h.task?.roll) return;
   if (h.perched) return sendHomeCat(h.tableAction);
   if (h.task?.a.id === "jumpTable") return;
+  if (h.task?.a.id === "nibble") return h.leaveCounter();
   if (h.wakeForDinner) return sendHomeCat(h.task.a);
   if (h.task?.sleeping && epsilonOnly(h.task.a)) return h.hopDown();
   if (h.task || h.target) return h.stop();
@@ -21014,7 +21471,7 @@ function houseHud() {
   qsel("#power>div").style.transform = "scaleX(" + s.energy / 100 + ")";
   $("power").classList.toggle("low", s.exhausted || s.energy < 25);
   const ready = h.canRoll(), visitor = ready && h.closeHuman(), roll = h.task?.roll;
-  const progress = roll ? roll.time / (roll.until + bellyTiming.recover)
+  const progress = h.task?.a.id === "nibble" ? 0 : roll ? roll.time / (roll.until + bellyTiming.recover)
     : h.task && !h.perched && !h.task.waiting && !h.task.sleeping && !h.task.inCarton ? h.task.time / h.task.duration : 0;
   $("progress").style.transform = "scaleX(" + progress + ")";
   const hop = ready || h.perched || h.wakeForDinner;
@@ -21035,6 +21492,9 @@ function houseHud() {
     h.parcel.canAmbush ? "Ambush " + h.q.name + "!" :
     h.perched ? h.tableAction.label :
     h.task?.a.id === "jumpTable" ? (h.task.leaving ? "Hopping down…" : "Jumping…") :
+    h.task?.a.id === "nibble" ? (h.task.time < h.task.a.leg ? "Jumping…" :
+      h.task.leaving || h.task.time >= h.task.duration - h.task.a.leg ? "Hopping down…" :
+      h.task.caught ? "Caught!" : "Hop down") :
     h.task?.inCarton ? "Hop out" :
     h.familyVisit(h.task) && h.task.waiting ? "Waiting for Brian…" :
     h.task?.a.id === "cuddle" && h.task.waiting ? "Waiting for a lap…" :
@@ -21128,6 +21588,7 @@ function houseHud() {
     const key = dinner || lunch ? "heart" : !spot.hearts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
     el.className = "mark" + (active ? " active" : "") +
       (dinner ? " dinner" : lunch ? " lunch" : !spot.hearts ? " door" : s.done[spot.id] ? " done" : "");
+    if (spot.id === "nibble") set(el.lastChild, spot.label);
     if (spot.id === "grayChair") set(el.lastChild, dinner ? "Make a Fuss" : spot.label);
     if (spot.id === "wetFood") set(el.lastChild, dinner ? "No, the Other One!" : spot.label);
     if (spot.id === "bike") set(el.lastChild, lunch ? "Race for lunch" : spot.label);
@@ -22175,8 +22636,10 @@ function pause() {
   if (!s) return;
   saveAdventure();
   const sky = s.sky;
+  const decor = s.house.decor;
+  const displays = Object.entries(decorThemes).map(([id, t]) => '<option value="' + id + '">' + t.name + '</option>');
   const choices = ["auto", ...seasons].map(id =>
-    '<option value="' + id + '">' + (id === "auto" ? "San Francisco · " + seasonInSF() : id) + "</option>");
+    '<option value="' + id + '">' + (id === "auto" ? "Auto · " + seasonInSF() : id) + "</option>");
   popup(
     "pause",
     '<h2 id="heading">On a break</h2>' +
@@ -22184,6 +22647,8 @@ function pause() {
       '<p>' + choice + " · " + s.hearts + " ♥ · " + goalCount(s.goals) + " of " + goals.length + " goals<br>" +
       (saveFailed ? "Storage unavailable. Keep this page open." : "Saved on this device.") +
       '</p><label class="season">Season<select id="season">' + choices.join("") +
+      '</select></label><label class="season">Decor<select id="decor"><option value="">Auto · ' +
+      decor.automatic.name + '</option>' + displays.join("") +
       '</select></label><label class="season">Weather<select id="weather">' +
       '<option value="forecast">Today’s SF forecast</option><option value="live">Live SF</option>' +
       '<option value="simulated">Simulated</option></select></label>' +
@@ -22198,6 +22663,13 @@ function pause() {
   const picker = $("season");
   picker.value = saved("season", "auto");
   if (!picker.value) picker.value = "auto";
+  const preview = $("decor");
+  preview.value = decor.preview?.id || "";
+  preview.onchange = () => {
+    const id = preview.value;
+    decor.preview = id ? { id, ...decorThemes[id] } : null;
+    dirty = true;
+  };
   const mode = $("weather");
   mode.value = sky.mode;
   mode.onchange = () => {

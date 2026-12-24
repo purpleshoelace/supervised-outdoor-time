@@ -16,6 +16,28 @@ On a keyboard, use **WASD** or the arrow keys to move, **Space** to interact, **
 
 In the living room by the kitchen, open **House wishes** or tap a paw. As Epsilon, choose **Climb the gray chair** to take the two padded steps up to the seat. Both cats can **Drink water** beside the steps. Nova laps from the bowl. Epsilon dips a paw and licks it dry.
 
+The decorations on both floors follow the real date in San Francisco. Play as Epsilon and tap the paw by the living room counter or open **House wishes**. At Christmas, choose **Chew the plastic tree**. He jumps onto the counter and chews a low branch until Eylem or Brian comes over. Let him get caught to earn one shared heart the first time. He might also sneak up there while you play as Nova.
+
+<details>
+<summary>What can Epsilon chew this time of year?</summary>
+
+Use **Pause → Decor** to try another display. Choose **Auto** or return to the main menu to follow the calendar again. Skipping ahead on the game clock leaves the decorations alone.
+
+| San Francisco dates | Display | Epsilon's target |
+| --- | --- | --- |
+| Dec 27 – Jan 5 | New Year | Party palm |
+| Jan 6–31 | Winter | Winter fern |
+| Feb 1–14 | Valentine's | Roses |
+| Feb 15 – May 17 | Spring | Spring flowers |
+| May 18 – Aug 17 | Summer | Sunflowers |
+| Aug 18 – Sep 30 and Nov 1–28 | Harvest | Pumpkin vine |
+| Oct 1–31 | Halloween | Spooky vine |
+| Nov 29 – Dec 26 | Christmas | Plastic tree |
+
+Run `node tests/seasonal.cjs` from the game folder to check the calendar, decorations, jumps, household responses and saved visits.
+
+</details>
+
 As Nova, choose **House wishes → Ask for belly rubs** to hop onto the plaid couch cushion. When **Roll over** shows Brian or Eylem nearby, tap it or press **Space**. Nova can still roll when she’s alone. Wait for company and roll again, or choose **Hop down**. You can also roll during **Claim the sofa**.
 
 In the upstairs office, choose **Use the litter box** from **House wishes**. Nova can poop in the box or on the mat beside it. For Epsilon, tap **Pee now** or press **Space** as the paw crosses the green stripe. Miss the stripe and he pees over the rim.
