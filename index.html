@@ -624,7 +624,7 @@ kbd {
   width: 25px;
   height: 25px;
 }
-.mark:is(.dinner,.lunch) i {
+.mark:is(.dinner,.lunch,.fly) i {
   background: #ffe2b0;
   color: #cb3a29;
 }
@@ -799,7 +799,7 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
 .encounter .answers { display: flex; gap: 10px; }
 .encounter button { padding: 10px; min-height: 45px; }
 .encounter #later { flex: 2; background: #eddfc2; }
-.encounter :is(#defend,#ride) { flex: 4; margin: 0; }
+.encounter :is(#defend,#ride,#playFly) { flex: 4; margin: 0; }
 #defend small { display: flex; align-items: center; gap: 3px; color: #ffed99; }
 #bikePrompt small {
   color: var(--orange);
@@ -819,8 +819,8 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
 #dialog .supperWish #askMeal svg { color: #d44146; }
 #dialog .encounter:has(#pickDinner) #later { min-width: 6.9em; }
 .encounter #startGroom { flex: 3; margin: 0; }
-#dialog .encounter:has(#groomStory) h2 { text-wrap: balance; }
-#lunchGame, #groomGame, #supperGame {
+#dialog .encounter:has(#groomStory,#flyStory) h2 { text-wrap: balance; }
+#lunchGame, #groomGame, #supperGame, #flyGame {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -834,7 +834,7 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   #dialog:has(.encounter) #close { top: 7px; right: 8px; width: 30px; height: 30px; }
   .encounter #heading { font-size: 26px; }
   .encounter p { font-size: 14px; margin: 6px auto 10px; }
-  .encounter :is(#defend,#ride,#later) { font-size: 15px; padding: 6px; }
+  .encounter :is(#defend,#ride,#playFly,#later) { font-size: 15px; padding: 6px; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   #modal:has(.encounter) { justify-items: end; align-items: center; }
@@ -1484,12 +1484,12 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   line-height: 1.16;
   gap: 4px;
 }
-.indoorList :is(.dinner,.lunch) {
+.indoorList :is(.dinner,.lunch,.fly) {
   grid-column: 1 / -1;
   background: #ffe2b0;
   padding-inline: 14px;
 }
-.indoorList :is(.dinner,.lunch) b { display: flex; gap: 5px; align-items: center; color: #ac381f }
+.indoorList :is(.dinner,.lunch,.fly) b { display: flex; gap: 5px; align-items: center; color: #ac381f }
 .indoorList small {
   display: block;
   font-size: 0.79em;
@@ -15217,6 +15217,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     get lunchReady() {
       return s.hearts + (s.done.bike ? 0 : 1) >= goalById.lunch.need;
     },
+    get flyReady() {
+      return p.name === "Epsilon" && s.hearts + (s.done.windowBox ? 0 : 1) >= goalById.fly.need;
+    },
     exit, stairs, grids, follow, pawNap,
     get people() { return this.peopleOn(p.floor); },
     peopleOn(f) { return f < 0 ? [] : [s.human.inside, s.brian.inside].filter(a => a.floor === f); },
@@ -15822,7 +15825,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
         home.task = m;
         return;
       }
-      home.task = a.id === "windowBox" ? windowVisit(a, p) : {
+      // Only a fresh climb by the player can invite the fly. A restored
+      // window seat or a companion's visit stays an ordinary garden watch.
+      home.task = a.id === "windowBox" ? { ...windowVisit(a, p), fly: home.flyReady } : {
         a,
         waiting: a === belly,
         time: 0,
@@ -16192,6 +16197,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     else if (a.id === "grayChair") chairVisit(m, c, dt);
     else if (a.id === "water") drinkVisit(m, c, dt);
     else poseChore(m, c, dt);
+    if (c === p && m.fly && !m.offeredFly && m.time >= a.leg + 1.2) {
+      m.offeredFly = true;
+      grant(a, c.spot);
+      signal("fly", m);
+    }
     if (a === jumpTable && !m.leaving && m.time >= a.leg) {
       if (!m.landed) {
         m.landed = true;
@@ -18750,6 +18760,10 @@ const goals = [
     locked: "Earn 30 hearts to find out what Epsilon wants for dinner.",
     hint: "As Epsilon, meow for wet food at the pink bowl upstairs. Dodge the cats and find his dinner in four turns.",
     complete: "Exactly what I wanted. Yesterday." },
+  { id: "fly", title: "Catch Me If You Can", character: "Epsilon", need: 35,
+    locked: "Earn 35 hearts to meet a tiny rival at the upstairs office window.",
+    hint: "As Epsilon, climb the window steps in the upstairs office. Play as the fly and dodge every bite.",
+    complete: "I was only practicing." },
 ];
 const goalCount = (done) => goals.filter(g => done[g.id]).length;
 const goalById = Object.fromEntries(goals.map(g => [g.id, g]));
@@ -20218,6 +20232,27 @@ function officeAnt(brush, t) {
   g.rod(0, 0.054, 0.01, 0.006, 0.058 + bob, -0.025, 0.005, 0xe53428, 0.001);
   if (t > 1.7) g.ell(0, 0.029, 0.061, 0.012, 0.009, 0.011, 0xf6a84b);
 }
+// The little red scarf also identifies the player in the close-up.
+function windowFly(brush, t) {
+  if (t <= 0 || t >= 2.3) return;
+  const x = 0.28 * Math.sin(3.57 * t), y = 0.58 + 0.066 * Math.sin(8 * t);
+  const g = brush([officeWindow.x + x, officeWindow.sill + y, -0.68 + 0.053 * Math.cos(9 * t)],
+    -2.1 * x, clamp(5 * t) * clamp((2.3 - t) * 4));
+  const ink = 0x172040, scarf = 0xf03b34;
+  g.ell(0, 0, -0.025, 0.034, 0.032, 0.048, ink);
+  g.ell(0, 0, 0.005, 0.044, 0.04, 0.014, scarf);
+  g.rod(-0.03, 0, 0, -0.099, -0.026 + 0.02 * Math.sin(26 * t), -0.058, 0.012, scarf, 0.017);
+  g.ell(0, 0.007, 0.03, 0.045, 0.041, 0.035, ink);
+  for (const side of [-1, 1]) {
+    const flap = 0.85 + 0.54 * Math.sin(77 * t);
+    g.ell(side * 0.046 * Math.cos(flap), 0.02 + 0.046 * Math.sin(flap), -0.021,
+      0.056, 0.009, 0.024, 0x97faff, 0, 0, side * flap);
+    g.ell(side * 0.018, 0.016, 0.056, 0.02, 0.024, 0.016, 0xfffcef);
+    g.ell(side * 0.014, 0.013, 0.068, 0.01, 0.013, 0.008, ink);
+    g.rod(side * 0.015, -0.02, -0.01, side * 0.036, -0.049, 0.02, 0.004, ink);
+  }
+  return { start: s.t - t, hold: 1.57, turn: -2.9 * x, rise: y - 0.3 };
+}
 function houseFrame(dt, dreamSeconds = 0) {
   const h = s.house,
     f = s.map ? h.view : h.floor;
@@ -20273,6 +20308,7 @@ function houseFrame(dt, dreamSeconds = 0) {
       drawResident(brush, h, person);
     }
     const bowl = s.map ? 0 : bowlTime(h);
+    const fly = !s.map && h.task?.fly && windowFly(brush, h.task.time - h.task.a.leg);
     for (const c of [h.q, h.p]) {
       if (c.floor !== f) continue;
       const pos = c.spot || c.p;
@@ -20282,6 +20318,8 @@ function houseFrame(dt, dreamSeconds = 0) {
       const inTub = (c === h.p ? h.task : c.job)?.a.id === "tub" && c.action === "sit";
       const look = inTub
         ? { ...c, listen: { start: c.t - c.age, hold: 1.46, turn: 0.69, rise: 0.37 } }
+        : c === h.p && fly
+        ? { ...c, listen: fly, bigEyes: 0.8 }
         : c === h.p && dialog === "lunch"
         ? { ...c, listen: { start: c.t - 0.33, hold: 1, turn: 0.69, rise: 0.43 } }
         : c === h.p && bowl > 1.36
@@ -20572,6 +20610,27 @@ function offerSupper(order) {
   $("pickDinner").focus({ preventScroll: true });
 }
 
+function offerFly(visit) {
+  if (!canAttempt("fly")) return;
+  popup("fly",
+    '<div class="encounter"><h2 id="heading">Catch Me If You Can!</h2>' +
+    '<p id="flyStory">Epsilon spots a fly on the window screen. He’s practicing his pounce. You’re the fly.</p>' +
+    '<div class="answers"><button id="later">Maybe later</button>' +
+    '<button class="main" id="playFly">Play as the fly</button></div></div>',
+    { later: dismiss, playFly: () => openArcadeFrame({
+      id: "fly", button: $("playFly"), title: "Catch Me If You Can!",
+      query: "v=1", loading: "Taking off…",
+      failed: () => { $("flyStory").textContent = "The fly got away. Try the window steps again later."; },
+      exit(data) {
+        visit.fly = false;
+        visit.result = true;
+        if (data.won === true) s.achieve("fly");
+      }
+    }) }
+  );
+  $("playFly").focus({ preventScroll: true });
+}
+
 function offerLunch() {
   if (!canAttempt("lunch")) return;
   popup("lunch",
@@ -20640,7 +20699,7 @@ function openArcadeFrame({ id, button, title, query, loading, failed, exit }) {
       clearTimeout(timer);
       $("modal").inert = true;
       frame.style.visibility = "visible";
-      if (id === "groom" || id === "supper") {
+      if (id === "groom" || id === "supper" || id === "fly") {
         frame.contentWindow.postMessage({ type: id + "-voice", meow: recordings.Epsilon[1] },
           location.protocol === "file:" ? "*" : location.origin);
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -20785,23 +20844,26 @@ function roomList() {
     const wishes = h.actions.filter(a => a.floor === f && h.offered(a));
     const chair = h.dinnerReady ? wishes.find(a => a.id === "grayChair") : null;
     const bike = h.lunchReady ? wishes.find(a => a.id === "bike") : null;
+    const fly = h.flyReady ? wishes.find(a => a.id === "windowBox") : null;
     if (chair) wishes.unshift(...wishes.splice(wishes.indexOf(chair), 1));
     if (bike) wishes.unshift(...wishes.splice(wishes.indexOf(bike), 1));
+    if (fly) wishes.unshift(...wishes.splice(wishes.indexOf(fly), 1));
     for (const a of wishes) {
       const key = "w-" + a.id,
         done = !!s.done[a.id];
-      const invitation = a === chair ? "Make a Fuss" : a === bike ? "Race for lunch" :
+      const invitation = a === fly ? "Play as the fly" : a === chair ? "Make a Fuss" : a === bike ? "Race for lunch" :
         a.id === "wetFood" && supper ? "No, the Other One!" : "";
       html +=
         '<button id="' +
         key +
         '" class="' +
-        (a === chair || (a.id === "wetFood" && supper) ? "dinner" : a === bike ? "lunch" : done ? "checked" : "") +
+        (a === fly ? "fly" : a === chair || (a.id === "wetFood" && supper) ? "dinner" : a === bike ? "lunch" : done ? "checked" : "") +
         '"><span><small>' +
         (a.id === "cuddle" ? "Where they’re sitting" : homeRooms[a.room][5]) +
         (a.id === "snuggle" ? (h.snuggleReady ? " · " + h.q.name + " is asleep" : " · Claim the sofa first") : "") +
         (a.id === "grayChair" ? (h.dinnerReady ? " · Eylem is cooking!" : " · Nap on the blanket") : "") +
         (a.id === "bike" && !bike ? " · Race at " + goalById.lunch.need + " ♥" : "") +
+        (a.id === "windowBox" && h.p.name === "Epsilon" && !fly ? " · Fly game at " + goalById.fly.need + " ♥" : "") +
         (a.id === "wetFood" && !supper ? " · Dinner game at " + goalById.supper.need + " ♥" : "") +
         "</small>" +
         a.label +
@@ -20977,12 +21039,14 @@ function houseHud() {
     const dinner = (spot.id === "grayChair" && h.dinnerReady) ||
       (spot.id === "wetFood" && s.hearts >= goalById.supper.need);
     const lunch = spot.id === "bike" && h.lunchReady;
-    const key = dinner || lunch ? "heart" : !spot.hearts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
+    const fly = spot.id === "windowBox" && h.flyReady;
+    const key = dinner || lunch || fly ? "heart" : !spot.hearts ? (spot === h.exit ? "home" : "jump") : s.done[spot.id] ? "check" : "paw";
     el.className = "mark" + (active ? " active" : "") +
-      (dinner ? " dinner" : lunch ? " lunch" : !spot.hearts ? " door" : s.done[spot.id] ? " done" : "");
+      (dinner ? " dinner" : lunch ? " lunch" : fly ? " fly" : !spot.hearts ? " door" : s.done[spot.id] ? " done" : "");
     if (spot.id === "grayChair") set(el.lastChild, dinner ? "Make a Fuss" : spot.label);
     if (spot.id === "wetFood") set(el.lastChild, dinner ? "No, the Other One!" : spot.label);
     if (spot.id === "bike") set(el.lastChild, lunch ? "Race for lunch" : spot.label);
+    if (spot.id === "windowBox") set(el.lastChild, fly ? "Play as the fly" : spot.label);
     if (el.dataset.kind !== key) {
       el.firstChild.innerHTML = icon(key);
       el.dataset.kind = key;
@@ -21221,6 +21285,7 @@ function signal(type, data) {
   if (type === "litter") return offerLitter(data);
   if (type === "officeBowl") return offerAntRace();
   if (type === "supper") return offerSupper(data);
+  if (type === "fly") return offerFly(data);
   if (type === "bikeBell") return offerLunch();
   if (type === "mischief") {
     const el = document.createElement("div");

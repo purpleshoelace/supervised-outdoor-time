@@ -8,9 +8,19 @@ That change of perspective gives *Supervised Outdoor Time* room for both a quiet
 
 ## What you can play today
 
-Both cats start upstairs and share one open-ended adventure. **Goals** lists twelve accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse, get both humans to investigate, charm Eylem into sharing her dinner, win the window seat at Glen Park Café, groom Nova well and find the one dinner Epsilon wants. The last checkmark brings the family together for a celebration. Play continues.
+Both cats start upstairs and share one open-ended adventure. **Goals** lists thirteen accomplishments. Get Nova a belly rub, win the ant race, steal Eylem’s seat, visit the neighbor, fool Eylem during a chase, wake Brian for breakfast, catch the mouse, get both humans to investigate, charm Eylem into sharing her dinner, win the window seat at Glen Park Café, groom Nova well, find the one dinner Epsilon wants and escape Epsilon as a fly. The last checkmark brings the family together for a celebration. Play continues.
 
 New wishes earn one heart each unless the activity specifies a larger reward. The first mutual ear wash the player initiates earns two. Both cats share each first visit. Switching cats changes the camera, available actions and stamina while leaving the checklist and heart balance intact. Hearts unlock experiences and are never spent.
+
+### Catch Me If You Can!
+
+Epsilon has been practicing his hunting technique at the upstairs office window. At 35 shared hearts, a fly with a red scarf comes to the screen. For once, the player gets to be the prey.
+
+Each tap sends the fly up. Gravity does the rest. Epsilon’s eyes follow the fly until he commits to a spot. A solid red ring marks the bite, and its yellow rim counts down to contact. Epsilon shortens the gaps between pounces and reaches a little farther as he gets the hang of it. Near the ceiling, the fly always has time to fall clear.
+
+If Epsilon catches the fly, he chews, swallows and settles down for a nap. After eight misses the fly lands on his nose. One sneeze sends him tumbling onto his back and the fly takes the crown.
+
+The first climb still awards one heart. On return, any win during that visit earns `goals.fly`. The best dodge count lives separately in `sot.fly.best`. The [practice game](arcade/fly/index.html) shares that record and leaves the house checklist alone.
 
 ### No, the Other One!
 

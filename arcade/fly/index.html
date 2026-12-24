@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Catch Me If You Can! · Supervised Outdoor Time</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#76d1fa">
+  <link rel="stylesheet" href="fly.css">
+  <link rel="preload" href="window.webp" as="image">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="speaker" viewBox="0 0 32 32">
+    <path d="M2 11H8L17 4V28L8 21H2Z"/>
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4">
+      <path class="waves" d="M21 10Q27 16 21 22M25 5Q35 16 25 27"/>
+      <path class="off" d="M22 12L29 20M22 20L29 12"/>
+    </g>
+  </symbol>
+  <symbol id="bars" viewBox="0 0 32 32">
+    <rect x="6" y="4" width="7" height="24" rx="2.6"/><rect x="19" y="4" width="7" height="24" rx="2.6"/>
+  </symbol>
+  <symbol id="house" viewBox="0 0 32 32">
+    <path d="M5 16V28Q5 30 7 30H13V20H19V30H25Q27 30 27 28V16L16 6Z"/>
+    <path fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="4" d="M2 15L16 3L30 15"/>
+  </symbol>
+  <symbol id="play" viewBox="0 0 24 24">
+    <path d="M4 4Q4 0 8 2L21 10Q24 12 21 14L8 22Q4 24 4 20Z"/>
+  </symbol>
+  <symbol id="retry" viewBox="0 0 24 24">
+    <path d="M2 1L2 10H11L8 7A6.6 6.6 0 1 1 6 14H2A10.5 10.5 0 1 0 5 4Z"/>
+  </symbol>
+  <symbol id="star" viewBox="0 0 32 32">
+    <path d="M14 3Q16 -1 18 3L22 10L29 11Q33 12 30 15L25 21L26 28Q26 32 22 30L16 27L9 30Q5 32 6 28L7 21L2 15Q-1 11 3 11L10 10Z"/>
+  </symbol>
+</svg>
+<main>
+  <canvas id="art" aria-label="A fly with a red scarf dodges Epsilon at the office window"></canvas>
+  <div id="intro" class="board">
+    <h1><span>Catch Me</span> <span>If You Can!</span></h1>
+    <p>You’re the fly. Dodge 8 bites!</p>
+    <button id="start" class="primary"><svg><use href="#play"/></svg>Take flight</button>
+    <small id="control">Tap or press Space to flap</small>
+  </div>
+  <div id="hud" hidden>
+    <span id="count" aria-live="polite">0 / 8</span>
+    <div id="stars" aria-hidden="true"></div>
+  </div>
+  <div id="hint" hidden>Fly out of the red ring!</div>
+  <div id="result" class="board" hidden aria-live="polite">
+    <h2 id="verdict"></h2>
+    <p id="report"></p>
+    <div class="actions">
+      <button id="again" class="primary"><svg><use href="#retry"/></svg>Fly again</button>
+      <button id="home" class="back"><svg><use href="#house"/></svg>Back to house</button>
+    </div>
+  </div>
+  <button id="leave" class="tool back" aria-label="Back to house" title="Back to house"><svg><use href="#house"/></svg></button>
+  <div id="tools">
+    <button id="sound" class="tool" aria-label="Sound" aria-pressed="true" title="Sound"><svg><use href="#speaker"/></svg></button>
+    <button id="pause" class="tool" aria-label="Pause" title="Pause (P)" hidden><svg><use href="#bars"/></svg></button>
+  </div>
+  <section id="shade" hidden>
+    <div id="guide" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <h2 id="pauseTitle">Flight break</h2>
+      <p>Tap anywhere or press Space to flap. Tap twice to climb higher. Stop tapping to drop.</p>
+      <p>Epsilon aims at the dotted ring. When it turns red, fly out before he snaps. Dodge all eight bites to win.</p>
+      <button id="resume" class="primary"><svg><use href="#play"/></svg>Resume</button>
+      <div><button id="restart">Restart</button><button class="back">Back to house</button></div>
+    </div>
+  </section>
+</main>
+<script src="flight.js"></script>
+<script src="actors.js"></script>
+<script src="scene.js"></script>
+<script src="sounds.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

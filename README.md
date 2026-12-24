@@ -4,7 +4,7 @@
 
 Epsilon and Nova start together in the upstairs living room. Tap the cat portrait to switch between them anywhere in the house or yard. Each cat has a location and stamina of their own. The other cat can wander off or take a nap while you explore.
 
-Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, a mutual ear wash earns two, and Nova’s belly rubs and Epsilon’s deep groom each earn three. Hearts unlock breakfast at five, the mouse hunt at ten, a chance to beg for dinner at fifteen, a bicycle race at twenty-five and both the deep groom and Epsilon’s dinner puzzle at thirty. You keep every heart.
+Open **Goals** for the shared checklist and hints. Tap a paw or choose a wish to walk to an activity. The first time either cat completes a wish, both share the reward. A drink or nap earns one heart, a mutual ear wash earns two, and Nova’s belly rubs and Epsilon’s deep groom each earn three. Hearts unlock breakfast at five, the mouse hunt at ten, a chance to beg for dinner at fifteen, a bicycle race at twenty-five, the deep groom and Epsilon’s dinner puzzle at thirty, and the fly game at thirty-five. You keep every heart.
 
 Brian, Eylem, Nova or Epsilon checks off each goal. Complete the list for a family celebration, then keep exploring. The main adventure has no deadline or score.
 
@@ -22,6 +22,16 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 
 <details>
 <summary>Where can I find the minigames?</summary>
+
+### Catch Me If You Can!
+
+At **35 shared hearts**, play as Epsilon and choose **House wishes → Climb the window steps** in the upstairs office. A first climb can earn heart 35. Choose **Play as the fly** when Epsilon spots his tiny rival. **Maybe later** lets him enjoy the view.
+
+- Tap or click anywhere on the field, or press **Space**, **W** or **↑** to flap. Keep tapping to climb. Stop to drop.
+- The dotted ring follows you. When it turns red, Epsilon has picked his spot. Get out of the ring before he snaps. Each miss earns a star. Dodge **eight bites** to win.
+- Press **P**, **Esc** or the pause button to take a break, restart or leave. Choose **Back to house** after a win for Epsilon’s checkmark. You can retry without losing a win from that visit.
+
+[Practice as the fly](arcade/fly/index.html) without changing your adventure. Run `node arcade/fly/checks.cjs` from the game folder to test the flight and bite timing.
 
 ### No, the Other One!
 
