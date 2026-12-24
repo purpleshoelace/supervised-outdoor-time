@@ -25,7 +25,7 @@ In the upstairs office, choose **Use the litter box** from **House wishes**. Nov
 
 ### Catch Me If You Can!
 
-At **35 shared hearts**, play as Epsilon and choose **House wishes → Climb the window steps** in the upstairs office. A first climb can earn heart 35. Choose **Play as the fly** when Epsilon spots his tiny rival. **Maybe later** lets him enjoy the view.
+At **35 shared hearts**, come in from the backyard with either cat. In the downstairs office, tap the fly in the red scarf by the sliding door. You can also walk back to the door from inside the house. The fly wears a crown after your first win.
 
 - Tap, click or press **Space**, **W** or **↑** to flap. Keep tapping to climb. Stop to drop. Drag sideways or hold **←** and **→** or **A** and **D** to steer. On a phone, you can hold an arrow with one thumb and flap with the other.
 - Watch his eyes. A butt wiggle gives you an occasional early warning. The moment his pupils go wide, he’s picked a spot. Change course! As he gets better at leading you, try doubling back. Each miss earns a star. Dodge **eight bites** to win.

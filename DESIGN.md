@@ -14,13 +14,13 @@ New wishes earn one heart each unless the activity specifies a larger reward. Th
 
 ### Catch Me If You Can!
 
-Epsilon has been practicing his hunting technique at the upstairs office window. At 35 shared hearts, a fly with a red scarf comes to the screen. For once, the player gets to be the prey.
+At 35 shared hearts, a fly in a red scarf flutters in from the backyard slider in the downstairs office. Either cat can spot it on the way in or return to the room later. Tapping the fly opens the game. Epsilon is always the hunter.
 
 Each tap sends the fly up. Gravity pulls it back down. A drag or a held arrow steers sideways. Epsilon watches with narrow pupils, sometimes wiggling his hindquarters before a jump. His pupils go wide at the instant he commits. The fly can flap, drop or reverse direction to escape. The wait varies on each attempt. As Epsilon practices he gets quicker and learns to aim ahead of a moving fly.
 
 If Epsilon catches the fly, the scarf disappears on the second chew. He swallows, washes up, curls his tail around his paws and dreams about seconds. After eight misses the fly loops around his ears, ducks a final swat and lands on his nose. One sneeze sends him tumbling onto his back. Nova gives the fly a perfect ten.
 
-The first climb still awards one heart. On return, any win during that visit earns `goals.fly`. The best dodge count lives separately in `sot.fly.best`. The [practice game](arcade/fly/index.html) shares that record and leaves the house checklist alone.
+Returning to the house after a win earns `goals.fly` and gives the fly a little crown on future visits. The best dodge count lives separately in `sot.fly.best`. The [practice game](arcade/fly/index.html) shares that record and leaves the house checklist alone.
 
 ### No, the Other One!
 
