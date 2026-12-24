@@ -10479,6 +10479,8 @@ const officeWindow = {
     return [left + x - this.x, floor + y, back + z];
   },
 };
+// The wide window over the desk and cat tower, beside the screened box.
+const deskWindow = { x: 3.36, y: 1.63, w: 3.61, h: 1.44, outerZ: -0.16 };
 const homeRooms = {
   galley: [0, 0, 0, 4.5, 6.54, "Kitchenette"],
   study: [0, 4.5, 0, 5.3, 4.5, "Office"],
@@ -13122,6 +13124,20 @@ function homeWindow(g, x, y, w, h, slider = false, slide = 0) {
   g.box(x + slide * w * 0.43, y, 0.24, 0.055, h, 0.062, frame);
   g.box(x, y - h * 0.5, 0.24, w + 0.2, 0.064, 0.25, frame);
 }
+// From this side the real desk and hammock are visible through the sash.
+function deskWindowExterior(g) {
+  const { x, y, w, h, outerZ } = deskWindow;
+  const trim = 0x132950, frame = 0xf7f8f3;
+  for (const side of [-1, 1]) {
+    g.box(x + side * w / 2, y, -0.076, 0.205, h + 0.22, 0.088, trim);
+    g.box(x, y + side * h / 2, -0.076, w + 0.16, 0.206, 0.088, trim);
+    g.box(x + side * w / 2, y, outerZ + 0.115, 0.113, h + 0.11, 0.23, frame);
+    g.box(x, y + side * h / 2, outerZ + 0.115, w, 0.094, 0.23, frame);
+  }
+  g.box(x, y, -0.094, 0.055, h, 0.068, frame);
+  g.box(x, y - h * 0.19, -0.099, w, 0.038, 0.046, frame);
+  g.box(x, y - h / 2, -0.104, w + 0.2, 0.064, 0.25, frame);
+}
 // The dining window faces the table. The front door is around its inside corner.
 function frontEntry(brush, center, low, eye) {
   const { x, z, outer } = entryRecess;
@@ -13187,7 +13203,7 @@ function homeShell(
   brush,
   f,
   map,
-  { eye, slider, raised, lowView = false, fullBay = false, profile = false, atPost = false, climbing = false } = {},
+  { eye, slider, raised, fromGarden = false, lowView = false, fullBay = false, profile = false, atPost = false, climbing = false } = {},
 ) {
   const g = brush([0, 0, 0]),
     depth = 16.7,
@@ -13246,26 +13262,37 @@ function homeShell(
     tile(0, 8.5, 4.65, 8.2, 4, 6, [0xb0afaa, 0xb8b5af, 0xb7b4b0]);
     tile(4.65, 8.5, 2.31, 8.2, 3, 10, [0xc9c3b6, 0xc7c3b9]);
   }
-  function wall(x, z, w, d, h, color) {
+  function wall(x, z, w, d, h, color, base = 0) {
     const at = (y, height, extra, c) =>
       g.box(x + w / 2, y, z + d / 2, w + 0.103 + extra, height, d + 0.103 + extra, c,
         0, 0, 0, h > 1 ? -h : -1);
-    at(h / 2, h, 0, color);
-    at(0.082, 0.158, 0.044, cream);
+    at((base + h) / 2, h - base, 0, color);
+    if (!base) at(0.082, 0.158, 0.044, cream);
     at(h + 0.008, 0.057, 0.034, h < 1 ? 0xc89c73 : cream);
   }
   if (f && !map) {
     const { x, sill, halfWidth: w } = officeWindow;
-    wall(0, 0, x - w, 0, 2.54, 0xf4ebda);
-    wall(x + w, 0, 9.8 - x - w, 0, 2.54, 0xf4ebda);
-    wall(x - w, 0, w * 2, 0, sill - 0.08, 0xf4ebda);
-    g.box(x, 2.405, 0, w * 2, 0.28, 0.105, 0xf4ebda);
-    // Outside face of the office wall, visible as the camera rounds the sash.
-    for (const [left, right] of [[0, x - w], [x + w, 5.4]])
-      g.box((left + right)/2, 1.27, -0.06, right - left, 2.54, 0.026, 0x23488c);
-    g.box(x, sill/2 - 0.03, -0.06, w*2, sill - 0.06, 0.026, 0x23488c);
-    g.box(x, 2.4, -0.06, w*2, 0.29, 0.026, 0x23488c);
+    const { x: cx, y, w: width, h } = deskWindow;
+    const left = cx - width / 2, right = cx + width / 2;
+    // Leave both openings clear through the plaster and the blue siding.
+    const siding = (x, y, w, h) => g.box(x, y, -0.06, w, h, 0.026, 0x23488c);
+    for (const [a, b] of [[0, x - w], [x + w, left], [right, 9.8]]) {
+      wall(a, 0, b - a, 0, 2.54, 0xf4ebda);
+      const edge = Math.min(b, homeRooms.office[3]);
+      siding((a + edge) / 2, 1.27, edge - a, 2.54);
+    }
+    for (const [mid, span, bottom, top] of [
+      [x, w * 2, sill - 0.08, 2.265],
+      [cx, width, y - h / 2, y + h / 2],
+    ]) {
+      wall(mid - span / 2, 0, span, 0, bottom, 0xf4ebda);
+      wall(mid - span / 2, 0, span, 0, 2.54, 0xf4ebda, top);
+      siding(mid, bottom / 2, span, bottom);
+      siding(mid, (top + 2.54) / 2, span, 2.54 - top);
+    }
     windowBox(brush([x, sill, 0]), raised);
+    if (fromGarden) deskWindowExterior(g);
+    else homeWindow(g, cx, y, width, h);
   } else wall(0, 0, 9.8, 0, map ? 0.46 : 2.54, 0xf4ebda);
   wall(0, 0, 0, depth, map || lowView ? 0.45 : 1.83, 0xe7decd);
   if (!f && !map) {
@@ -13296,7 +13323,6 @@ function homeShell(
   });
   if (!map) {
     if (f) {
-      homeWindow(g, 3.36, 1.63, 3.61, 1.44);
       homeWindow(g, 6.89, 1.51, 1.55, 1.37);
       homeWindow(g, 8.58, 1.51, 1.55, 1.37);
     } else {
@@ -13311,7 +13337,7 @@ function homeShell(
     const openings = f
       ? [
           [0.73, 1.14],
-          [3.36, 3.61],
+          [deskWindow.x, deskWindow.w],
           [6.89, 1.55],
           [8.58, 1.55],
         ]
@@ -19538,6 +19564,7 @@ function houseScene(brush, home, f, overview, eye, time) {
   const atPost = !overview && !f && home.task?.a.id === "scratchpost" && cam.angle > 0.94;
   homeShell(brush, f, overview, {
     eye, slider: home.slider,
+    fromGarden: Math.cos(cam.angle) < 0,
     raised: home.task?.a.id === "windowBox" && Math.cos(cam.angle) > 0,
     lowView: home.task?.a.id === "table",
     fullBay: !overview && home.task?.a.id === "bay" && cam.angle > 2.2,
@@ -20228,6 +20255,14 @@ function houseCamera(dt) {
       span: night.bed ? Math.max(2.78, 2.63 / ratio) : Math.max(3.37, 2.85 / ratio) });
   }
   followView({ ...a, level: h.floor }, focus, dt);
+  // When the sightline to a perch clears the window, keep the sash intact.
+  // At steeper angles the wall can still cover the cat, so allow the cutaway.
+  if (cam.cutaway && (m?.a.id === "hammock" || m?.a.id === "tree") && Math.cos(cam.angle) < 0) {
+    const distance = (cam.z - deskWindow.outerZ) / -Math.cos(cam.angle);
+    const dx = Math.abs(cam.x + distance * Math.sin(cam.angle) - deskWindow.x);
+    const dy = Math.abs(cam.y + distance * Math.tan(cam.pitch) - deskWindow.y);
+    if (dx > 0.2 && dx < deskWindow.w / 2 - 0.25 && dy < deskWindow.h / 2 - 0.12) cam.cutaway = false;
+  }
   return cam;
 }
 // One scout on the rim of the real office bowl. The army is in Epsilon's head.
