@@ -820,6 +820,25 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
 #dialog .encounter:has(#pickDinner) #later { min-width: 6.9em; }
 .encounter #startGroom { flex: 3; margin: 0; }
 #dialog .encounter:has(#groomStory,#flyStory) h2 { text-wrap: balance; }
+#swatCue {
+  position:absolute; left:50%; transform:translateX(-50%); top:max(17%,86px);
+  display:flex; align-items:center; gap:12px; padding:9px 15px; white-space:nowrap;
+  background:#175845; color:#fff8db; border:2px solid #ffe6ab; border-radius:24px;
+  box-shadow:var(--shadow); font-size:clamp(13px,2vw,17px); font-weight:800;
+}
+#swatCue span {font-variant-numeric:tabular-nums; color:#ffeda9}
+#hud:has(#swatTree:not([hidden])) #zoom {display:none}
+#swatTree[data-cue="watch"] #swatCue {background:#91273e}
+#swatTree[data-cue="turn"] #swatCue {background:#83461c}
+#swatTree button {
+  position:absolute; left:0; top:0; width:44px; height:44px; margin:-22px; background:none; transition:none;
+}
+#swatTree button::after {
+  content:""; flex:none; width:var(--ring); height:var(--ring); border:2px solid #fffbdb;
+  border-radius:50%; box-shadow:0 0 8px #ffda73, inset 0 0 5px #ffda73;
+}
+#swatTree[data-cue="watch"] button::after {border-color:#ff8391; box-shadow:0 0 5px #651023}
+@media(max-height:510px) { #swatCue {top:9px; padding:6px 12px; font-size:13px} }
 #lunchGame, #groomGame, #supperGame, #flyGame {
   position: fixed;
   inset: 0;
@@ -1815,6 +1834,7 @@ body:not(.playing) #gameTime, .mapping #gameTime { display:none }
  <button class="round" id="pause" title="Pause (P)" hidden aria-label="Pause"><i data-i="pause"></i></button>
 </div>
 <section id="hud" hidden>
+ <div id="swatTree" hidden><div id="swatCue"><span></span><b role="status"></b></div></div>
  <div id="stats">
   <div id="profile">
    <button id="avatar" aria-keyshortcuts="C"></button>
@@ -4471,6 +4491,7 @@ function drawIndoorCat(brush, h, c, model = c) {
   if (visit?.a.id === "treats" || visit?.a.id === "wetFood" || visit?.a.id === "kibble" || visit?.a.id === "nibble")
     model = { ...model, raisedFood: true };
   if (visit && (visit.a.night || epsilonOnly(visit.a)) && c.action === "sleep") model = { ...model, snuggleSide: -1 };
+  if (visit?.round?.reach) model = { ...model, branchHeight: treeBells[visit.round.reach.i][1] };
   if (visit?.inCarton) model = { ...model, inCarton: true };
   if (visit?.a.id === "spoon" && c.action === "sleep") {
     drawCat(brush(pos, c.yaw, 1.14), { ...model, snuggleSide: 1, tucked: true });
@@ -5196,10 +5217,20 @@ function drawHuman(g, h) {
     if (act === "watch" && s > 0.55 && !pet)
       wrist = blend(wrist, [sign * 0.293, 0.614, 0.115], lean * s);
     if (reading) wrist = blend(wrist, [sign * 0.165, 0.82, 0.31], reading);
-    if (shoo && sign < 0)
+    if (h.job?.id === "rehang" && h.job.ball && sign < 0) {
+      const b = h.job.ball;
+      if (b.held) {
+        const hanging = act === "shoo" ? ease(sat(age / 0.84)) : 0;
+        wrist = blend(wrist, [-0.16, 1.02, 0.29], 1 - hanging);
+        wrist = blend(wrist, [0, 1.1 + treeBells[b.i][1], 0.46], hanging);
+        g.ell(wrist[0], wrist[1], wrist[2] + 0.066, 0.055, 0.055, 0.055, treeBells[b.i][3]);
+      }
+    } else if (shoo && sign < 0)
       wrist = blend(wrist, [-0.056 + 0.054 * sin(8 * age), 1.23, 0.61], shoo);
     if (looking)
       wrist = blend(wrist, [sign * 0.16 + 0.06 * sin(5 * age), 0.44, 0.40], looking);
+    if (looking && sign < 0 && h.job?.id === "rehang")
+      wrist = blend(wrist, [0, 0.12, 0.42], looking);
     if (sign < 0 && h.mode === "peanuts")
       drawLoot(g, { id: "bag" }, [wrist[0], wrist[1] - 0.105, wrist[2] + 0.065]);
     if (h.found) {
@@ -6509,6 +6540,7 @@ function drawCat(g, c, lifting) {
           x += s * (0.094 * bat - 0.2 * swing);
           footY += 0.005 * bat + 0.087 * wind + 0.047 * liftBack;
           footZ += 0.224 * thrust - 0.021 * bat;
+          if (c.branchHeight) footY += Math.min(0.21, c.branchHeight / 1.19 - 0.03) * thrust;
 
           // Solve the two-link foreleg from shoulder to wrist. The elbow
           // folds back as the wrist lifts, then extends through the strike.
@@ -6523,6 +6555,12 @@ function drawCat(g, c, lifting) {
           elbowX += bat * (rootX + dx * along - elbowX);
           elbow += bat * (shoulderY - dy * along - dz * bend - elbow);
           elbowZ += bat * (rootZ + dz * along - dy * bend - elbowZ);
+        }
+        if (c.action === "roll" && c.hugToy) {
+          const grip = smoothStep(age / 0.28) - smoothStep((age - 2.05) / 0.34);
+          x = mix(x, s * 0.052, grip);
+          footY = mix(footY, 0.054, grip);
+          footZ = mix(footZ, 0.14, grip);
         }
         g.rod(
           rootX,
@@ -6753,6 +6791,7 @@ function drawCat(g, c, lifting) {
     0.61 * bat -
     0.14 * swing +
     0.16 * balance;
+  if (c.branchHeight) nod -= (0.4 + c.branchHeight) * bat;
   if (c.tucked) nod += 0.23;
   const hx =
     sway +
@@ -9423,7 +9462,7 @@ function createPlayback(s) {
   function interrupted(input) {
     return input.x || input.z || s.target || s.house.target || s.house.travel ||
       s.leap || s.task?.cross || s.carrier || s.pursued() || s.household.emergency ||
-      s.rescue.missing || s.rescue.active || s.house.night?.canDefend;
+      s.rescue.missing || s.rescue.active || s.house.night?.canDefend || s.house.task?.a.id === "ornaments";
   }
   function advance(dt, input, tick) {
     if (rate > 1 && interrupted(input)) set(1);
@@ -9505,6 +9544,17 @@ function createDecorCalendar() {
 }
 // The butcher block over the appliance rack has room for one cat and a small plant.
 const displaySpot = { x: 5.41, z: 0.17, top: 1.1 };
+// Relative to the counter tree. The targets and the hanging ornaments share these anchors.
+const swatSeconds = 18;
+const treeBells = [
+  [-0.23, 0.19, 0.18, 0xe93d49], [0.20, 0.21, 0.21, 0xffbf36],
+  [-0.11, 0.39, 0.22, 0x41c8d9], [0.14, 0.47, 0.14, 0xef4363],
+  [-0.05, 0.63, 0.13, 0xffc83f],
+];
+function bellPoint(i) {
+  const [x, y, z] = treeBells[i];
+  return homePoint("living", displaySpot.x + x, displaySpot.z + z, displaySpot.top + y);
+}
 
 function sfReport(data, date) {
   const { hourly, current } = data;
@@ -9787,10 +9837,14 @@ function toyPhysics(s, play) {
     const v = body.linvel(), q = body.rotation(), spin = body.angvel().y;
     const lift = Math.max(0, y - floor - body.userData.radius);
     const speed = Math.hypot(v.x, v.z);
-    if ((toy.vertical < -1.5 && v.y > 0 || !toy.roll && speed > 0.55)
-        && (toy.kind !== "fig" || dist(toy.p, s.player.p) < 4))
-      play(toy.kind === "fig" ? "pawGrass" : "pawWood");
     toy.p = [x, floor, z];
+    if ((toy.vertical < -1.5 && v.y > 0) || (!toy.roll && speed > 0.55)) {
+      const cue = toySound(toy);
+      if (cue) {
+        play(cue);
+        if (s.stickPlay && s.toy === toy) s.stickPlay.heard = true;
+      }
+    }
     toy.rotation = q;
     toy.yaw = Math.atan2(2 * (q.w * q.y - q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
     const onGround = lift < 0.006 && Math.abs(v.y) < 0.12;
@@ -9836,9 +9890,137 @@ function toyPhysics(s, play) {
 
 
 // All loose toys keep their own position between hunts.
+// Toys stay in the world while the cats take turns. A sound invites the
+// companion even when the player has muted their speakers.
+function toySound(toy) {
+  if (toy.kind === "bauble") return "bikeBell";
+  if (toy.kind === "pen" || toy.kind === "stick") return "pawWood";
+  if (toy.kind === "peanut" && pawSurface(toy.p) !== "grass") return "pawStone";
+}
+
+// Keep the resting location for physics and saves. During a grab the visible
+// toy follows the forepaws through the same turn as the chest.
+function toyPoint(toy) {
+  const c = toy.grip;
+  if (!c) return toy.p;
+  const roll = c.action === "roll", t = c.age;
+  const u = roll ? smoothStep(t / 0.28) - smoothStep((t - 2.05) / 0.34)
+    : smoothStep(t / 0.16) - smoothStep((t - 0.68) / 0.24);
+  const a = roll ? catRoll(c).tilt : 0;
+  const side = 0.145 * Math.sin(a) - 0.062 * a;
+  const up = roll ? 0.19 - 0.132 * Math.cos(a) : 0.066 + 0.01 * Math.sin(t * 19);
+  const forward = roll ? 0.14 : 0.295, x = Math.sin(c.yaw), z = Math.cos(c.yaw);
+  return blend(toy.p, [c.p[0] + forward*x + side*z, c.p[1] + up, c.p[2] + forward*z - side*x], u);
+}
+
+// A clean pass aims for the other cat's paws. Most swats hook off the
+// striking paw, from a slight miss to a nearly sideways swipe.
+function toyShot(toy, cat, other) {
+  const gap = other ? dist(toy.p, other.p) : 1;
+  const yaw = other && gap > 0.26 ? dir(toy.p, other.p) : cat.yaw;
+  if (other && gap > 0.56 && gap < 3.2 && Math.random() < 0.18)
+    return { yaw, pass: gap - 0.36 };
+  const hook = 0.14 + 1.32 * Math.random();
+  const power = 0.8 * Math.random() + 0.2 * clamp(gap / 2);
+  return { yaw: yaw - cat.paw * hook, power };
+}
+
+function toyGame(toy, player, { pose, aim, partner, lineUp, move, strike, sound, joined }) {
+  const r = { hits: 0, from: null, to: player, buddy: null, heard: false };
+  let phase = "find", time = 0;
+  function stop() {
+    if (toy.grip) toy.grip.hugToy = false;
+    toy.grip = null;
+    for (const c of [player, r.buddy]) if (c && !c.job) {
+      c.path = [];
+      c.speed = 0;
+      pose(c, "idle");
+    }
+    r.buddy = null;
+  }
+  function next(name) {
+    phase = name;
+    time = 0;
+    if (name === "bat") r.to.paw = Math.random() < 0.5 ? -1 : 1;
+  }
+  function tick(dt) {
+    const buddy = r.heard && partner();
+    if (r.buddy && buddy !== r.buddy) return false;
+    if (buddy && !r.buddy) {
+      r.buddy = buddy;
+      if (phase === "rollAway" && r.from === player) r.to = buddy;
+      buddy.path = [];
+      joined(buddy);
+    }
+    const c = r.to, other = c === player ? r.buddy : player;
+    const nearby = other || (!r.heard && toySound(toy) && partner());
+    time += dt;
+    if (other && (phase !== "rollAway" || time >= 0.35)) {
+      pose(other, "idle");
+      aim(other, dir(other.p, toy.p), dt);
+    }
+    if (toy.roll || toy.speed) {
+      if (phase !== "rollAway") {
+        c.hugToy = false;
+        toy.grip = null;
+        c.path = [];
+        next("rollAway");
+      }
+      if (c !== r.from || time >= 0.35) {
+        pose(c, "stalk");
+        aim(c, dir(c.p, toy.p), dt);
+      }
+      return true;
+    }
+    if (phase === "rollAway") {
+      if (time < 0.4) return true;
+      next("find");
+    }
+    if (phase === "find") {
+      if (!lineUp(c, nearby)) return false;
+      next("approach");
+    }
+    if (phase === "approach") {
+      if (c.path.length) {
+        move(c, dt);
+        return true;
+      }
+      pose(c, "stalk");
+      aim(c, dir(c.p, toy.p), dt * 2);
+      if (time < 0.22 || Math.abs(wrap(c.yaw - dir(c.p, toy.p))) > 0.09) return true;
+      // Give both cats a turn before the first longer wrestling move.
+      const turn = r.hits % 7;
+      next(turn === 2 || turn === 6 ? "nibble" : turn === 4 ? "grab" : "bat");
+    }
+    if (phase === "nibble" || phase === "grab") {
+      toy.grip = c;
+      c.hugToy = phase === "grab";
+      pose(c, phase === "grab" ? "roll" : "eat");
+      if (time < (phase === "grab" ? 2.42 : 0.94)) return true;
+      c.hugToy = false;
+      toy.grip = null;
+      next("bat");
+    }
+    pose(c, "bat");
+    if (time < 0.32) return true;
+    strike(c, toyShot(toy, c, nearby));
+    const cue = toySound(toy);
+    if (cue) {
+      sound(cue, c);
+      r.heard = true;
+    }
+    r.hits++;
+    r.from = c;
+    r.to = other || player;
+    next("rollAway");
+    return true;
+  }
+  return Object.assign(r, { tick, stop });
+}
+
 function createStick(
   s,
-  { pose, aim, paths, stroll, cancel, play, say, frozen },
+  { pose, aim, paths, stroll, cancel, play, say, frozen, recruit },
 ) {
   const eps = s.cats.find((c) => c.name === "Epsilon");
   function makeToy(kind, p, yaw, mass) {
@@ -9847,7 +10029,6 @@ function createStick(
   s.toy = s.stick = makeToy("stick", xyz(0.55, -3.26), 0.45, 2);
   s.toys = [s.stick];
   s.stickPlay = false;
-  let remaining = 0;
   const motion = toyPhysics(s, play);
   // Shared by the approach and the peak of the bat pose at game scale.
   const pawReach = 0.396;
@@ -9890,12 +10071,11 @@ function createStick(
     fig.roll = true;
     s.toys.push(fig);
   }
-  function lineUp() {
-    const toy = s.toy;
+  function lineUp(cat = eps, other = null, toy = s.stick) {
     const paw = toy.swats % 2 ? 1 : -1;
     const [x, y, z] = toy.p;
     // A narrow tread may only leave room for a sideways approach.
-    const approach = dir(eps.p, toy.p);
+    const approach = other ? dir(toy.p, other.p) : dir(cat.p, toy.p);
     const headings = turns.map(turn => approach + turn);
     headings.push(Math.PI / 2, -Math.PI / 2);
     for (const yaw of headings) {
@@ -9904,9 +10084,9 @@ function createStick(
         x - pawReach * u - 0.035 * paw * v,
         z - pawReach * v + 0.035 * paw * u,
       );
-      if (foot[1] !== y || !free(foot[0], foot[2]) || !paths(eps, foot)) continue;
-      eps.paw = paw;
-      eps.swipe = { yaw, hit: false };
+      if (foot[1] !== y || !free(foot[0], foot[2]) || !paths(cat, foot)) continue;
+      cat.paw = paw;
+      if (!s.stickPlay) cat.swipe = { yaw, hit: false };
       return true;
     }
     return false;
@@ -9914,7 +10094,7 @@ function createStick(
   const sameYard = toy => (toy.p[0] < -4) === s.away();
   s.localToys = () => s.toys.filter(sameYard);
   function start(target = s.stick) {
-    if (eps !== s.player || frozen() || s.alarm || s.task?.cross) return;
+    if (frozen() || s.alarm || s.task?.cross || s.sneak) return;
     if (s.high() || !sameYard(target)) {
       say(s.away() ? "Look for a fallen fig in the far corner." : "Jump down on our side to play.");
       return;
@@ -9922,28 +10102,46 @@ function createStick(
     const stop = s.stickPlay && target === s.toy;
     cancel();
     if (stop) return;
-    if (eps.peanut) {
+    if (s.player.peanut) {
       target = drop();
       if (!target) return say("Find a clear patch of lawn, deck or patio.");
     }
     s.meow = s.innocent = s.feedFocus = 0;
     s.toy = target;
-    remaining = 3;
-    s.stickPlay = target.roll || lineUp();
-    if (!s.stickPlay) say("Try again from a clearer spot.");
+    s.stickPlay = toyGame(target, s.player, {
+      pose, aim, move: (c, dt) => stroll(c, dt, 2.35),
+      partner() {
+        const q = s.cats[1];
+        if (sameYard(q) && !q.indoors && !q.nap && !q.perch && !q.garden && !s.rescue.active &&
+            !["sleep", "lap", "carried"].includes(q.action)) return q;
+      },
+      joined(q) {
+        recruit(q);
+        say(q.name + " heard that! Move to stop playing.");
+      },
+      lineUp: (cat, other) => lineUp(cat, other, target),
+      sound: (cue, cat) => play(cue, null, cat),
+      strike(cat, { yaw, pass, power }) {
+        // Grass, steps and the shape of the toy can spoil even a good pass.
+        const strength = pass ? clamp(1 + 1.1 * pass, 1.1, 3.35) : 0.85 + 2.65 * power;
+        strike(target, yaw, strength, cat.paw);
+        target.swats++;
+        if (cat === s.player && !s.done.bat) s.earn("bat", 1);
+      },
+    });
   }
   function strike(toy, angle, speed, paw) {
     if (toy.kind === "fig") speed *= 0.78;
     toy.v = [Math.sin(angle) * speed, Math.cos(angle) * speed];
     toy.spin = paw * (6 + Math.random() * 4);
     toy.roll = true;
-    toy.vertical = 1.18;
+    toy.vertical = 0.51 + 0.34 * speed;
     toy.watch = 2.6;
     motion.launch(toy);
-    play(toy.kind === "fig" ? "pawGrass" : "pawWood");
   }
+  // An unprompted visit by Epsilon is still a single exploratory swat.
   function swipe(dt) {
-    const toy = s.toy;
+    const toy = s.stick;
     // A different rolling toy can knock our target away mid-approach.
     if (toy.roll && eps.swipe && !eps.swipe.hit) {
       eps.swipe = null;
@@ -9967,11 +10165,6 @@ function createStick(
       pose(eps, "idle");
       return true;
     }
-    if (eps === s.player && !m.ready) {
-      pose(eps, "stalk");
-      if (eps.age < 0.87) return true;
-      m.ready = true;
-    }
     pose(eps, "bat");
     if (!m.hit && eps.age >= 0.3) {
       m.hit = true;
@@ -9979,73 +10172,23 @@ function createStick(
       const speed = 2.1 + Math.random() * 1.4;
       strike(toy, angle, speed, eps.paw);
       toy.swats++;
-      if (eps === s.player) s.earn("bat", 1);
+      play("pawWood");
     }
     if (eps.age < batDuration) return true;
     eps.swipe = null;
     pose(eps, "idle");
-    return eps === s.player && --remaining > 0;
-  }
-  function finishReturn(nova, nut, dt) {
-    if (nova.age >= batDuration) {
-      nova.swipe = null;
-      pose(nova, "idle");
-      return false;
-    }
-    if (nova.swipe.toy !== nut || nova.swipe.hit) return true;
-    const offset = nova.paw * 0.14;
-    if (nova.age < 0.27) aim(nova, dir(nova.p, nut.p) - offset, dt * 1.5);
-    // The forepaw crosses the shell at 0.30 s. It can miss a high bounce.
-    if (nova.age >= 0.28 && nova.age <= 0.34) {
-      const angle = nova.yaw + offset;
-      const paw = [
-        nova.p[0] + pawReach * Math.sin(angle),
-        nova.p[1],
-        nova.p[2] + pawReach * Math.cos(angle),
-      ];
-      if (dist(paw, nut.p) < 0.1 && Math.abs(paw[1] - nut.p[1] - nut.lift) < 0.08) {
-        strike(nut, angle, 1.55 + Math.random() * 0.7, nova.paw);
-        nova.swipe.hit = true;
-      }
-    }
-    return true;
-  }
-  // Pause Nova's stroll for a passing shell. Never take over a player's paws.
-  function returnPeanut(dt) {
-    if (eps !== s.player) return false;
-    const nova = s.cats[1], nut = s.toy;
-    if (nova.action === "bat") return finishReturn(nova, nut, dt);
-    if (nut.kind !== "peanut" || !nut.roll || (!s.stickPlay && !nut.watch) ||
-        !["idle", "sit", "walk"].includes(nova.action)) return false;
-    const dx = nova.p[0] - nut.p[0], dz = nova.p[2] - nut.p[2];
-    const distance = Math.hypot(dx, dz);
-    if (distance > 1.85 || distance < 0.36 || Math.abs(nova.p[1] - nut.p[1]) > 0.56)
-      return false;
-    const [vx, vz] = nut.v;
-    const closing = (dx * vx + dz * vz) / distance;
-    if (closing <= 0) return false;
-    const yaw = dir(nova.p, nut.p);
-    const cross = dx * vz - dz * vx;
-    aim(nova, yaw, dt * 1.5);
-    nova.trackedAt = s.t;
-    // Start winding up early, but only commit a hit at actual contact.
-    // Lead the rolling shell slightly less than the swing time to allow for friction.
-    if (distance <= pawReach + closing * 0.24 &&
-        Math.abs(cross) < 0.47 * Math.hypot(vx, vz)) {
-      nova.paw = cross < 0 ? -1 : 1;
-      nova.swipe = { toy: nut, hit: false };
-      pose(nova, "bat");
-    } else pose(nova, "idle");
-    return true;
+    return false;
   }
   function tick(dt, input) {
-    if (!s.stickPlay || input.x || input.z) return false;
-    s.stickPlay = swipe(dt);
-    return s.stickPlay;
+    if (!s.stickPlay) return false;
+    if (!input.x && !input.z && !s.carrier && !s.alarm && sameYard(s.toy) && s.stickPlay.tick(dt)) return true;
+    s.stickPlay.stop();
+    s.stickPlay = false;
+    return false;
   }
   return {
     start, tick, physics: motion.tick, dispose: motion.dispose,
-    dropFig, lineUp, swipe, returnPeanut, reachableSnack, snatch,
+    dropFig, lineUp, swipe, reachableSnack, snatch,
   };
 }
 
@@ -13213,7 +13356,7 @@ function seasonalTrim(brush, floor, visible, theme, time) {
 
 // All displays have a leafy tip at the same height above the worktop.
 // Epsilon pulls on it in time with the head bob in his eating pose.
-function seasonalDisplay(brush, floor, visible, theme, visit, time) {
+function seasonalDisplay(brush, floor, visible, theme, visit, time, drops) {
   const { id, colors } = theme;
   const [red, gold, accent] = colors, white = 0xfff4df, pine = 0x1c6647, ink = 0x36263d;
   const autumn = id === "harvest" || id === "halloween";
@@ -13237,7 +13380,7 @@ function seasonalDisplay(brush, floor, visible, theme, visit, time) {
       g.ell(x + s * w * 0.12, h + w * 0.08, z, w * 0.16, w * 0.067, w * 0.09, ribbon, 0, 0, s * 0.52);
     }
   }
-  function fir(g) {
+  function fir(g, active) {
     // Four tiers of swept tips with a string of lights tucked into the boughs.
     g.rod(0, 0.01, 0, 0, 0.68, 0, 0.039, 0x81432c);
     for (let i = 0; i < 4; i++) {
@@ -13259,6 +13402,21 @@ function seasonalDisplay(brush, floor, visible, theme, visit, time) {
         }
       }
     }
+    if (active) treeBells.forEach(([x, y, z, color], i) => {
+      const ball = drops?.[i];
+      if (ball?.held) return;
+      if (ball) {
+        const at = toyPoint(ball);
+        x = at[0] - displaySpot.x;
+        y = at[1] - displaySpot.top;
+        z = at[2] - homeRooms.living[2] - displaySpot.z;
+      } else {
+        g.rod(x * 0.62, y + 0.098, z * 0.61, x, y + 0.055, z, 0.006, gold);
+        g.box(x, y + 0.054, z, 0.031, 0.027, 0.031, gold);
+      }
+      g.ell(x, y, z, 0.055, 0.055, 0.055, color);
+      light(g, x - 0.017, y + 0.022, z + 0.043, 0.011, white);
+    });
     star(g, 0, 0.846, 0, 0.106);
     gift(g, 0.219, 0.104, 0.137, 0.11, red, gold);
     gift(g, 0.152, -0.096, 0.153, 0.132, accent, white);
@@ -13336,7 +13494,7 @@ function seasonalDisplay(brush, floor, visible, theme, visit, time) {
       for (const y of [0.04, 0.161]) g.rod(x, y, 0, x, y + 0.022, 0, 0.115 + y * 0.23, white);
       g.rod(x, 0.186, 0, x, 0.192, 0, 0.142, 0x653628);
     }
-    if (id === "christmas") fir(g);
+    if (id === "christmas") fir(g, active);
     else if (autumn) {
       pumpkin(g, 0.077, -0.014, 0.239, red, id === "halloween");
       pumpkin(g, -0.127, 0.126, 0.095, id === "harvest" ? white : gold);
@@ -14429,6 +14587,268 @@ const messWishes = [
   ["glass", "living", "Tip the glass", [6.71, 1.94], -Math.PI / 2,
     "bat", "pawStone", 1, "Gravity still works.", [7.43, 0.485, 1.94]],
 ];
+// One place for each bauble, from the moment it leaves its branch until it goes back.
+function createOrnamentPlay(s, home, { pose, aim, play, say, schedule, send, stairStep }) {
+  const balls = treeBells.map(() => null), grid = home.grids[1];
+  // Fan the five drops out onto separate, reachable parts of the rug and floor.
+  const launches = [[-0.12, 1.09], [0.42, 1.05], [0.12, 1.25], [0.85, 0.78], [0.11, 0.62]];
+  const playTime = 25, drag = 3.8;
+  const active = () => home.decor.theme.id === "christmas";
+  const occupied = () => balls.some(Boolean);
+  const cleaner = () => [s.human.inside, s.brian.inside].find(a => a.goal === "rehang");
+  // Use the room footprint and furniture for both rolling and restoring a toy.
+  function openFloor([floor, left, back, width, depth]) {
+    return (x, z) => x >= left && x <= left + width && z >= back && z <= back + depth &&
+      home.grids[floor].free(x, z);
+  }
+  const free = openFloor(homeRooms.living), study = openFloor(homeRooms.study);
+  const canBat = b => b && balls[b.i] === b && !b.flight && !b.held && !b.speed &&
+    cleaner()?.job?.ball !== b && !(home.task?.rally && home.task.a.ball === b) && active();
+  let delay = playTime, hint = false, ringing = false;
+  function drop(i, restored = false) {
+    balls[i] = { i, kind: "bauble", p: bellPoint(i), flight: true, age: 0, speed: 0 };
+    delay = playTime;
+    if (!restored) {
+      play(toySound(balls[i]), null, home.p);
+      ringing = hint = true;
+    }
+  }
+  function fall(b, dt) {
+    b.age += dt;
+    const start = bellPoint(b.i), t = b.age, [dx, dz] = launches[b.i];
+    const impact = (1 + Math.sqrt(1 + 19.6 * (start[1] - 0.055))) / 9.8;
+    const u = t - impact, bounce = u < 0.36 ? u * (0.36 - u) : (u - 0.36) * (0.51 - u);
+    const travel = Math.min(t, impact) + 0.32 * (1 - Math.exp(-3 * Math.max(0, u)));
+    b.p = [start[0] + travel * dx,
+      u < 0 ? start[1] + t * (1 - 4.9 * t) : 0.055 + 4.9 * Math.max(0, bounce),
+      start[2] + travel * dz];
+    if (u >= 0.68) b.flight = false;
+  }
+  function roll(b, dt) {
+    // Rebound off the same obstacles that block paws, even at fast-forward speed.
+    const open = b.kind === "pen" ? study : free;
+    const moving = Math.min(dt, b.speed / drag);
+    const steps = Math.ceil(b.speed * moving / 0.04) || 1;
+    const step = moving / steps;
+    for (let n = 0; n < steps; n++) {
+      const distance = Math.max(0, b.speed - 0.5 * drag * step) * step;
+      const x = b.p[0] + distance * b.dx;
+      if (open(x, b.p[2])) b.p[0] = x;
+      else { b.blocked = true; b.dx *= -1; b.speed *= 0.72; }
+      const z = b.p[2] + distance * b.dz;
+      if (open(b.p[0], z)) b.p[2] = z;
+      else { b.blocked = true; b.dz *= -1; b.speed *= 0.72; }
+      if (b.kind === "bauble") for (const other of balls) {
+        if (!other || other === b || other.flight || other.held || other.grip) continue;
+        const dx = other.p[0] - b.p[0], dz = other.p[2] - b.p[2];
+        const gap = Math.hypot(dx, dz);
+        if (!gap || gap >= 0.11) continue;
+        const nx = dx / gap, nz = dz / gap;
+        const toward = b.dx * nx + b.dz * nz;
+        const separating = other.speed && (other.dx * nx + other.dz * nz) * other.speed;
+        if (toward <= 0 || toward * b.speed <= separating) continue;
+        // Transfer the normal impulse to a loose ornament. A ball already
+        // reserved for pickup stays put while the incoming one banks off it.
+        const loose = canBat(other);
+        if (loose) {
+          other.dx = nx;
+          other.dz = nz;
+          other.speed = 0.84 * toward * b.speed;
+        }
+        const impulse = (loose ? 0.84 : 1.72) * toward;
+        const vx = b.dx - impulse * nx, vz = b.dz - impulse * nz;
+        const remaining = Math.hypot(vx, vz);
+        b.dx = vx / remaining;
+        b.dz = vz / remaining;
+        b.speed *= remaining;
+        b.blocked = true;
+      }
+      b.speed = Math.max(0, b.speed - drag * step);
+    }
+    if (b.speed < 0.001) b.speed = 0;
+  }
+  function tick(dt) {
+    if (!occupied()) return;
+    const adult = cleaner();
+    for (const b of balls) if (b) {
+      if (b.flight) fall(b, dt);
+      else if (b.speed) roll(b, dt);
+      if (b.held && adult?.job?.ball !== b) b.held = false;
+    }
+    if (!active() || home.task?.round) return;
+    if (hint && home.active && home.floor === 1) {
+      hint = false;
+      say("Tap an ornament or press Space to play. Move to stop.", "", 3.2);
+    }
+    delay = Math.max(0, delay - dt);
+  }
+  function nearest(cat) {
+    if (cat.floor !== 1 || !occupied()) return;
+    return balls.filter(canBat).sort((a,b) => dist(a.p, cat.p) - dist(b.p, cat.p))[0];
+  }
+  // The first clink can be heard across floors. Keep the listener on real
+  // paths and finish a stair crossing even if the player leaves mid-flight.
+  const rug = [6.61, 0, 14.05], desk = [6.35, 0, 1.25];
+  function awake(q) {
+    return q.floor >= 0 && !home.travel && !s.social && !home.searching &&
+      !home.night.waitingFor(q) && !home.night.waitingFor(home.p) &&
+      !q.job?.sleeping && !q.paws;
+  }
+  function watch(dt) {
+    const { p, q, task } = home;
+    if (q.toyStairs) {
+      const trip = q.toyStairs, u = clamp((trip.t += dt) / 1.8);
+      Object.assign(q, stairStep(trip.from, u));
+      q.yaw = trip.from ? 0 : Math.PI;
+      q.stride += dt * 28;
+      q.speed = 2.3;
+      pose(q, "walk");
+      if (u === 1) q.toyStairs = null;
+      return true;
+    }
+    if (task?.rally?.buddy === q) return true;
+    const heard = task?.rally?.heard || task?.round?.count || task?.pen ||
+      (ringing && p.floor === 1 && active() && delay && occupied() && dist(p.p, runner) < 3);
+    if (!heard || !awake(q)) return false;
+    if (q.job?.inCarton) home.parcel.spring(q);
+    if (q.job) {
+      if (!q.job.roaming || q.job.time) return false;
+      q.job = null;
+      q.path = [];
+    }
+    const goal = p.floor ? rug : desk;
+    const same = q.floor === p.floor;
+    const target = same ? goal : home.stairs[q.floor].p;
+    const ball = task?.a.ball || task?.pen || balls.find(Boolean);
+    const ready = same && (dist(q.p, target) < 0.15 ||
+      (task?.rally && dist(q.p, ball.p) < 2.35 && !q.path.length));
+    if (ready) {
+      q.path = [];
+      aim(q, dir(q.p, ball?.p || p.p), dt);
+      pose(q, "idle");
+    } else if (!same && dist(q.p, target) < 0.1) {
+      q.path = [];
+      q.toyStairs = { from: q.floor, t: 0 };
+    } else {
+      if (!q.path.length || dist(q.path.at(-1), target) > 0.1)
+        q.path = home.grids[q.floor].route(q.p, target) || [];
+      if (!q.path.length) return false;
+      home.follow(q, dt, dist(q.p, target) > 1.8 ? 3.05 : 1.95);
+    }
+    return true;
+  }
+  function endRally() {
+    const m = home.task;
+    if (!m?.rally) return;
+    m.rally.stop();
+    ringing = false;
+    m.rally = null;
+    if (!home.q.job) home.q.path = [];
+    home.q.wait = 1.6;
+  }
+  function approach(from, ball, human, other) {
+    const pen = ball.kind === "pen";
+    const map = pen ? home.grids[0] : grid;
+    const facing = other && dist(ball.p, other.p) > 0.2 ? dir(ball.p, other.p) : dir(from, ball.p);
+    const step = human ? 0.43 : 0.36;
+    for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const yaw = facing + turn * Math.PI / 4;
+      const feet = [ball.p[0] - step * Math.sin(yaw), 0, ball.p[2] - step * Math.cos(yaw)];
+      if (!map.free(feet[0], feet[2])) continue;
+      if (other && dist(feet, other.p) < 0.35 && dist(ball.p, other.p) > 0.18) continue;
+      return { feet, yaw };
+    }
+  }
+  function wish(b) {
+    if (home.floor !== 1 || !canBat(b)) return;
+    const { p, q } = home;
+    const spot = approach(p.p, b, false, q.floor === 1 && !q.job && q);
+    if (!spot) return;
+    const label = awake(q) ? "Play with " + q.name : "Bat ornament";
+    return { id: "batOrnament", room: "living", floor: 1, label,
+      p: spot.feet, yaw: spot.yaw, ball: b, leg: 0, anim: "bat" };
+  }
+  function bat(m, c, dt) {
+    const b = m.a.ball, pen = b.kind === "pen", map = pen ? home.grids[0] : grid;
+    if (!m.rally) {
+      if (!pen && !canBat(b)) return true;
+      m.rally = toyGame(b, c, {
+        pose, aim, move: (cat, step) => home.follow(cat, step, 2.1),
+        partner() {
+          const q = home.q;
+          if (q.floor === c.floor && !q.toyStairs && !q.job && awake(q) &&
+              (m.rally.buddy || dist(q.p, b.p) < 2.7 || dist(q.p, pen ? desk : rug) < 0.2)) return q;
+        },
+        joined: q => say(q.name + " joins in! Move to break away.", "", 2.6),
+        lineUp(cat, other) {
+          const at = approach(cat.p, b, false, other);
+          if (!at) return false;
+          const path = map.route(cat.p, at.feet);
+          if (!path) return false;
+          cat.path = path;
+          return true;
+        },
+        sound: (cue, cat) => play(cue, null, cat),
+        strike(cat, { yaw, pass, power }) {
+          b.dx = Math.sin(yaw);
+          b.dz = Math.cos(yaw);
+          b.speed = pass ? Math.sqrt(2 * drag * pass) : 1.14 + 3.61 * power;
+          b.blocked = false;
+        },
+      });
+      m.rally.heard = pen || (ringing && delay > 0);
+    }
+    m.time += dt;
+    m.duration = m.time + 1;
+    if (pen && b.speed) roll(b, dt);
+    if ((pen || (active() && balls[b.i] === b && !b.held)) && m.rally.tick(dt)) return false;
+    endRally();
+    return true;
+  }
+  function next() {
+    if (!delay && occupied() && active() && !cleaner() && balls.some(canBat)) return "rehang";
+  }
+  // Walk to the actual resting place, then carry just that color to the tree.
+  function collect(a, first = true) {
+    const ball = nearest(a);
+    if (!ball) return false;
+    const spot = approach(a.p, ball, true);
+    if (!spot) return false;
+    const { feet, yaw } = spot;
+    schedule(a, { id: "rehang", ball, dest: feet, feet, yaw, sit: 0, anim: "look" });
+    if (first && home.floor === 1) say(residentName(a) + " spotted the ornaments!");
+    return true;
+  }
+  function tidy(a, routine) {
+    const b = a.job.ball;
+    if (!b || !active()) return send(a, routine);
+    if (!b.held) {
+      if (a.age < 0.85) return;
+      b.held = true;
+      const feet = homePoint("living", displaySpot.x, 0.8);
+      schedule(a, { id: "rehang", ball: b, dest: feet, feet, yaw: dir(feet, bellPoint(b.i)), sit: 0, anim: "shoo" });
+    } else if (a.age >= 0.92) {
+      balls[b.i] = null;
+      if (bedtime(s.sky) || !collect(a, false)) send(a, routine);
+    }
+  }
+  function save() {
+    return occupied() ? { delay, balls: balls.map(b => b && (b.flight ? "fall" : [b.p[0], b.p[2]])) } : null;
+  }
+  function restore(data) {
+    balls.fill(null);
+    ringing = hint = false;
+    balls.forEach((_, i) => {
+      const p = data?.balls?.[i];
+      if (p === "fall") drop(i, true);
+      else if (Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && free(p[0], p[1]))
+        balls[i] = { i, kind: "bauble", p: [p[0], 0.055, p[1]], speed: 0 };
+    });
+    delay = Number.isFinite(data?.delay) ? clamp(data.delay, 0, playTime) : playTime;
+  }
+  return { balls, occupied, canBat, drop, tick, nearest, wish, bat, watch, endRally, next, collect, tidy, save, restore };
+}
+
 const messJobs = {
   paper: ["bath", 3.12, 1.77, 1.46, "tidy", "Roll up the paper"],
   glass: ["living", 6.56, 1.34, 0.18, "tidy", "Mop up the water"],
@@ -15260,6 +15680,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     home.night.tick(dt);
     home.feeding.tick(dt);
     home.parcel.tick();
+    home.baubles.tick(dt);
     // Recheck before a chaperone can open the slider. A shower can start
     // anywhere on the route, including while Nova waits for the door.
     if (home.departing && home.staysDry(s.player)) home.stop(true);
@@ -15284,6 +15705,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     home.feeding.restore(saved?.hunger);
     memory.restore(saved?.memory);
     home.messes.restore(saved?.messes);
+    home.baubles.restore(saved?.ornaments);
     // Old saves store elapsed play seconds. The first game minute is 08:00.
     sky.update(480 + (Number.isFinite(saved?.clock) && saved.clock >= 0 ? saved.clock : 0));
     home.night.reset(saved?.night);
@@ -15318,8 +15740,9 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     tick, reset, request, call, summary, onDuty, memory, slider,
     save: () => ({
       hunger: home.feeding.save(), memory: memory.save(), parcel: home.parcel.save(), messes: home.messes.save(),
+      ornaments: home.baubles.save(),
       night: home.night.save(), clock: sky.minutes - 480, ...Object.fromEntries(adults.map(a =>
-      [a.name, { floor: a.inside.floor, goal: home.feeding.serving(a.inside) || a.inside.goal === "stopChew" ? null : a.inside.goal, resume: a.inside.resume }])) }),
+      [a.name, { floor: a.inside.floor, goal: home.feeding.serving(a.inside) || ["stopChew", "rehang"].includes(a.inside.goal) ? null : a.inside.goal, resume: a.inside.resume }])) }),
     get open() { return slider.open; },
     get supervised() { return adults.some(guardingYard); },
     get emergency() { return escaped || adults.some(a => a.panic === 1); },
@@ -15543,7 +15966,10 @@ const houseWishes = [
     [4.85, 1.39, 3.3],
   ],
 ];
-const indoorChores = { ...parcelJobs, ...messJobs };
+const indoorChores = {
+  ...parcelJobs, ...messJobs,
+  rehang: ["living", displaySpot.x, 0.8, Math.PI, "look", "Put the ornaments back"],
+};
 const redSeat = ["living", 8.72, 3.06, -Math.PI / 2];
 const graySeat = ["living", 9.055, 2.055, Math.PI];
 const studySeat = ["study", 3.99, 2.075, Math.PI / 2];
@@ -15750,9 +16176,73 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     { follow, stairStep, pose, say, play });
   const parcel = home.parcel = createParcel(s, home, available.find(a => a.id === "carton"), { pose, play, say, poseChore });
   const messes = home.messes = createMesses(s, play);
+  const baubles = home.baubles = createOrnamentPlay(s, home, { pose, aim, play, say, schedule, send, stairStep });
   // Use the same visit for the player and the roaming cat. Leave Epsilon on
   // the counter until someone actually gets to him, even across a cat switch.
   const nibble = available.find(a => a.id === "nibble");
+  const ornaments = { ...nibble, id: "ornaments", label: "Swat the ornaments", anim: "bat", sound: "bikeBell" };
+  const onCounter = a => a === nibble || a === ornaments;
+  function swat(index) {
+    const m = home.task, game = m?.round;
+    if (!game || game.result || m.leaving || game.reach || !offered(ornaments)) return;
+    const i = index ?? game.drops.findIndex(t => t == null);
+    if (!treeBells[i] || game.drops[i] != null) return;
+    if (!game.left) return;
+    if (game.watching) {
+      game.caught = true;
+      const who = residents().sort((a, b) => b.floor - a.floor || dist(a.p, p.p) - dist(b.p, p.p))[0];
+      game.result = "Caught!";
+      say(residentName(who) + (who.name === "Brian" ? " calls, “Nova! Paws off the tree!”" :
+        " calls, “Nova! Those are decorations!”"), "", 3);
+      pose(p, "innocent");
+      return;
+    }
+    game.reach = { i, start: m.time };
+    p.paw = i % 2 ? 1 : -1;
+    pose(p, "bat");
+  }
+  function ornamentVisit(m, dt) {
+    if (!offered(ornaments)) {
+      leaveCounter();
+      return;
+    }
+    if (!m.round) {
+      m.round = { drops: baubles.balls, count: 0, left: swatSeconds };
+    }
+    const game = m.round, elapsed = m.time - ornaments.leg;
+    const cycle = elapsed % 3.8;
+    game.left = Math.max(0, swatSeconds - elapsed);
+    game.watching = cycle < 1.6;
+    game.turning = cycle >= 3.3;
+    const reach = game.reach;
+    if (reach) {
+      const t = m.time - reach.start;
+      aim(p, dir(ornaments.to, bellPoint(reach.i)), dt * 2);
+      // Judge the press immediately, but release the ornament at full paw extension.
+      // Bat the low boughs from the counter, spring up for the high ones.
+      const height = treeBells[reach.i][1];
+      const arc = Math.max(0, 1 - ((t - 0.34) / 0.30) ** 2);
+      p.spot = ornaments.to.slice();
+      p.spot[0] += 0.046 * arc;
+      p.spot[1] += Math.max(0, height - 0.29) * arc;
+      if (t >= 0.34 && game.drops[reach.i] == null) {
+        baubles.drop(reach.i);
+        if (++game.count === treeBells.length) {
+          game.result = "All five! Nobody saw a thing.";
+          grant(ornaments, p.spot);
+        }
+      }
+      if (t >= 0.68) game.reach = null;
+    } else {
+      aim(p, ornaments.yaw, dt);
+      pose(p, (game.watching && !game.result) || game.caught ? "innocent" : "idle");
+    }
+    if (!game.left && !game.reach && !game.result) game.result = "Time’s up!";
+    if (game.result) {
+      game.end ??= m.time + 2.1;
+      if (m.time >= game.end) leaveCounter();
+    }
+  }
   const isChewing = m => m?.a === nibble && m.time >= nibble.leg && !m.caught && !m.leaving;
   const chewing = () => [home.task, q.job].find(isChewing);
   function leaveCounter(next) {
@@ -15770,7 +16260,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     if (dist(nibble.p, p.p) < 0.45 || home.target || home.travel) return;
     return nibble;
   }
-  function chewVisit(m, c, dt) {
+  function counterVisit(m, c, dt) {
     m.time += dt;
     const a = m.a;
     if (!m.caught && !m.leaving) m.duration = m.time + a.leg + 1;
@@ -15782,6 +16272,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       return true;
     }
     c.spot = a.to;
+    if (a === ornaments) {
+      ornamentVisit(m, dt);
+      return false;
+    }
     if (m.caught) {
       aim(c, dir(a.to, m.who.p), dt);
       pose(c, "innocent");
@@ -15820,6 +16314,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     return false;
   }
   const offered = home.offered = a => {
+    if (a.ball) return !!baubles.canBat(a.ball);
+    if (a === ornaments) return p.name === "Nova" && home.decor.theme.id === "christmas" && (!baubles.occupied() || home.task?.a === ornaments);
     if (a === nibble) return p.name === "Epsilon";
     if (a === jumpTable) return p.name === "Nova" && !home.perched;
     if (a === treats) return p.name === "Epsilon" || home.perched;
@@ -15834,13 +16330,14 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     [p, q] = s.cats.map(c => c.inside);
     actions = available.filter(a => !epsilonOnly(a) || p.name === "Epsilon");
     if (p.name === "Epsilon") actions[actions.indexOf(water)] = pawDrink;
-    if (p.name === "Nova") actions.push(jumpTable);
+    if (p.name === "Nova") actions.push(jumpTable, ornaments);
     actions.push(...menu.filter(a => a.id !== "wetFood" || p.name === "Epsilon"));
     all = [...actions, exit, ...stairs];
     const sofaOptions = p.name === "Nova" ? [blanket, cuddle, snuggle, belly] : [cuddle, snuggle];
     actions.splice(actions.indexOf(sofa) + 1, 0, ...sofaOptions);
     Object.assign(home, { p, q, actions, all, travel: null });
     p.job = null;
+    p.toyStairs = q.toyStairs = null;
     stop(true);
     if (home.active) setFloor(p.floor);
   }
@@ -15927,6 +16424,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       const { feet, yaw } = pickup;
       return schedule(a, { id, dest: feet, feet, yaw, anim: "catch", sit: 0 }, immediate);
     }
+    if (id === "rehang" && baubles.collect(a)) return;
     const [room, x, z, yaw, anim, , approach] = houseJobs[id];
     const dest = homePoint(room, x, id === "brianBed" ? z + night.brianOffset : z);
     const feet = approach ? homePoint(room, ...approach) : dest;
@@ -15959,7 +16457,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   }
   function nextChore(a) {
     if (bedtime(s.sky)) return;
-    return messes.next() || parcel.next(a);
+    return baubles.next() || messes.next() || parcel.next(a);
   }
   function changeJob(a, requested) {
     if (!a || a.phase !== "busy" || home.task?.roll?.who === a || pinned(a) || a.goal === "peek" || a.goal === "stopChew") return;
@@ -16004,6 +16502,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       }
     } else if (a.phase === "busy") {
       if (j.id === "stopChew") return;
+      if (j.id === "rehang") return baubles.tidy(a, routine);
       if (Object.hasOwn(indoorChores, j.id)) {
         if (a.age >= 3.5) {
           if (Object.hasOwn(parcelJobs, j.id)) parcel.finish(j.id);
@@ -16126,6 +16625,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   const reach = 0.79;
   function nearby() {
     if (home.travel) return null;
+    const ball = baubles.nearest(p);
+    if (ball && dist(ball.p, p.p) < 1.65) {
+      const toy = baubles.wish(ball);
+      if (toy) return toy;
+    }
     // The washer is beside the stairs and the office perches share a window.
     let closest,
       gap = reach;
@@ -16140,6 +16644,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     return closest;
   }
   function stop(quiet = false) {
+    baubles.endRally();
     if (!quiet && (home.task?.a.night || home.onSofa(home.task))) night.leave();
     visits.leave();
     if (!quiet) s.household.slider.cancel();
@@ -16248,8 +16753,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     if (!offered(a) || home.travel || (a === exit && staysDry(p))) return;
     if (a.id === "wetFood" && p.name !== "Epsilon") return;
     if (a.id === "grayChair" && home.wakeForDinner) return makeFuss(home.task);
-    if (home.task?.a === nibble) {
-      if (a !== nibble) leaveCounter({ a, run });
+    if (a === ornaments && q.job?.a === nibble) return say("Epsilon’s on the counter. Try again when he hops down.");
+    if (onCounter(home.task?.a)) {
+      if (a !== home.task.a) leaveCounter({ a, run });
       return;
     }
     if (a === treats && home.perched) {
@@ -16391,6 +16897,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     home.target = null;
     pose(p, "idle");
     if (!a.id) return;
+    if (a.ball && !baubles.canBat(a.ball)) return;
     if (a === exit) {
       if (home.holdDoor || (!s.household.supervised && !(slip && s.household.open))) {
         home.waiting = true;
@@ -16693,7 +17200,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       }
     }
     let yaw = a.yaw;
-    if (hop && (a === jumpTable || a === treats || a === nibble || a.id === "tvScratcher")) yaw = out ? dir(to, a.p) : dir(a.p, to);
+    if (hop && (a === jumpTable || a === treats || onCounter(a) || a.id === "tvScratcher")) yaw = out ? dir(to, a.p) : dir(a.p, to);
     else if (out) yaw += Math.PI;
     else if (!hop && a.id === "hammock") yaw = Math.PI;
     else if (!hop && m.waiting) {
@@ -16727,7 +17234,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
         if (c === p) {
           messes.swipe(a.id);
           if (a.id === "glass") m.glassImpact = t + 0.52;
-          play(a.sound === "voice" ? c.name : a.sound);
+          if (a.id !== "pen") play(a.sound === "voice" ? c.name : a.sound);
         } else if (a.anim === "bat" || a.anim === "rub") {
           play(a.sound, null, c);
         }
@@ -16738,7 +17245,12 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     const a = m.a;
     if (a.night) return night.visit(m, c, dt);
     if (menu.includes(a)) return feeding.visit(m, c, dt);
-    if (a === nibble) return chewVisit(m, c, dt);
+    if (a.ball) return baubles.bat(m, c, dt);
+    if (a.id === "pen" && c === p && !m.pen && m.time >= a.leg + 0.32) {
+      m.pen = { kind: "pen", p: [8.1, 0.018, 1.27], speed: 0 };
+      play(toySound(m.pen), null, c);
+    }
+    if (onCounter(a)) return counterVisit(m, c, dt);
     if (a.id === "carton") return parcel.act(m, c, dt);
     if (m.roll) {
       bellyVisit(m, dt);
@@ -16851,6 +17363,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       s.energy = Math.min(100, s.energy + (a.anim === "sleep" ? 65 : 15));
       if (!m.fussing) {
         grant(a, c.p);
+        if (m.pen) {
+          m.a = { ...a, ball: m.pen };
+          return false;
+        }
         if (!m.result) say(a.message, "win", 2.65);
       }
       if (a.id === "sofa" && !home.mouseFound) {
@@ -16882,6 +17398,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     }
     if (!q.job && night.waitingFor(q)) return;
 
+    if (baubles.watch(dt)) return;
     if (!q.job?.paired && zoomies.chase(dt)) return;
     if (q.job) {
       // A companion who joined TV on their own can follow everyone to bed.
@@ -16912,8 +17429,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       const company = !join && q.floor === 1 && s.t >= (q.nextCouchAt || 0) && familySpot(q);
       const request = q.floor === 1 && feeding.hungry(q.name) && !home.task && !home.target &&
         feeding.available() && foodRequest(q);
-      const a = join || company || request || tempted() || parcel.invite(q) || zoomies.threeAmRun() ||
-        s.motives.visit(q, list, nextCat++);
+      const plan = join || company || request || tempted() || parcel.invite(q) || zoomies.threeAmRun();
+      const a = plan || s.motives.visit(q, list, nextCat++);
       q.wait = 0.62;
       if (!join && !company && a !== nibble && a.id !== "carton" && (busy(a) || (together && dist(a.p, p.p) < 1.12))) return;
       const path = grids[q.floor].route(q.p, a.p);
@@ -16921,6 +17438,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
         q.path = path;
         q.job = company ? { ...napVisit(a), autoTV: true } : a.id === "windowBox" ? windowVisit(a, q) :
           { a, time: 0, duration: a.to ? 5.2 : 2.55 };
+        if (!plan) q.job.roaming = true;
         if (join) {
           home.task.hadCompany = true;
           q.job.duration = 18;
@@ -16989,8 +17507,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       return;
     }
     const direct = input.x || input.z;
-    if (direct && (home.task?.a === jumpTable || home.task?.a === nibble)) {
-      if (home.task.a === nibble) leaveCounter();
+    if (direct && (home.task?.a === jumpTable || onCounter(home.task?.a))) {
+      if (onCounter(home.task.a)) leaveCounter();
       else {
         home.task.next = null;
         if (home.perched) hopDown();
@@ -17030,7 +17548,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     if (s.energy >= 31) s.exhausted = false;
   }
   function rest(voice) {
-    if (home.task?.a === nibble) return leaveCounter();
+    if (onCounter(home.task?.a)) return leaveCounter();
     if (home.task?.a === jumpTable) {
       if (home.perched) voice ? go(treats) : hopDown();
       return;
@@ -17052,7 +17570,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   }
   return Object.assign(home, {
     send, nextChore, updateResident, selectCat, resumeWindow, companion, enter, tick, nearby, go, stop, walk, rest, changeJob, canRoll, closeHuman, rollOver, hopDown,
-    staysDry, spotTaken, checkBlanket, canCuddle, pinned, saveNap, resumeNaps, chewing, leaveCounter,
+    staysDry, spotTaken, checkBlanket, canCuddle, pinned, saveNap, resumeNaps, chewing, leaveCounter, swat,
     groomWish, discoverGrooming, partWays, offended,
   });
 }
@@ -17356,6 +17874,11 @@ function createGame(name, audio, signal) {
     play,
     say,
     frozen,
+    recruit(cat) {
+      aiTask = "";
+      wait = 1.6;
+      cat.swipe = null;
+    },
   });
   const gardenLife = createGardenLife(s);
   const breeze = createBreeze(s, twig.dropFig);
@@ -17432,6 +17955,7 @@ function createGame(name, audio, signal) {
       s.hiding = false;
       pose(p, "idle");
     }
+    if (s.stickPlay) s.stickPlay.stop();
     s.stickPlay = false;
     p.swipe = null;
     s.toy.watch = 0;
@@ -18152,9 +18676,13 @@ function createGame(name, audio, signal) {
         signal("sibling", q);
         aiTask = "";
       }
-    } else if (twig.returnPeanut(dt)) {
-      return;
     } else if (aiTask === "stick") {
+      if (s.stickPlay) {
+        aiTask = "";
+        q.swipe = null;
+        q.path = [];
+        return;
+      }
       if (!twig.swipe(dt)) {
         aiTask = "";
         wait = 1.2;
@@ -18243,7 +18771,7 @@ function createGame(name, audio, signal) {
       if (aiTask === "chairs" && !lapOpen()) aiTask = "sun";
       if (q.action === "lap") pose(q, "idle");
       if (aiTask === "stick") {
-        if (dist(p.p, s.stick.p) > 0.9 && twig.lineUp()) return;
+        if (!s.stickPlay && dist(p.p, s.stick.p) > 0.9 && twig.lineUp()) return;
         aiTask = "gate";
       }
       if (h.job === aiTask || dist(p.p, loc[aiTask]) < 0.8 || s.task?.a.id === aiTask)
@@ -18428,7 +18956,7 @@ function createGame(name, audio, signal) {
     if (s.grooming && s.grooming.at !== s.t) s.grooming = null;
     const available = !grooming && !q.indoors && !q.nap && s.rescue.passenger !== q;
     const exploring =
-      E && available &&
+      E && available && !s.stickPlay &&
       sneak.tick(
         dt,
         !s.social &&
@@ -18444,7 +18972,7 @@ function createGame(name, audio, signal) {
       wait = 1.65;
     }
     const together = grooming || available && visits.tick(dt, Boolean(input.x || input.z));
-    if (available && !together && !exploring) sibling(dt);
+    if (available && !together && !exploring && !s.stickPlay?.buddy) sibling(dt);
     // A movement on the last tick of inspection still breaks the bluff.
     if (input.x || input.z || s.alarm) s.innocent = 0;
     if (!h.rescuing && s.household.onDuty(h)) brain(dt);
@@ -19028,12 +19556,14 @@ function gardenProps(brush, s) {
       shell(rail, j * 0.057, 0.014, j ? -0.008 : 0.014, 1.36 + j * 1.22, 0.5);
   }
   function rolling(toy, height) {
+    if (toy.grip) return brush(toyPoint(toy), toy.grip.yaw);
     const [x, y, z] = toy.p;
     return brush([x, y + height + toy.lift, z], toy.yaw, 1, toy.rotation);
   }
   for (const toy of s.toys) {
     if (toy === s.stick) continue;
-    const shadow = brush(toy.p, toy.yaw);
+    const [x, , z] = toyPoint(toy);
+    const shadow = brush([x, toy.p[1], z], toy.yaw);
     if (toy.kind === "fig") {
       shadow.ell(0, 0.006, 0, 0.085, 0.004, 0.068, 0x5b4830);
       drawFig(rolling(toy, figSize.radius), 0, 0);
@@ -19048,7 +19578,7 @@ function gardenProps(brush, s) {
   const twig = rolling(s.stick, 0.024);
   // Crooked bark, a snapped fork and lighter exposed wood at the ends.
   const y = 0;
-  brush(s.stick.p, s.stick.yaw).ell(0, 0.003, 0, 0.23, 0.002, 0.034, 0x536934);
+  if (!s.stick.grip) brush(s.stick.p, s.stick.yaw).ell(0, 0.003, 0, 0.23, 0.002, 0.034, 0x536934);
   twig.rod(-0.235, y, 0.022, -0.06, y + 0.009, 0, 0.021, 0x754128, 0.024);
   twig.rod(-0.06, y + 0.009, 0, 0.099, y, -0.005, 0.024, 0x8f5029, 0.018);
   twig.rod(0.099, y, -0.005, 0.241, y + 0.01, 0.034, 0.018, 0x9e5d32, 0.012);
@@ -19717,9 +20247,11 @@ function followView(a, focus, dt) {
       angle: place === "yard" ? 0 : -0.36, span: Math.max(1.51, 1.78 * innerHeight / innerWidth) };
     for (const key in shot) a[key] = mix(a[key], shot[key], close);
   }
-  const manual = !s.map && orbit != null;
+  // Keep all five targets visible even if the player was inspecting a different room.
+  const treeShot = s.house.active && s.house.task?.a.id === "ornaments";
+  const manual = !s.map && !treeShot && orbit != null;
   // At close range even a small automatic offset can crop the cat.
-  const close = !s.map && manualSpan != null && a.span * Math.min(1, innerWidth / innerHeight) < 1.8;
+  const close = !s.map && !treeShot && manualSpan != null && a.span * Math.min(1, innerWidth / innerHeight) < 1.8;
   if (manual || close) {
     const [x, y, z] = focus;
     Object.assign(a, orbit, { x, y: y + 0.24, z });
@@ -19790,6 +20322,18 @@ window.addEventListener("wheel", e => {
   zoom(clamp(e.deltaY * unit / 100, -1, 1));
 }, { passive: false });
 
+// Let the camera follow overshoots without losing either cat on a narrow screen.
+function toyFrame(p, buddy, toy, ratio) {
+  const q = buddy ? buddy.p : p;
+  const left = Math.min(p[0], q[0], toy[0]), right = Math.max(p[0], q[0], toy[0]);
+  const back = Math.min(p[2], q[2], toy[2]), front = Math.max(p[2], q[2], toy[2]);
+  const width = Math.hypot(right - left, front - back);
+  const padding = ratio < 0.8 ? 2.28 : 1.65;
+  return {
+    x: (left + right) / 2, z: (back + front) / 2,
+    span: Math.max(2.7, width + 1.12, (width + padding) / ratio),
+  };
+}
 function framePawNap(a, cat, ratio) {
   a.x = cat.p[0] + cat.paws * 0.18;
   a.z = cat.p[2];
@@ -19945,17 +20489,17 @@ function camera(dt) {
     for (const key in shot) a[key] = mix(a[key], shot[key], k);
   }
   if (
-    choice === "Epsilon" &&
     !s.map &&
     (s.stickPlay || s.toy.watch) &&
     !s.social &&
     !s.feedFocus
   ) {
     const d = dist(s.toy.p, p);
-    const k = s.stickPlay
-      ? clamp((1.65 - d) * 1.6)
-      : clamp(s.toy.watch - 1.25);
-    const center = blend(p, s.toy.p, 0.5);
+    const buddy = s.stickPlay?.buddy;
+    const follow = s.stickPlay && s.stickPlay.hits > 0;
+    const shot = follow && toyFrame(p, buddy && dist(p, buddy.p) < 4.5 && buddy, s.toy.p, ratio);
+    const k = follow ? 1 : s.stickPlay ? clamp((1.65 - d) * 1.6) : clamp(s.toy.watch - 1.25);
+    const center = shot ? [shot.x, p[1], shot.z] : blend(p, s.toy.p, 0.5);
     a.x = mix(a.x, center[0], k);
     a.y = mix(a.y, p[1] + 0.22, k);
     a.z = mix(a.z, center[2], k);
@@ -19966,7 +20510,7 @@ function camera(dt) {
     const pitch = s.toy.kind === "fig" ? 0.9 : mix(0.66, 0.73 + 0.62 * edge, rail);
     a.pitch = mix(a.pitch, pitch, k);
     a.angle = mix(a.angle, mix(0.53, angle, rail), k);
-    a.span = mix(a.span, Math.max(1.85, (1.31 + d) / ratio), k);
+    a.span = mix(a.span, shot ? shot.span : Math.max(1.85, (1.31 + d) / ratio), k);
   }
   if (s.social && !s.map) {
     const m = s.social,
@@ -20168,7 +20712,7 @@ function houseScene(brush, home, f, overview, eye, time) {
   if (!overview) {
     const theme = home.decor.theme;
     seasonalTrim(brush, f, visible, theme, time);
-    seasonalDisplay(brush, f, visible, theme, home.chewing(), time);
+    seasonalDisplay(brush, f, visible, theme, home.chewing(), time, home.baubles.balls);
   }
 }
 // The sofa belongs to the main game. Only load the pinball table on request.
@@ -20563,7 +21107,11 @@ function houseDetails(brush, home, f) {
   if (!f) {
     const t = effect("pen"),
       dx = clamp((t - 0.3) * 2.6);
-    const g = brush(homePoint("study", 4.996 - 0.27 * dx, 1.3 + 0.38 * dx, 0.779), 1.2 * dx - Math.PI / 2);
+    const arc = task?.pen ? clamp((t - 0.32) / 0.74) : 0;
+    const top = homePoint("study", 4.996 - 0.27 * dx, 1.3 + 0.38 * dx, 0.779);
+    const point = task?.pen ? blend(top, toyPoint(task.pen), arc) : top;
+    point[1] += arc * (1 - arc) * 0.75;
+    const g = brush(point, 1.2 * dx - Math.PI / 2 + arc * 3.4);
     g.rod(-0.121, 0, 0, 0.104, 0, 0, 0.014, 0xe6a329);
     g.rod(-0.151, 0, 0, -0.12, 0, 0, 0.004, 0x653831, 0.015);
     g.rod(0.09, 0, 0, 0.126, 0, 0, 0.016, 0xb84438);
@@ -20583,6 +21131,7 @@ function houseDetails(brush, home, f) {
 // View along the open side of each piece of furniture.
 const houseShots = {
   nibble: [0.33, 0.235, 2.85],
+  ornaments: [-0.09, 0.21, 1.95],
   glass: [-1.95, 0.97, 3.06],
   paper: [-0.74, 0.92, 2.57],
   tvScratcher: [1.72, 0.35, 1.56],
@@ -20688,12 +21237,21 @@ function houseCamera(dt) {
     a.span = mix(a.span, Math.max(2.3, 2.34 / ratio), both);
   }
   if (h.p.paws && !s.map) framePawNap(a, h.p, ratio);
-  if (s.social && s.social.phase !== "approach") {
+  if (m?.rally) {
+    Object.assign(a, toyFrame(p, m.rally.buddy, m.a.ball.p, ratio));
+    a.pitch = 0.84;
+  } else if (s.social && s.social.phase !== "approach") {
     const center = blend(p, h.q.p, 0.5);
     a.x = center[0];
     a.z = center[2];
     a.span = Math.max(2.7, (dist(p, h.q.p) + 1.65) / ratio);
     a.pitch = 0.62;
+  }
+  if (m?.a.id === "ornaments") {
+    a.x = mix(a.x, displaySpot.x - (ratio < 0.8 ? 0.33 : 0.38), near);
+    a.y = mix(a.y, displaySpot.top + 0.46, near);
+    a.z = mix(a.z, homeRooms.living[2] + displaySpot.z + 0.2, near);
+    a.span = mix(a.span, Math.max(1.95, 2.03 / ratio), near);
   }
   if (m?.a.id === "nibble") {
     // Swing to the other side as the adult approaches, keeping Epsilon in view.
@@ -20790,7 +21348,7 @@ function houseCamera(dt) {
     a.x = mix(a.x, 0.99 + dx * Math.cos(0.24), u);
     a.z = mix(a.z, 3.24 - dx * Math.sin(0.24), u);
     a.y = mix(a.y, side ? 0.33 : 0.36 - span * 0.12, u);
-  } else if (manualSpan != null && !bowl && !m?.roll) {
+  } else if (manualSpan != null && !bowl && !m?.roll && m?.a.id !== "ornaments") {
     // Wall-edge framing can push the cat offscreen at close manual zoom.
     a.span = manualSpan;
     a.x = focus[0];
@@ -20817,7 +21375,7 @@ function houseCamera(dt) {
     a.pitch = 0.86;
   }
   const night = h.night.focus;
-  if (night && !orbit && manualSpan == null) {
+  if (night && !orbit && manualSpan == null && m?.a.id !== "ornaments") {
     const [x, y, z] = night.at;
     Object.assign(a, { x, z, y: y + (night.bed ? 0 : night.cat ? 0.32 : 0.83),
       angle: night.bed ? -1.46 : 0.24, pitch: night.bed ? 0.96 : night.scoop ? 0.88 : 0.54,
@@ -21018,6 +21576,7 @@ const planLabels = {
 };
 function roomTransition(on) {
   release();
+  show("swatTree", false);
   audio.setIndoors(on);
   queued = null;
   cam = null;
@@ -21129,6 +21688,7 @@ function houseAction() {
   if (h.task?.roll) return;
   if (h.perched) return sendHomeCat(h.tableAction);
   if (h.task?.a.id === "jumpTable") return;
+  if (h.task?.a.id === "ornaments") return h.task.round?.result ? h.leaveCounter() : h.swat();
   if (h.task?.a.id === "nibble") return h.leaveCounter();
   if (h.wakeForDinner) return sendHomeCat(h.task.a);
   if (h.task?.sleeping && epsilonOnly(h.task.a)) return h.hopDown();
@@ -21141,6 +21701,16 @@ function housePointer(e) {
   const h = s.house;
   if (h.travel) return;
   if (!s.map) {
+    if (h.floor === 1 && (!h.task || h.task.rally) && !s.social) {
+      let closest, radius = Math.max(22, innerHeight * 0.085 / cam.span);
+      for (const ball of h.baubles.balls) if (h.baubles.canBat(ball)) {
+        const [x, y] = r.project(ball.p);
+        const gap = Math.hypot(e.clientX - x, e.clientY - y);
+        if (gap < radius) { closest = ball; radius = gap; }
+      }
+      const toy = h.baubles.wish(closest);
+      if (toy) return sendHomeCat(toy);
+    }
     if (!s.social && !h.task && h.q.floor === h.floor && !h.q.spot) {
       const [x, y] = r.project(h.q.p, 0.25);
       if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(24, innerHeight * 0.37 / cam.span))
@@ -21475,6 +22045,11 @@ function roomList() {
   let html =
     '<h2 id="heading">House wishes</h2><p>' + s.household.summary() + '</p>';
   const buttons = {};
+  const toy = h.baubles.wish(h.baubles.nearest(h.p));
+  if (toy && !h.task?.round) {
+    html += '<div class="row"><button id="w-batOrnament">Bat a fallen ornament</button></div>';
+    buttons["w-batOrnament"] = () => sendHomeCat(toy);
+  }
   const hungry = h.feeding.hungry(h.p.name);
   const meal = h.p.name === "Epsilon" ? "wetFood" : "kibble";
   const tableAction = h.tableAction;
@@ -21592,7 +22167,33 @@ function panicHud() {
   $("eylemPanic").value = s.human.panic;
   $("brianPanic").value = s.brian.panic;
 }
+const swatTargets = treeBells.map((_, i) => {
+  const button = document.createElement("button");
+  button.setAttribute("aria-label", "Swat ornament " + (i + 1));
+  button.onclick = () => s.house.swat(i);
+  $("swatTree").append(button);
+  return button;
+});
+function swatHud(m) {
+  const game = m?.round;
+  show("swatTree", game && !m.leaving && !s.map);
+  if ($("swatTree").hidden) return;
+  const cue = game.result ? "done" : game.watching ? "watch" : game.turning ? "turn" : "swat";
+  const tree = $("swatTree");
+  if (tree.dataset.cue !== cue) tree.dataset.cue = cue;
+  set(qsel("#swatCue span"), game.count + "/5" + (game.result ? "" : " · " + Math.ceil(game.left) + "s"));
+  set(qsel("#swatCue b"), game.result || (game.watching ? "Freeze! They’re watching" :
+    game.turning ? "Heads turning…" : "Swat now!"));
+  tree.style.setProperty("--ring", Math.max(24, innerHeight * 0.14 / cam.span) + "px");
+  swatTargets.forEach((button, i) => {
+    button.hidden = !!game.result || game.drops[i] != null;
+    if (button.hidden) return;
+    const [x, y] = r.project(bellPoint(i));
+    button.style.transform = "translate(" + x + "px," + y + "px)";
+  });
+}
 function houseHud() {
+  swatHud(s.house.task);
   panicHud();
   expireJokes();
   const h = s.house,
@@ -21613,10 +22214,10 @@ function houseHud() {
   qsel("#power>div").style.transform = "scaleX(" + s.energy / 100 + ")";
   $("power").classList.toggle("low", s.exhausted || s.energy < 25);
   const ready = h.canRoll(), visitor = ready && h.closeHuman(), roll = h.task?.roll;
-  const progress = h.task?.a.id === "nibble" ? 0 : roll ? roll.time / (roll.until + bellyTiming.recover)
+  const progress = h.task?.rally ? 0 : h.task?.round ? h.task.round.left / swatSeconds : h.task?.a.id === "nibble" ? 0 : roll ? roll.time / (roll.until + bellyTiming.recover)
     : h.task && !h.perched && !h.task.waiting && !h.task.sleeping && !h.task.inCarton ? h.task.time / h.task.duration : 0;
   $("progress").style.transform = "scaleX(" + progress + ")";
-  const hop = ready || h.perched || h.wakeForDinner;
+  const hop = ready || h.perched || h.wakeForDinner || h.task?.a.id === "ornaments";
   set(qsel("#sit span"), hop ? "Hop down" : h.holdDoor ? "Leave" : h.departing ? "Sit here" : "Sit");
   const sit = qsel("#sit i"), kind = hop ? "down" : "innocent";
   if (sit.dataset.i !== kind) {
@@ -21634,6 +22235,10 @@ function houseHud() {
     h.parcel.canAmbush ? "Ambush " + h.q.name + "!" :
     h.perched ? h.tableAction.label :
     h.task?.a.id === "jumpTable" ? (h.task.leaving ? "Hopping down…" : "Jumping…") :
+    h.task?.rally ? (h.task.rally.buddy ? "Break away" : "Stop playing") :
+    h.task?.a.ball ? "Stop" :
+    h.task?.a.id === "ornaments" ? (h.task.leaving ? "Hopping down…" : !h.task.round ? "Jumping…" :
+      h.task.round.result ? "Hop down" : "Swat") :
     h.task?.a.id === "nibble" ? (h.task.time < h.task.a.leg ? "Jumping…" :
       h.task.leaving || h.task.time >= h.task.duration - h.task.a.leg ? "Hopping down…" :
       h.task.caught ? "Caught!" : "Hop down") :
@@ -21691,8 +22296,10 @@ function houseHud() {
             ? [1.13, 0, 12.94]
             : spot.p;
     if (spot.id === "grayChair" || spot.id === "tvScratcher" || spot.id === "tub" || spot.id === "jumpTable" || spot.id === "treats") pin = spot.to;
+    if (spot.id === "ornaments") pin = bellPoint(2);
     if (spot.id === "water") pin = homePoint("living", waterBowl.x, waterBowl.z);
     let [x, y] = r.project(pin, s.map ? 0.14 : active ? 1.08 : 0.58);
+    if (spot.id === "ornaments" && !s.map) [x, y] = r.project(pin, 0.03);
     if (spot === h.exit && active && h.waiting) y = Math.min(y, r.project(p.p)[1] - 58);
     if (s.map) {
       // Keep the nearby office and garage actions individually tappable.
@@ -21924,7 +22531,7 @@ function followCat() {
   tray.innerHTML = "<i>" + icon("peanut") + "</i><span>Feed birds</span>";
   tray.onclick = () => s.feedBirds();
   $("markers").append(tray);
-  if (choice === "Epsilon") {
+  {
     const el = document.createElement("button");
     el.className = "mark twig";
     el.id = "twig";
@@ -22038,19 +22645,19 @@ function jump(id, along) {
   s.jump(id, along);
 }
 function bat(target = nearbyToy() || s.localToys()[0] || s.stick) {
-  if (choice !== "Epsilon") return;
   if (dialog) dismiss();
   if (s.map) map();
   queued = null;
+  release();
   if (!s.stickPlay) set($("notice"), "");
   s.batStick(target);
 }
 function playingStick() {
-  return choice === "Epsilon" && (s.stickPlay || s.toy.watch > 1.25);
+  return !!s.stickPlay || s.toy.watch > 1.25;
 }
 function nearbyToy() {
   const p = s.player;
-  if (choice !== "Epsilon" || p.loot || s.high() || s.task || s.social) return;
+  if (p.loot || s.high() || s.task || s.social) return;
   if (p.peanut) return s.stick;
   if (s.stickPlay || s.toy.watch) return s.toy;
   if (s.nearby()) return;
@@ -22258,7 +22865,7 @@ function updateHud() {
     ty > innerHeight - 20;
   if (!tray.hidden)
     tray.style.transform = "translate(" + tx + "px," + ty + "px)";
-  if (choice === "Epsilon") {
+  {
     const el = $("twig");
     const [x, y] = r.project(s.stick.p, 0.47);
     el.hidden =
@@ -22593,7 +23200,7 @@ function pointAtGame(e) {
     return;
   }
   const canTap = !s.player.loot && !s.player.peanut && !s.map && !s.task && !s.social;
-  if (canTap && choice === "Epsilon") {
+  if (canTap) {
     for (const toy of s.localToys()) {
       const [x, y] = r.project(toy.p, toy.lift);
       const size = toy === s.stick ? 0.25 : 0.1;
@@ -22723,9 +23330,9 @@ function tutorial() {
       ) +
       tip(
         "stick",
-        "As Epsilon, tap the stick on the lawn " +
+        "As either cat, tap the stick on the lawn " +
           (touch ? "" : "or press T ") +
-          "to hunt. Or steal a peanut on the left railing before the birds do. Jump down, then choose Drop & play.",
+          "to play until you move. Epsilon can steal a peanut on the left railing. Jump down, then choose Drop & play.",
       ) +
       tip(
         "jump",
@@ -22931,7 +23538,7 @@ function wishPage(tricks) {
       jump(a.id);
     };
   }
-  if (!loot && choice === "Epsilon") {
+  if (!loot) {
     let number = 0;
     for (const toy of s.localToys()) {
       const stick = toy === s.stick;

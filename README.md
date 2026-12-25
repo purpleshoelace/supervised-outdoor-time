@@ -18,6 +18,16 @@ In the living room by the kitchen, open **House wishes** or tap a paw. As Epsilo
 
 The decorations on both floors follow the real date in San Francisco. Play as Epsilon and tap the paw by the living room counter or open **House wishes**. At Christmas, choose **Chew the plastic tree**. He jumps onto the counter and chews a low branch until Eylem or Brian comes over. Let him get caught to earn one shared heart the first time. He might also sneak up there while you play as Nova.
 
+As Nova during Christmas, tap the paw on the living room tree or choose **House wishes → Swat the ornaments**. Once she lands, tap the circled ornaments or press **Space** to swat the next one. Knock down all five in 18 seconds. Freeze when the humans watch! Move or choose **Hop down** to leave. Epsilon can still chew the tree.
+
+If someone catches Nova, they call out and the round ends. Whatever the outcome, both cats can play with the fallen ornaments. Tap one, press **Space** or **E** nearby, or choose **House wishes → Bat a fallen ornament** upstairs.
+
+One swat starts the game. The jingle draws the other cat upstairs, even from the downstairs office. A light tap might barely reach the rug. A hard swat can send the ornament bouncing off furniture or knock a second ornament across the room. Both cats chase it down, nibble it and roll over with it between their paws. After at least 25 seconds at normal speed, a human can tidy the other ornaments. They leave the one in play until the cats stop.
+
+For a year-round game, choose **House wishes → Bat the pen**. The pen clatters off the desk and the cats chase it around the office. Outside, tap a stick, dropped peanut or fallen fig, or press **T** to play. Either cat can start. Sometimes a pass lands right between the other cat’s paws. More often it goes wide, and the chase is on. The stick and a peanut rattling on a hard surface attract a playmate in the same yard. Figs and peanuts on grass are quiet.
+
+A sleeping cat stays asleep. An awake cat can hear toys even with sound muted. Play continues until you move, choose another activity, switch cats, press **Space** or the toy goes out of reach.
+
 <details>
 <summary>What can Epsilon chew this time of year?</summary>
 
