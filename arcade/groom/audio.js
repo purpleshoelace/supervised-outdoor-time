@@ -1,10 +1,10 @@
-// “Five Licks and a Question” • a little 6/8 for felt piano, pizzicato and celesta.
+// Deep groom. Leave the warning cues and purring above the music.
 window.makeGroomAudio = function () {
   "use strict";
   const { PI, sin, cos, exp, abs, max, min } = Math;
   const tau = PI * 2, rate = 24000, pitch = n => 2 ** (n / 12);
-  let ac, master, music, left, right, bank, purr, warningGrowl, recording;
-  let muted = false, paused = false, closed = false, stage, step = 0, next = 0;
+  let ac, master, music, track, left, right, bank, purr, warningGrowl, recording;
+  let muted = false, paused = false, closed = false, stage;
   let growlAt = 0, volume = -1, speed = 1;
   const random = () => Math.random() * 2 - 1;
   const unit = x => min(1, max(0, x));
@@ -123,8 +123,6 @@ window.makeGroomAudio = function () {
         return exp(-3.8 * t) * (sin(a) + .53 * sin(1.004 * a)) +
           exp(-11 * t) * (.47 * sin(a * 2.67) + .31 * sin(a * 3.13));
       }),
-      brush: render(.18, t => random() * min(1, 112 * t) * exp(-25 * t)),
-      wood: render(.16, t => (.8 * sin(5410 * t) + .37 * sin(12004 * t) + .82 * random()) * exp(-51 * t)),
       purr: breathing(), lick: contact(false), bite: contact(true), hiss: hiss(), swat: paw(),
       chirp: call(.23, [391, 412, 682, 696, 578], [.1, .18, .48, .12]),
       protest: call(.31, [480, 625, 643, 552, 320], [.04, .8, .47, .1]),
@@ -173,9 +171,11 @@ window.makeGroomAudio = function () {
         master = bus(ac.destination);
         master.gain.value = muted ? 0 : .76;
         music = bus(master);
+        track = window.CatMusic?.create(ac, music, "groom");
         left = bus(master, -.29);
         right = bus(master, .26);
         bank = instruments();
+        window.Foley?.prepare(ac, Object.values(effects));
         useRecording();
       }
       if (!paused && ac.state !== "running") ac.resume().catch(() => {});
@@ -187,10 +187,12 @@ window.makeGroomAudio = function () {
   }
   function mute(value) {
     muted = value;
+    if (muted) track?.update(false);
     if (ac) master.gain.value = muted ? 0 : .76;
   }
   function pause(value) {
     paused = value;
+    if (paused) track?.update(false);
     if (!ac) return;
     // Suspending this game's private clock freezes events already scheduled,
     // including the second and third notes of a pending nibble warning.
@@ -198,14 +200,19 @@ window.makeGroomAudio = function () {
     else ac.resume().catch(() => {});
   }
   function close() {
+    if (closed) return;
     closed = true;
+    track?.close();
     window.removeEventListener("message", voiceMessage);
     ac?.close().catch(() => {});
-    ac = bank = purr = warningGrowl = null;
+    ac = track = bank = purr = warningGrowl = null;
   }
+  const effects = { lick: "lick", swat: "pawRug", purr: "purr" };
+  window.Foley?.prime(["purr", "lick"]);
   function sound(name, to, at, level, rate = 1, length) {
     const source = ac.createBufferSource(), amp = ac.createGain();
-    source.buffer = bank[name];
+    const effect = effects[name];
+    source.buffer = (effect && window.Foley?.sample(ac, effect)) || bank[name];
     source.loop = length === Infinity;
     source.playbackRate.value = rate;
     source.connect(amp);
@@ -224,56 +231,6 @@ window.makeGroomAudio = function () {
     if (duration) music.gain.setTargetAtTime(1, at + duration, .13);
   }
 
-  // One row per bar. The two cats trade a five-note figure. In the middle
-  // eight the answer is always one eighth earlier than the question.
-  const F = [41, 57, 60, 67], Dm = [38, 57, 60, 65], Gm = [43, 58, 62, 65],
-    C = [36, 58, 64, 67], A = [45, 55, 61, 64], Bb = [34, 57, 62, 65],
-    Am = [45, 55, 60, 64], G = [43, 59, 62, 65], Bbm = [34, 56, 61, 65];
-  const bars = [
-    [F,  72, 0, 69, 77, 76, 72], [Dm, 74, 0, 0, 69, 0, 65],
-    [Gm, 70, 0, 67, 74, 72, 70], [C,  67, 0, 0,  0, 0, 70],
-    [Am, 72, 0, 69, 76, 77, 79], [A,  76, 0, 0, 73, 0, 76],
-    [Dm, 77, 0, 81, 79, 77, 76], [C,  72, 0, 0,  0, 0, 67],
-    [F,  72, 0, 69, 77, 76, 72], [Dm, 74, 0, 0, 69, 0, 65],
-    [Gm, 70, 0, 67, 74, 72, 70], [C,  67, 0, 0, 76, 0, 79],
-    [Bb, 81, 0, 77, 74,  0, 70], [Bbm,73, 0, 0, 68, 0, 65],
-    [F,  72, 0, 69, 67,  0, 65], [F,   0, 0, 0, 72, 0, 69],
-    [Bb, 74, 0, 0, 77, 0, 74],   [Am, 72, 0, 76, 0, 72, 0],
-    [Gm, 70, 0, 0, 74, 0, 70],   [F,  69, 0, 72, 0, 69, 0],
-    [Dm, 77, 0, 0, 81, 0, 77],   [G,  79, 0, 74, 0, 71, 0],
-    [Gm, 70, 0, 67, 65, 67, 70], [C,  72, 0, 0,  0, 0, 67],
-    [F,  72, 0, 69, 77, 76, 72], [Dm, 74, 0, 0, 69, 0, 72],
-    [Gm, 74, 0, 70, 79, 77, 74], [C,  76, 0, 0, 72, 0, 70],
-    [Bb, 69, 0, 70, 74,  0, 77], [Bbm,80, 0, 0, 77, 0, 73],
-    [F,  72, 0, 69, 67,  0, 65], [C,   0, 0, 0, 64, 0, 67],
-  ];
-  function score(t, progress) {
-    if (!next || next < t - .06) next = t + .01;
-    while (next < t + .14) {
-      const bar = Math.floor(step / 6), i = step % 6;
-      const row = bars[bar % bars.length], chord = row[0], note = row[1 + i];
-      const beat = 20 / (72 + 17 * progress), at = next + (i % 3 === 2 ? .014 : 0);
-      if (i === 0 || i === 3)
-        sound("bass", music, at, i ? .064 : .104, pitch(chord[0] - 43 + (i ? 7 : 0)), beat * (i ? 1.2 : 2.2));
-      if (i === 2 || i === 5) {
-        for (let j = 1; j <= 3; j++)
-          sound("strings", music, at + .009 * j, i === 2 ? .043 : .03, pitch(chord[j] - 62), beat * .71);
-      }
-      if (note) {
-        const short = i === 5 || row[i + 2];
-        sound("piano", music, at, i ? .058 : .083, pitch(note - 72), beat * (short ? .9 : 1.85));
-        if ((bar % 4 === 1 && i === 0) || (progress > .48 && !short))
-          sound("celesta", music, at + .012, .023, pitch(note - 72));
-      }
-      if (progress >= .22 && (i === 3 || i === 5))
-        sound("wood", music, at, i === 3 ? .051 : .031, i === 3 ? .72 : .89);
-      if (progress >= .49) sound("brush", music, at, i % 3 ? .018 : .038, 1 + random() * .1);
-      if (progress >= .74 && (i === 1 || i === 4))
-        sound("strings", music, next, .051, pitch(chord[i === 1 ? 3 : 2] - 50), beat * .77);
-      next += beat;
-      step++;
-    }
-  }
   function play(id) {
     if (!ac || muted || paused) return;
     const t = ac.currentTime;
@@ -318,10 +275,10 @@ window.makeGroomAudio = function () {
     const t = ac.currentTime;
     if (stage !== mode) {
       stage = mode;
-      step = next = growlAt = 0;
+      growlAt = 0;
       duck(t, 0, mode === "play" ? 1 : 0);
     }
-    if (mode === "play" && !muted) score(t, progress);
+    track?.update(mode === "play" && !muted, 1 + .03 * progress);
     const warn = mode === "play" && patience > 0 && patience <= 20;
     if (warn && time >= growlAt && !muted) {
       growlAt = time + 3.7;
@@ -333,6 +290,7 @@ window.makeGroomAudio = function () {
     }
     speed = mode === "play" ? 1 + .19 * progress : 1;
     const comfort = mode === "won" ? 1.25 : mode === "play" && patience > 60 ? (patience - 40) / 60 : 0;
+    if (!purr && !comfort) return;
     if (!purr) purr = sound("purr", right, t, 0, 1, Infinity);
     if (comfort !== volume) {
       purr.gain.setTargetAtTime(.161 * comfort, t, comfort ? .14 : .052);

@@ -171,6 +171,8 @@ body.play footer{padding-bottom:2vh}
 <p><b>Wait</b> · Ignore a fake reach. Resist the treat, too. One bite and Brian gets the bed!</p>
 <p>Use touch or a mouse. On a keyboard, use <b>Space</b> for taps and holds, <b>← →</b> to swipe and <b>P</b> to pause.</p>
 <button id="resume" class="primary">Got it</button></article></aside>
+<script src="../sounds/foley.js?v=1"></script>
+<script src="../sounds/music.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id), embedded = parent !== window;
 const rounds = [
@@ -187,14 +189,19 @@ for(let i=0;i<18;i++){
 for(let i=0;i<24;i++) $("stars").innerHTML+=spark(i*83%286-143,i*57%402-230,.22+i%4*.08);
 for(let i=0;i<16;i++) $("embroidery").innerHTML+=spark((i%2?1:-1)*(202+i*43%85),i*89%304-148,.38+i%5*.12);
 for(let i=-6;i<=6;i++) $("stitch").innerHTML+='<path d="M'+i*95+' -50l580 760M'+i*95+' -50l-580 760"/>';
-let muted=new URLSearchParams(location.search).get("sound")==="0", audio;
+let muted=new URLSearchParams(location.search).get("sound")==="0", audio, music;
 function speaker(){
   $("wave").setAttribute("d",muted?"M16 9L22 15M22 9L16 15":"M16 8Q20 12 16 16M19 4Q26 12 19 20");
   $("sound").ariaLabel=muted?"Unmute":"Mute";
 }
 function sound(from,to,duration,volume=.07){
   if(muted||!window.AudioContext)return;
-  audio??=new AudioContext(); if(audio.state==="suspended") audio.resume();
+  if(!audio){
+    audio=new AudioContext();
+    music=window.CatMusic?.create(audio,audio.destination,"night");
+    window.Foley?.prepare(audio,["crunch","rub","pawRug","bed"]);
+  }
+  if(audio.state==="suspended") audio.resume();
   const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
   o.type=to<210?"triangle":"sine";o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration);
   g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+duration);
@@ -281,6 +288,10 @@ function resolve(ok){
   $("prompt").textContent=ok?T[move][2]:move==="treat"?"Crunch.":"Brian gains an inch.";
   $("hint").textContent=ok?pick(["“Really, Nova?”","“Please.”","“That’s my side.”","“Unbelievable.”"]):"Mrrrrow!";
   sound(ok?580:325,ok?1030:131,.29);
+  if(audio&&!muted&&!paused&&(!ok||!["treat","fake"].includes(move))){
+    const effect=!ok?(move==="treat"?"crunch":"bed"):move==="swat"?"pawRug":"rub";
+    window.Foley?.play(audio,effect,audio.destination,.103,move==="swipe"?1.35:1);
+  }
 }
 function finish(){
   phase="end";ending=bed.result;
@@ -310,6 +321,7 @@ $("start").onclick=()=>{
 };
 function panel(show){
   paused=show;held=null;
+  if(paused)music?.update(false);
   const playing=$("start").hidden;
   $("panelTitle").textContent=playing?"Paws for a moment":"How to play";
   $("resume").textContent=playing?"Resume":"Got it";
@@ -450,6 +462,7 @@ function draw(){
 }
 let last=performance.now();
 function frame(t){
+  music?.update(!muted&&!paused&&phase!=="ready"&&phase!=="end",1.04);
   if(!paused){advance(Math.min(.08,(t-last)/1000));draw()}
   last=t;requestAnimationFrame(frame);
 }

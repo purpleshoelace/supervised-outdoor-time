@@ -194,6 +194,7 @@
       if(last)carry+=Math.min(.083,(now-last)*.001);
       last=now;
       while(carry>=Flight.dt){tick();carry-=Flight.dt}
+      sound?.score(!!playing());
       scene.render(g,time,trail);
     }
     requestAnimationFrame(frame);

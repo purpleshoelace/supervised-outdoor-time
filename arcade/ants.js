@@ -862,7 +862,7 @@
       elapsed,
       stride,
       antStride,
-      lastBeat,
+      music,
       scroll,
       audio = null;
     function resize() {
@@ -898,7 +898,11 @@
       if (muted) return;
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!audio && AC) audio = new AC();
+        if (!audio && AC) {
+          audio = new AC();
+          window.Foley?.prepare(audio, ["crunch"]);
+          music = window.CatMusic?.create(audio, audio.destination, "ants");
+        }
         audio?.resume().catch(() => {});
       } catch {}
     }
@@ -917,6 +921,8 @@
     }
     // Short, uneven crackles timed to each bite. No delayed callbacks survive a replay.
     function crunch(small) {
+      if (window.Foley?.play(audio, "crunch", audio.destination, small ? 0.08 : 0.16, small ? 1.65 : 1))
+        return;
       const length = small ? 0.087 : 0.145;
       const buf = audio.createBuffer(1, round(audio.sampleRate * length), audio.sampleRate);
       const data = buf.getChannelData(0);
@@ -952,14 +958,8 @@
         if (crosses(3.17)) note(1245, 0.34);
       }
     }
-    function music() {
-      const n = floor(elapsed * 6);
-      if (n === lastBeat) return;
-      lastBeat = n;
-      const bass = [147, 196, 220, 165, 147, 196, 247, 220][(n >> 3) % 8];
-      if (!(n % 2)) note(bass, 0.23, 0, 0.052);
-      const m = [2, 0, 2.5, 3, 0, 2.5, 0, 3, 4, 0, 3, 0, 2.5, 3, 2, 0][n % 16];
-      if (m) note(bass * m, 0.17, 0, 0.023, "sine");
+    function updateMusic() {
+      music?.update(state === "run" && !muted && !document.hidden);
     }
     function returningHome() {
       return singleRace && !!onReturn && (state === "win" || state === "loss");
@@ -1051,7 +1051,6 @@
       streak = 0;
       particles = [];
       toast = null;
-      lastBeat = -1;
       terrain = pace[roundNo - 1].run;
       then = performance.now();
       change("count");
@@ -1084,6 +1083,7 @@
       if (state === "run" || state === "count") {
         pausedFrom = state;
         change("pause");
+        updateMusic();
       }
     }
     function say(msg, who) {
@@ -1155,7 +1155,6 @@
         return;
       }
       elapsed += dt;
-      music();
       stun = max(0, stun - dt);
       catBoost = max(0, catBoost - dt);
       antBoost = max(0, antBoost - dt);
@@ -1773,6 +1772,7 @@
           title("Paused", X, Y, 88, ink);
         }
       }
+      updateMusic();
       frameId = requestAnimationFrame(draw);
     }
     const events = new AbortController();
@@ -1784,6 +1784,7 @@
       running = false;
       events.abort();
       cancelAnimationFrame(frameId);
+      music?.close();
       audio?.close();
       host.remove();
       if (onReturn) for (const el of siblings) el.inert = false;
@@ -1800,6 +1801,7 @@
       muted = !muted;
       onMute?.(muted);
       wake();
+      updateMusic();
       sound();
       note(620);
     };

@@ -2469,6 +2469,8 @@ Rapier 3D · @dimforge/rapier3d-compat 0.21.0
    See the License for the specific language governing permissions and
    limitations under the License.
 </script>
+<script src="sounds/foley.js?v=1"></script>
+<script src="sounds/music.js?v=1"></script>
 <script>(()=>{'use strict';
 const nav={
   "units": "meters (estimated)",
@@ -3398,6 +3400,7 @@ function makeAudio() {
   const { sin, cos, exp, min, max } = Math;
   let ctx,
     master,
+    theme,
     air,
     listener,
     nextMix = 0,
@@ -3999,6 +4002,16 @@ function makeAudio() {
     Nova: 0.107,
     growl: 0.153,
     lick: 0.059,
+    lap: 0.063,
+    bed: 0.093,
+    carton: 0.077,
+    paper: 0.061,
+    nibble: 0.068,
+    spill: 0.086,
+    pour: 0.076,
+    crunch: 0.082,
+    eat: 0.052,
+    door: 0.065,
     dip: 0.052,
     pounce: 0.109,
     purr: 0.12,
@@ -4036,7 +4049,7 @@ function makeAudio() {
     air: 0.019,
     rain: 0.055,
     pan: 0.059,
-    birds: 0.008,
+    birds: 0.018,
   };
   const ui = new Set(["click", "home", "timeout", "start", "squeak", "bikeBell"]);
   // The build validates the format and strips the WAV headers.
@@ -4060,8 +4073,16 @@ function makeAudio() {
     }
     return bank.get(key);
   }
+  // The original generated effects also cover a cold or unavailable decoder.
+  const fallback = {
+    lap: "lick", bed: "pawRug", carton: "pawWood", paper: "rub", nibble: "grass",
+    spill: "clatter", pour: "treats", crunch: "grass", eat: "lick", door: "rub",
+  };
   function sample(id) {
     if (recordings[id]) return recorded(id);
+    const take = window.Foley?.sample(ctx, id === "chirp" ? "birds" : id);
+    if (take) return take;
+    id = fallback[id] || id;
     if (!bank.has(id)) bank.set(id, synth(id));
     return bank.get(id);
   }
@@ -4117,6 +4138,7 @@ function makeAudio() {
   }
   function backyard() {
     if (!ctx) return;
+    theme?.update(indoors && !paused && !muted);
     if (paused || muted) {
       clearTimeout(birds);
       for (const event of live) if (muted || !ui.has(event.id)) fade(event);
@@ -4146,19 +4168,25 @@ function makeAudio() {
         ctx = new Context();
         master = ctx.createGain();
         master.gain.value = 0.88;
+        theme = window.CatMusic?.create(ctx, master, "house");
         master.connect(ctx.destination);
         const silent = ctx.createBufferSource();
         silent.buffer = ctx.createBuffer(1, 4, rate);
         silent.connect(master);
         silent.start();
-        const warm = ["dog", "purr", "growl"];
-        const next = () => {
-          if (!muted && warm.length) {
-            sample(warm.shift());
-            setTimeout(next, 95);
+        window.Foley?.prepare(ctx, Object.keys(levels)).then(() => {
+          // A saved game can start in rain or by the stove before decoding ends.
+          // Retire only the temporary loops. The next mix fades in their replacements.
+          for (const event of live) {
+            if (["air", "rain", "pan"].includes(event.id) && event.source.loop &&
+                event.source.buffer === bank.get(event.id) && window.Foley.sample(ctx, event.id)) {
+              if (event === air) air = null;
+              fade(event);
+            }
           }
-        };
-        setTimeout(next, 130);
+          if (!indoors && !air) backyard();
+        });
+        setTimeout(() => { if (!muted) sample("growl"); }, 130);
       }
       if (ctx.state !== "running") ctx.resume().catch(() => {});
       backyard();
@@ -4268,6 +4296,9 @@ function makeAudio() {
 
     // A nap can outlast the initial purr, including after a save or cat switch.
     const sleeping = listener.action === "sleep" || listener.action === "lap";
+    // Lower only the accompaniment. Leave the recorded calls on their original path.
+    const calling = playing("Nova") || playing("Epsilon");
+    theme?.update(indoors, 1, calling ? .24 : sleeping || covered ? .48 : 1);
     const purr = playing("purr");
     const close = min(1, 1.8 / span);
     const nuzzle = h.night.loudPurr;
@@ -4298,7 +4329,10 @@ function makeAudio() {
     const event = emit(id, speed, { loop, arcade: true });
     if (event) return () => { if (live.has(event)) fade(event); };
   }
-  return { start, mute, pause, play, step, wind, listen, sofaRain, setIndoors, arcadeVoice };
+  function arcadeMusic(name) {
+    if (ctx) return window.CatMusic?.create(ctx, master, name);
+  }
+  return { start, mute, pause, play, step, wind, listen, sofaRain, setIndoors, arcadeVoice, arcadeMusic };
 }
 
 
@@ -7848,7 +7882,8 @@ void main(){
       p.f("nearPlane", cam.nearPlane || 0);
       p.f("cutaway", cam.cutaway ? 1 : 0);
       p.f("time", state.t);
-      p.f("bedroomDark", indoor && state.house.floor === 1 ? state.house.night.fade : 0);
+      // The breakfast scene supplies its own lighting and no bedtime controller.
+      p.f("bedroomDark", indoor && state.house.floor === 1 ? state.house.night?.fade ?? 0 : 0);
       p.f("inside", state.midnight ? 2 : cam.perspective ? 1.25 : indoor ? 1 : 0);
       const air = state.breeze;
       p.v("breeze", air && !(state.house?.active && !indoor)
@@ -14029,7 +14064,7 @@ function createHumanMemory(s, say) {
 // never someone needed in the yard. The glass stays clear of sitting cats.
 function createSlider(s, { adults, outside, say, play }) {
   const home = s.house;
-  let gap = 0, complaints = 0, nextRemark = Infinity;
+  let gap = 0, complaints = 0, nextRemark = Infinity, wasOpen = false;
   const replies = [
     "I thought you wanted out?",
     "In? Out? Pick a side.",
@@ -14077,6 +14112,12 @@ function createSlider(s, { adults, outside, say, play }) {
           complain();
           nextRemark = complaints < replies.length ? s.t + 5 : Infinity;
         }
+      }
+      if (wasOpen !== (gap > 0)) {
+        wasOpen = gap > 0;
+        const near = home.active ? home.floor === 0 && dist(home.p.p, home.exit.p) < 3 :
+          dist(s.player.p, s.by("home").p) < 3;
+        if (near) play("door");
       }
       home.slider = mix(home.slider || 0, gap > 0 ? 1 : 0, 1 - Math.exp(-9 * dt));
     },
@@ -14141,7 +14182,7 @@ function createZoomies(s, home, duvet, { follow, stairStep, pose, say, play }) {
 
   function land(cat) {
     const sleepers = home.peopleOn(1).filter(a => a.action === "doze");
-    play("pawWood", null, cat);
+    play("bed", null, cat);
     if (three()) lastRace = Math.floor(s.sky.minutes / 60);
     // Leave the sofa free for a requested cuddle, even if someone's pinned.
     for (const a of sleepers) home.changeJob(a, a.name === "Brian" ? "book" : "work");
@@ -14223,7 +14264,7 @@ function createZoomies(s, home, duvet, { follow, stairStep, pose, say, play }) {
 // A single box belongs to the first cat over the rim. The other can wait
 // outside for a turn, even if control changes hands during the standoff.
 const cartonWish = ["carton", "living", "Hide in the box", [2.87, 2.72], -Math.PI / 2,
-  "stalk", "pawWood", 1, "Stay very still. Watch for whiskers…", [2.03, 0.024, 2.72]];
+  "stalk", "carton", 1, "Stay very still. Watch for whiskers…", [2.03, 0.024, 2.72]];
 const parcelJobs = {
   unpack: ["living", 2.03, 2.03, 0, "tidy", "Unpack a parcel"],
   recycle: ["living", 2.03, 2.03, 0, "tidy", "Recycle the box"],
@@ -14312,6 +14353,7 @@ function createParcel(s, home, box, { pose, play, say, poseChore }) {
       poseChore(m, c, dt);
       if (m.time >= box.leg) {
         m.inCarton = true;
+        if (!m.heard) play(box.sound, null, c);
         c.yaw = Math.PI / 2;
         if (c === home.p) {
           s.earn(box.id, box.hearts, box.to);
@@ -14383,7 +14425,7 @@ function drawParcel(brush, parcel) {
 // and its cleanup job share an ID so every route refers to the same mess.
 const messWishes = [
   ["paper", "bath", "Unroll the toilet paper", [3.66, 1.27], Math.PI,
-    "bat", "rub", 1, "It just keeps coming."],
+    "bat", "paper", 1, "It just keeps coming."],
   ["glass", "living", "Tip the glass", [6.71, 1.94], -Math.PI / 2,
     "bat", "pawStone", 1, "Gravity still works.", [7.43, 0.485, 1.94]],
 ];
@@ -14471,8 +14513,8 @@ function drawMesses(brush, messes) {
 // Dining coordinates are local to the upstairs room. Keep the near edge
 // clear of the fruit bowl so Nova has a full length of table to patrol.
 const foodWishes = [
-  ["wetFood", "dining", "Meow for wet food", [1.07, 2.63], Math.PI / 2, "eat", "lick", 1, "An empty pink bowl."],
-  ["treats", "dining", "Ask for treats", [1.30, 2.26], -Math.PI / 2, "eat", "grass", 1, "Crumbs on the table.", [2.01, 0.906, 2.34]],
+  ["wetFood", "dining", "Meow for wet food", [1.07, 2.63], Math.PI / 2, "eat", "eat", 1, "An empty pink bowl."],
+  ["treats", "dining", "Ask for treats", [1.30, 2.26], -Math.PI / 2, "eat", "crunch", 1, "Crumbs on the table.", [2.01, 0.906, 2.34]],
 ];
 const foodJobs = {
   fetchFood: ["dining", 1.99, 0.85, Math.PI, "rest", "Pick something from the cart"],
@@ -14511,7 +14553,7 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
     if (order?.server !== a) {
       send(a, routine);
     } else if (a.phase === "busy" && a.goal === "fetchFood" && a.age >= 1.2) {
-      play(order.a.id === "treats" ? "treats" : "pawWood");
+      play(order.a.id === "treats" ? "treats" : "openTin");
       say(residentName(a) + (order.a.id === "treats" ? " has the treats!" : " is bringing a can to the pink bowl."), "", 3);
       send(a, order.a.id);
     }
@@ -14593,6 +14635,7 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
     }
     m.served = (m.served || 0) + dt;
     const t = m.served, bite = treat ? 1.18 : 1.6;
+    if (!treat && t >= 0.82 && t - dt < 0.82) play("plop", null, c);
     pose(c, t < bite ? (treat && c.name === "Nova" && t > 0.54 ? "bat" : "sit") : "eat");
     if (t >= bite && !m.heard) {
       m.heard = true;
@@ -15302,7 +15345,7 @@ const epsilonOnly = a => a.id === "grayChair" || a.id === "tvScratcher" || a.id 
 // Add a cat activity here. The room-relative floor point [x,z] must be
 // reachable. A [x,y,z] landing adds a jump up and down (or a crawl at y=0).
 const houseWishes = [
-  ["nibble", "living", "", [displaySpot.x - 0.6, 1.10], Math.PI / 2 - 0.18, "eat", "grass", 1, "",
+  ["nibble", "living", "", [displaySpot.x - 0.6, 1.10], Math.PI / 2 - 0.18, "eat", "nibble", 1, "",
     [displaySpot.x - 0.64, displaySpot.top, displaySpot.z + 0.09]],
   cartonWish,
   ...messWishes,
@@ -15436,7 +15479,7 @@ const houseWishes = [
     [2.65, 1.54, 0.51],
   ],
   ["litter", "office", "Use the litter box", [1.58, 3.31], -1.29, "squat", "dig", 1, "All done."],
-  ["kibble", "office", "Crunch kibble", [4.6, 2.55], Math.PI / 2, "eat", "grass", 1, "Excellent crunch."],
+  ["kibble", "office", "Crunch kibble", [4.6, 2.55], Math.PI / 2, "eat", "crunch", 1, "Excellent crunch."],
   // The tub is rotated along the west wall. Its dry basin sits below the porcelain rim.
   ["tub", "bath", "Jump into bathtub", [1.66, 1.34], -Math.PI / 2, "sit", "pawStone", 1,
     "A giant box. Excellent.", [0.557, 0.247, 1.34]],
@@ -15469,7 +15512,7 @@ const houseWishes = [
   ],
   [
     "water", "living", "Drink water", [waterBowl.x, waterBowl.z + 0.375], Math.PI,
-    "drink", "lick", 1, "A cool drink by the steps.",
+    "drink", "lap", 1, "A cool drink by the steps.",
   ],
   [
     "tvScratcher", "living", "Nap on the TV scratcher", [1.56, 2.155], 2.83,
@@ -15554,7 +15597,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   const jumpTable = { ...treats, id: "jumpTable", label: "Jump on table", anim: "sit", sound: "pawWood" };
   const foodRequest = cat => cat.name === "Nova" ? treats : menu.find(a => a.id === "wetFood");
   const water = available.find(a => a.id === "water");
-  const pawDrink = { ...water, p: water.p.slice(), message: "Epsilon prefers his water by the pawful." };
+  const pawDrink = { ...water, sound: "lick", p: water.p.slice(), message: "Epsilon prefers his water by the pawful." };
   pawDrink.p[0] -= 0.048;
   const exit = { id: "outside", floor: 0, room: "study", p: [6.23, 0, 0.67], label: "Backyard" };
   const stairs = [
@@ -16474,7 +16517,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       c.rise = (to[1] - from[1]) * (out ? -1 : 1);
       pose(c, "leap");
     } else {
-      if (c.action === "leap") play("pawWood");
+      if (c.action === "leap") play(i === 2 && !out ? "bed" : "pawRug");
       pose(c, settled ? (m.fussing ? "sit" : a.anim) : "idle");
     }
     if (settled && !m.heard) {
@@ -16673,12 +16716,17 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
         pose(c, "sit");
         return;
       }
+      if (m.glassImpact && t >= m.glassImpact) {
+        play("spill", null, c);
+        m.glassImpact = 0;
+      }
       const noticeAnt = c === p && a.id === "kibble" && local > 1.36;
       pose(c, noticeAnt || (a.anim === "bat" && local > 0.78) ? "idle" : a.anim);
       if (!m.heard && local > 0.24) {
         m.heard = true;
         if (c === p) {
           messes.swipe(a.id);
+          if (a.id === "glass") m.glassImpact = t + 0.52;
           play(a.sound === "voice" ? c.name : a.sound);
         } else if (a.anim === "bat" || a.anim === "rub") {
           play(a.sound, null, c);
@@ -16920,6 +16968,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       const m = home.travel,
         u = clamp((m.time += dt) / 2.5);
       const { floor: f, p: point } = stairStep(m.from, u);
+      if (home.floor === f && point[1] !== p.p[1]) stepSound("wood", 1.8);
       if (home.floor !== f) setFloor(f);
       p.p = point;
       p.yaw = m.from ? 0 : Math.PI;
@@ -20162,7 +20211,7 @@ async function playArcade(id) {
   }
   try {
     if (inHouse) {
-      await arcadeScript(kitchen ? "fuss.js?v=1" : "breakfast.js?v=4");
+      await arcadeScript(kitchen ? "fuss.js?v=2" : "breakfast.js?v=5");
       if (currentArcade !== token || s !== round || dialog !== "arcade") return;
       show("modal", false);
       audio.start();
@@ -20189,7 +20238,7 @@ async function playArcade(id) {
       });
       return;
     }
-    for (const file of ["table.js?v=2", "art.js?v=2", "nova.js?v=4"]) await arcadeScript("nova/" + file);
+    for (const file of ["table.js?v=2", "art.js?v=2", "nova.js?v=5"]) await arcadeScript("nova/" + file);
     if (sofaMovie?.phase === "eyes") await new Promise((resolve) => (sofaMovie.ready = resolve));
     if (currentArcade !== token || s !== round || dialog !== "pinball") return;
     sofaMovie = null;
@@ -21041,7 +21090,7 @@ function defendPillow() {
   const frame = document.createElement("iframe");
   frame.title = "I Was Here First";
   frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;background:#211933";
-  frame.src = "arcade/first.html?sound=" + Number(!muted);
+  frame.src = "arcade/first.html?sound=" + Number(!muted) + "&music=" + Number(window.CatMusic?.enabled);
   function close(event) {
     const data = event.data;
     if (event.source !== frame.contentWindow || data?.type !== "nova-bed" ||
@@ -21144,7 +21193,7 @@ function loadAntGame() {
   if (!antGame) {
     antGame = new Promise((resolve) => {
       const script = document.createElement("script");
-      script.src = "./arcade/ants.js";
+      script.src = "./arcade/ants.js?v=2";
       script.onload = () => resolve(window.KitchenRace?.ready);
       script.onerror = () => resolve(false);
       document.head.appendChild(script);
@@ -21309,7 +21358,8 @@ function openArcadeFrame({ id, button, title, query, loading, failed, exit }) {
   frame.id = id + "Game";
   frame.title = title;
   frame.style.visibility = "hidden";
-  frame.src = "./arcade/" + id + "/index.html?" + query + "&sound=" + (muted ? 0 : 1);
+  frame.src = "./arcade/" + id + "/index.html?" + query + "&sound=" + (muted ? 0 : 1) +
+    "&music=" + Number(window.CatMusic?.enabled);
   const timer = setTimeout(unavailable, 25000);
   closeArcadeFrame = () => {
     clearTimeout(timer);
@@ -22748,10 +22798,19 @@ function pause() {
       '<div class="conditions"><b id="forecast"></b><div id="source"></div>' +
       '<a id="credit" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo</a></div>' +
       '<button class="main" id="resume">' + icon("play") +
-      'Resume</button><div class="row"><button id="learn">How to play</button><button id="toggle">' +
+      'Resume</button><div class="row"><button id="toggle">' +
       (muted ? "Sound off" : "Sound on") +
-      '</button></div><div class="row"><button id="exit">Main menu</button></div>',
-    { resume: dismiss, learn: tutorial, toggle: () => { sound(); pause(); }, exit: title },
+      '</button><button id="music" aria-pressed="' + !!window.CatMusic?.enabled + '">' +
+      (window.CatMusic?.enabled ? "Music on" : "Music off") +
+      '</button></div><div class="row"><button id="learn">How to play</button><button id="exit">Main menu</button></div>',
+    { resume: dismiss, learn: tutorial, toggle: () => { sound(); pause(); }, exit: title,
+      music: () => {
+        if (!window.CatMusic) return;
+        CatMusic.enabled = !CatMusic.enabled;
+        $("music").textContent = CatMusic.enabled ? "Music on" : "Music off";
+        $("music").setAttribute("aria-pressed", CatMusic.enabled);
+      },
+    },
   );
   const picker = $("season");
   picker.value = saved("season", "auto");

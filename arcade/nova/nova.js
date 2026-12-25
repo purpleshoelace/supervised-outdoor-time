@@ -118,6 +118,7 @@
     '<g fill="#fff1b0" stroke="none"><ellipse cx="4" cy="10" rx="2.6" ry="3.6"/><ellipse cx="20" cy="10" rx="2.6" ry="3.6"/><ellipse cx="9" cy="5" rx="2.6" ry="3.6"/><ellipse cx="15" cy="5" rx="2.6" ry="3.6"/><path d="M5 18Q12 4 19 18C22 25 14 21 12 21C10 21 2 25 5 18"/></g>',
   );
   function open({ muted = false, onReturn, onMute, returnLabel = "Back to house" } = {}) {
+    window.Foley?.prime(["plunger", "flip"]);
     const host = document.createElement("div"),
       ui = host.attachShadow({ mode: "open" });
     const old = document.activeElement,
@@ -192,8 +193,7 @@
       paused = false,
       record,
       lastSound = 0,
-      beat = 0,
-      nextBeat = 0,
+      music,
       song = true,
       noiseBuffer;
     try {
@@ -230,9 +230,16 @@
           noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.4), audio.sampleRate);
           const a = noiseBuffer.getChannelData(0);
           for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+          window.Foley?.prepare(audio, ["flip", "bumper", "spinner", "plunger", "ramp"]);
+          music = window.CatMusic?.create(audio, audio.destination, "pinball");
         }
         if (audio.state === "suspended") audio.resume();
       } catch {}
+    }
+    // Mechanical contacts must land on this frame, even on a cold load.
+    function mechanism(id, level, rate = 1) {
+      if (!audio || muted || paused) return false;
+      return window.Foley?.play(audio, id, audio.destination, level, rate);
     }
     function noise(hz, dur, gain, delay = 0) {
       if (!audio || paused || muted || !noiseBuffer) return;
@@ -268,26 +275,9 @@
       o.stop(at + dur + 0.01);
     }
     const tune = (notes, d = 0.095) => notes.forEach((n, j) => tone(n, 0.345, 0.065, "triangle", n, j * d));
-    function music() {
-      if (
-        !audio ||
-        muted ||
-        !song ||
-        paused ||
-        !["play", "shoot", "chase"].includes(g.phase) ||
-        audio.currentTime < nextBeat
-      )
-        return;
-      const fast = g.multi || g.phase === "chase",
-        bar = (beat >> 3) % 4,
-        j = beat % 8;
-      const root = [146.83, 110, 130.81, 98][bar],
-        note = [12, 19, 24, 22, 15, 12, 22, 19][j];
-      if (j === 0 || j === 4) tone(root, 0.26, 0.036, "sine", root * 0.996);
-      if (j === 2 || j === 6) noise(3200, 0.08, 0.027);
-      if (fast || j === 1 || j === 3 || j === 6) tone(root * 2 ** (note / 12), 0.18, 0.017, "triangle");
-      nextBeat = audio.currentTime + (fast ? 0.126 : 0.165) * (beat % 2 ? 0.9 : 1.1);
-      beat++;
+    function updateMusic() {
+      const active = song && !paused && !muted && !document.hidden && ["play", "shoot", "chase"].includes(g.phase);
+      music?.update(active, g.multi || g.phase === "chase" ? 1.05 : 1);
     }
     function flash(text, life = 1.22, rank = 1) {
       if (g.time < noticeUntil && rank < priority) return;
@@ -312,6 +302,7 @@
           return;
         }
         case "flip":
+          if (mechanism("flip", 0.12, n ? 1.04 : 0.98)) return;
           noise(1570, 0.062, 0.22);
           tone(213, 0.09, 0.066, "triangle", 66);
           noise(720, 0.08, 0.11, 0.044);
@@ -321,10 +312,11 @@
           noise(984, 0.077, 0.31);
           return;
         case "spinner":
+          if (mechanism("spinner", 0.1)) return;
           for (let j = 0; j < 4; j++) noise(2650, 0.039, 0.15, j * 0.039 + j * j * 0.006);
           return;
         case "pin":
-          noise(410, 0.08, 0.25);
+          if (!mechanism("bumper", 0.12, 0.94 + 0.06 * n)) noise(410, 0.08, 0.25);
           tune(
             [
               [523, 784],
@@ -335,6 +327,7 @@
           );
           return;
         case "sling":
+          if (mechanism("bumper", 0.11, 0.8)) return;
           tone(191, 0.12, 0.072, "triangle", 80);
           noise(1520, 0.061, 0.28);
           return;
@@ -379,8 +372,10 @@
           return;
         case "ramp":
           flash(g.multi ? "Ramp jackpot!" : n ? "Right ramp!" : "Left ramp!");
-          tone(202, 0.53, 0.047, "triangle", 1018);
-          noise(910, 0.34, 0.086);
+          if (!mechanism("ramp", 0.105)) {
+            tone(202, 0.53, 0.047, "triangle", 1018);
+            noise(910, 0.34, 0.086);
+          }
           tune(n ? [740, 880, 1175] : [587, 740, 880], 0.058);
           return;
         case "short":
@@ -411,8 +406,10 @@
           return;
       }
       if (n === "shoot") {
-        noise(980, 0.19, 0.34);
-        tone(110, 0.43, 0.075, "triangle", 740);
+        if (!mechanism("plunger", 0.14)) {
+          noise(980, 0.19, 0.34);
+          tone(110, 0.43, 0.075, "triangle", 740);
+        }
         noticeUntil = 0;
       }
       if (n === "release") {
@@ -651,8 +648,6 @@
         $("veil").hidden = true;
         main.querySelectorAll("button").forEach((el) => (el.disabled = false));
         if (!paused) {
-          beat = 0;
-          nextBeat = 0;
           noticeUntil = 0;
           g = NovaTable.create(onEvent);
           fx = [];
@@ -673,6 +668,7 @@
       if (!host.isConnected) return;
       events.abort();
       cancelAnimationFrame(frame);
+      music?.close();
       audio?.close();
       host.remove();
       if (onReturn) for (const el of siblings) el.inert = false;
@@ -709,6 +705,7 @@
       muted = !muted;
       onMute?.(muted);
       soundButton();
+      updateMusic();
       if (muted) audio?.suspend();
       else {
         wake();
@@ -731,6 +728,7 @@
     $("pause").onclick = () => {
       if (paused || !$("veil").hidden) return;
       paused = true;
+      updateMusic();
       audio?.suspend();
       modal("pause");
     };
@@ -815,6 +813,7 @@
     });
     listen(document, "visibilitychange", () => {
       if (document.hidden) clear();
+      updateMusic();
     });
     function animateNova(now) {
       const dt = prev ? Math.min(0.066, Math.max(0, (now - prev) / 1000)) : 0;
@@ -839,7 +838,6 @@
           return (f.life -= dt) > 0;
         });
         hud();
-        music();
         const shake = g.bump > 0 ? Math.sin(g.bump * 72) * g.bump * 20 : 0;
         if (shake || canvas.style.transform)
           canvas.style.transform = shake ? "translateY(" + shake + "px)" : "";
@@ -850,6 +848,7 @@
           lastPaint = now;
         }
       }
+      updateMusic();
       frame = requestAnimationFrame(animateNova);
     }
     hud();

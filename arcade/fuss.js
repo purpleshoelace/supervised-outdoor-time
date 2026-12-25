@@ -988,10 +988,10 @@ const sounds = {
   meow:["Mrrroooooow!","Epsilon",.82], scream:["MRAAAAAAOW!","Epsilon",1.15],
   howl:["Awooooooo!","Epsilon",.68], complain:["Mew! Meow! MEOW!","Epsilon",1.06],
   chirp:["Mrrrp?","Epsilon",1.59], purr:["Prrrrrr…","purr"], wash:["Slurp.","lick"],
-  scratchChair:["Rrrrip!","dig"], scratchBag:["Crinkle crinkle…","grass"],
+  scratchChair:["Rrrrip!","dig"], scratchBag:["Crinkle crinkle…","paper"],
   beg:["Pleeeease?","Epsilon",1.04], reach:["Up! Up!","rub"], blink:["",""],
   sniff:["Sniff sniff…","rub"], watch:["",""], ears:["",""], sit:["","pawWood"],
-  swat:["Clink!","clatter"], flop:["Flump!","plop"], bite:["CHOMP","pounce"],
+  swat:["Clink!","clatter"], flop:["Flump!","bed"], bite:["CHOMP","pounce"],
   dance:["Tip tap tip tap","pawWood"], jump:["Hop!","pounce"], gape:["…!",""],
   sigh:["Hhhh…","rub",.7], vomit:["Hurk…","plop",.72], poop:["Oops.","plop",.81],
   lick:["Mlem.","lick"],
@@ -1007,6 +1007,7 @@ function open({render, house, drawHuman, audio, muted, icon, onWin, onMute, onRe
   const meter=find("#meter"), caption=find("#caption"), pauseButton=find("#hold");
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const stops=[];
+  const music=audio.arcadeMusic?.("supper");
   function cue(name,speed=1){
     if(!name || muted || paused)return;
     const stop=audio.arcadeVoice(name,speed);
@@ -1019,7 +1020,7 @@ function open({render, house, drawHuman, audio, muted, icon, onWin, onMute, onRe
   }
   find("#audio").onclick=()=>{
     muted=!muted;
-    if(muted)silence();
+    if(muted){silence();music?.update(false);}
     onMute(muted);
     soundIcon();
     if(!muted){audio.start(); cue("click");}
@@ -1125,6 +1126,7 @@ function open({render, house, drawHuman, audio, muted, icon, onWin, onMute, onRe
   function pause(){
     if(paused || closed)return;
     paused=true;
+    music?.update(false);
     silence();
     display();
   }
@@ -1147,6 +1149,7 @@ function open({render, house, drawHuman, audio, muted, icon, onWin, onMute, onRe
   function leave(){
     if(closed)return;
     closed=true;
+    music?.close();
     silence();
     window.removeEventListener("keydown",keyboard);
     document.body.classList.remove("fussing");
@@ -1176,7 +1179,6 @@ function open({render, house, drawHuman, audio, muted, icon, onWin, onMute, onRe
       const move=choice.action;
       if(move==="complain" && (crossed(.5)||crossed(.99)))cue("Epsilon",1.24-.33*elapsed);
       if(move==="dance" && (crossed(.36)||crossed(.69)||crossed(.97)))cue("pawWood",1.2);
-      if(move==="scratchBag" && (crossed(.47)||crossed(.87)))cue("grass");
       if(elapsed>=1.55){
         if(choice.mood>0){
           love++;
@@ -1291,6 +1293,7 @@ function open({render, house, drawHuman, audio, muted, icon, onWin, onMute, onRe
       canvas.width=Math.round(w*dpr);
       canvas.height=Math.round(h*dpr);
     }else if(paused)return;
+    music?.update(!paused && !muted && !["intro","lost","won"].includes(stage), 1, stage==="act" ? .23 : .68);
     if(!paused)tick(dt);
     drawScene(paused?0:dt);
   }

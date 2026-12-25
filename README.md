@@ -119,9 +119,17 @@ Revisit the same spot in the house to play again. You can also open the best-of-
 
 </details>
 
+## Music and sound
+
+Choose **Pause → Music off** to keep the pawsteps, meows and other effects without the background music. The speaker button mutes everything. Music preferences stay in this browser. Pinball also has its own music switch.
+
+The house theme softens for naps and meows. Outside, listen for birds and wind in the leaves. Try **Drink water** with each cat, or let Epsilon get into the seasonal display. Each surface has four different footfalls.
+
+The family recorded Epsilon and Nova’s meows. Run `node tests/recordings.cjs` to verify the seven original stereo takes and their playback. The new effects and eight instrumental tracks were generated with OpenAI Sound, edited for timing and level, and packed under `sounds/`. Each game loads its music when needed.
+
 ## Running a local copy
 
-Keep the root `index.html` with the `arcade/`, `physics/` and `textures/` folders. Open `index.html` in a browser with WebGL 2, or serve this directory with `python3 -m http.server`. The game runs as a static site. The kitchen scene loads on an eligible climb of the gray chair. The nighttime bedroom loads during Epsilon’s duvet nap. The office race loads when the player finds the ant. Pinball loads when the player accepts Nova’s invitation. Lunch Rush loads from the garage. It includes its own local copy of Three.js, fonts and sound generator.
+Keep the root `index.html` with the `arcade/`, `physics/`, `sounds/` and `textures/` folders. Open `index.html` in a browser with WebGL 2, or serve this directory with `python3 -m http.server`. The game runs as a static site. The kitchen scene loads on an eligible climb of the gray chair. The nighttime bedroom loads during Epsilon’s duvet nap. The office race loads when the player finds the ant. Pinball loads when the player accepts Nova’s invitation. Lunch Rush loads from the garage. It includes its own local copy of Three.js and fonts.
 
 [Game design and progression](DESIGN.md) covers the cats’ point of view, the playable encounters, and ideas for household mischief and future missions.
 

@@ -734,6 +734,7 @@ h1 {
     let stopPurr,
       voiceStops = [],
       snoreAt = 2.45;
+    const music = audio.arcadeMusic?.("night");
     function cue(id, speed = 1, loop = false) {
       if (muted || paused || closed) return;
       const stop = audio.arcadeVoice(id, speed, loop);
@@ -839,6 +840,7 @@ h1 {
     function leave() {
       if (closed) return;
       closed = true;
+      music?.close();
       events.abort();
       silence();
       host.remove();
@@ -859,6 +861,7 @@ h1 {
     function pause() {
       if (closed || paused || phase !== "play") return;
       paused = true;
+      music?.update(false);
       clearInput();
       silence();
       show("sheet", true);
@@ -895,7 +898,7 @@ h1 {
       muted = !muted;
       onMute(muted);
       $("mute").blur();
-      if (muted) silence();
+      if (muted) { silence(); music?.update(false); }
       else {
         audio.start();
         cue("click");
@@ -1023,7 +1026,7 @@ h1 {
         cat.yaw = Math.PI;
         act("land", 0.29);
         shake = 0.13;
-        cue("pawWood", 0.64);
+        cue("bed", 0.97);
         if (!p.brian) {
           disturb();
           hint("Eylem’s starting to stir. Move right!");
@@ -1243,7 +1246,7 @@ h1 {
       for (const p of people) {
         if (abs(x - p.x) < 0.31 && z < 0.36 && z > -0.34 && elapsed - p.step > 1.55 && cat.speed > 0.1) {
           p.step = elapsed;
-          cue("pawWood", 0.79);
+          cue("pawRug", 0.94);
           if (p.brian) {
             pop("Pat pat", p, "#ade7ff");
             stir(2, "step");
@@ -1545,6 +1548,7 @@ h1 {
     }
     function frame(dt) {
       if (paused || closed) return;
+      music?.update(!muted && phase === "play", 1, held ? .33 : .74);
       t += dt;
       sceneTime += dt;
       if (phase === "intro") {
@@ -1593,8 +1597,9 @@ h1 {
         const reached = (at) => sceneTime >= at && sceneTime - dt < at;
         if (reached(openTinAt)) cue("openTin");
         if (reached(serveAt)) cue("plop");
-        if (outcome === "nova" && reached(pourAt + pourTime)) cue("treats");
-        if (reached(firstBite + 0.21)) cue("lick");
+        if (outcome === "nova" && reached(pourAt)) cue("pour");
+        if (reached(firstBite + 0.21)) cue("eat");
+        if (outcome === "nova" && reached(firstBite + 0.46)) cue("crunch");
         show("veil", sceneTime < 0.58);
         $("veil").style.opacity = 1 - smooth(sceneTime / 0.58);
       }

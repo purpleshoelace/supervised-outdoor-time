@@ -1,15 +1,21 @@
-// The clockwork kitchen. Pizzicato bass, wooden spoons and a syncopated
-// music box. The house sends Epsilon's real voice when played in the story.
+// The house sends Epsilon's real voice when played in the story.
 function makeSupperSounds(){
   "use strict";
-  let ctx,bus,noise,record,clip,muted=false,paused=false,next=0,beat=0,walk=0;
+  let ctx,bus,track,noise,record,clip,muted=false,paused=false,closed=false,walk=0;
+  const effects={
+    tin:["openTin",.15], pouch:["treats",.12], spill:["spill",.21],
+    step:["pawStone",.085,.82], bury:["dig",.13], eat:["eat",.125],
+  };
+  window.Foley?.prime(["openTin","treats"]);
   function voice(data){record=data}
   function start(){
-    if(muted||paused)return;
+    if(muted||paused||closed)return;
     try{
       if(!ctx){
         ctx=new (window.AudioContext||window.webkitAudioContext)();
         bus=ctx.createGain();bus.gain.value=.64;bus.connect(ctx.destination);
+        track=window.CatMusic?.create(ctx,bus,"supper");
+        window.Foley?.prepare(ctx,Object.values(effects).map(([name])=>name));
         noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
         const a=noise.getChannelData(0);
         for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
@@ -20,7 +26,8 @@ function makeSupperSounds(){
   function level(){
     if(!ctx)return;
     bus.gain.setTargetAtTime(muted||paused?0:.64,ctx.currentTime,.014);
-    if(!muted&&!paused)start();
+    if(muted||paused)track?.update(false);
+    else start();
   }
   function sound(source,t,length,vol,attack=.007){
     const g=ctx.createGain();
@@ -45,6 +52,10 @@ function makeSupperSounds(){
   function play(id){
     if(!ctx||paused||muted)return;
     const t=ctx.currentTime+.006;
+    if(effects[id]){
+      const [name,level,rate]=effects[id];
+      if(window.Foley?.play(ctx,name,bus,level,rate,t))return;
+    }
     switch(id){
       case "fish1":case "fish2":case "fish3":{
         const n=[0,76,79,84][+id[4]];
@@ -85,22 +96,24 @@ function makeSupperSounds(){
       case "lost":[67,66,65,60].forEach((n,i)=>bell(n,t+i*.21,.17,.67));break;
     }
   }
-  const roots=[48,45,50,43,48,53,50,43], melody=[
-    [76,0,79,81,0,79,76,0],[72,0,0,76,0,0,0,0],[77,0,81,84,0,81,77,0],[74,0,0,71,0,0,0,0],
-    [72,0,76,79,0,84,83,0],[81,0,0,77,0,0,0,0],[74,0,77,81,0,79,77,0],[76,0,0,74,0,0,71,0]];
   function score(mode,g){
-    if(!ctx||muted||paused||ctx.state!=="running"||mode==="result"||g?.state==="serve")return;
-    const run=mode==="road",now=ctx.currentTime;
-    if(next<now-.07)next=now+.02;
-    while(next<now+.12){
-      const k=beat%8,b=Math.floor(beat/8)%8,n=roots[b],v=run?.071:.046;
-      const d=30/(run?116+7*g.level:97),t=next+(k%2?d*.12:0);
-      if(k===0||k===4)bell(n-12+(k?7:0),t,v*1.85,.38);
-      if(k===2||k===6){bell(n+7,t,v*.53,.18);bell(n+12,t,v*.48,.18)}
-      if(run){puff(k===2||k===6?1200:5600,t,.09,k===2||k===6?.043:.027)}
-      if(melody[b][k]&&(run||Math.floor(beat/32)%2===0))bell(melody[b][k],t,v,.48);
-      next+=d;beat++;
-    }
+    const run=mode==="road"&&!!g,active=mode==="pantry"||(run&&g.state!=="serve");
+    // Keep the cupboard quieter. Leave room for Epsilon to judge the dish.
+    track?.update(active&&!muted&&!paused&&ctx.state==="running",
+      run?1+.012*(g.level-1):1,run?1:.65);
   }
-  return {start,voice,play,score,pause(v){paused=v;level()},mute(v){muted=v;level()},close(){ctx?.close()}};
+  function close(){
+    if(closed)return;
+    closed=true;
+    track?.close();
+    ctx?.close().catch(()=>{});
+    ctx=track=null;
+  }
+  function mute(value){
+    const unmuting=muted&&!value;
+    muted=value;
+    if(unmuting&&!ctx)start();
+    level();
+  }
+  return {start,voice,play,score,pause(v){paused=v;level()},mute,close};
 }
