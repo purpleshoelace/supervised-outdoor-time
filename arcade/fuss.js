@@ -1249,7 +1249,7 @@ function open({render, house, drawHuman, audio, muted, icon, onWin, onMute, onRe
       drawIsland(brush,t);
       const g=brush([x,0,z],yaw);
       g.ell(0,.008,0,.26,.008,.17,0x976141);
-      drawHuman(g,{name:"Supervisor",indoor:true,kitchen,t,action:"cook",
+      drawHuman(g,{name:"Eylem",indoor:true,kitchen,t,action:"cook",
         speed:moving ? 1.42*sin(PI*elapsed/path.duration):0,stride:stride*5.9});
     });
     ctx.setTransform(ratio,0,0,ratio,0,0);

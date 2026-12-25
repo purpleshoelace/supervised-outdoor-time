@@ -51,7 +51,7 @@ function setup(hour = 9, eylem = "work", brian = "tv", player = "Epsilon", nova 
   const s = fresh(player), data = s.catPositions();
   const resident = goal => ({floor: api.homeRooms[api.houseJobs[goal][0]][0], goal});
   const clock = (hour < 8 ? hour + 24 : hour) * 60 - 480;
-  data.household = {clock, Supervisor: resident(eylem), Brian: resident(brian)};
+  data.household = {clock, Eylem: resident(eylem), Brian: resident(brian)};
   Object.assign(data.Nova, nova);
   assert(s.restoreCats(data));
   assert.equal(s.human.inside.goal, eylem);
@@ -176,7 +176,7 @@ finish(downstairs);
 const pinned = setup(9, "work", "tv", "Epsilon", {p: [8.22, 0, 14.95], nap: "cuddle", lap: "Brian"});
 assert(pinned.house.pinned(pinned.brian.inside));
 bite(pinned);
-finish(pinned, "Supervisor");
+finish(pinned, "Eylem");
 
 const busy = setup(12, "book", "tv");
 bite(busy);
@@ -191,7 +191,7 @@ bite(interrupted);
 until(interrupted, responder);
 const first = responder(interrupted);
 interrupted.house.send(first, "paper", true);
-finish(interrupted, first === interrupted.brian.inside ? "Supervisor" : "Brian");
+finish(interrupted, first === interrupted.brian.inside ? "Eylem" : "Brian");
 console.log("Evening, bedtime, stairs and busy or interrupted residents passed.");
 
 for (const switchBack of [true, false]) {

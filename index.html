@@ -16158,7 +16158,8 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     sky.update(480 + (Number.isFinite(saved?.clock) && saved.clock >= 0 ? saved.clock : 0));
     home.night.reset(saved?.night);
     for (const a of adults) {
-      const r = a.inside, entry = saved?.[a.name];
+      // Older adventures stored Eylem and her lap under her original role.
+      const r = a.inside, entry = saved?.[a.name] ?? (a === e ? saved?.Supervisor : undefined);
       const floor = [-1, 0, 1].includes(entry?.floor) ? entry.floor : outside() ? -1 : 1;
       r.floor = floor;
       r.resume = Object.hasOwn(houseJobs, entry?.resume) ? entry.resume : null;
@@ -16448,7 +16449,7 @@ const houseJobs = {
   dinner: ["kitchen", 2.42, 2.66, Math.PI / 2, "cook", "Cook dinner"],
   tv: ["living", 9.04, 2.15, -Math.PI / 2, "watchTV", "Watch TV", [8.22, 2.15]],
 };
-const residentName = (a) => a.name === "Brian" ? "Brian" : "Eylem";
+const residentName = a => a.name;
 function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, visits, callInside }) {
   const grids = [homeGrid(0), homeGrid(1)];
   const makeWish = ([id, room, label, point, yaw, anim, sound, hearts, message, land]) => ({
@@ -17333,7 +17334,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       }
       let a = [...available, blanket, cuddle, snuggle, ...family].find(x => x.id === d.nap && x.anim === "sleep");
       if (d.beside && cat.name === "Epsilon" && restSpots.includes(a)) a = otherPillow(a, d.front);
-      if (a === cuddle) a = lapWish(residents().find(r => r.name === d.lap && r.phase === "busy"));
+      if (a === cuddle) {
+        const host = d.lap === "Supervisor" ? "Eylem" : d.lap;
+        a = lapWish(residents().find(r => r.name === host && r.phase === "busy"));
+      }
       if (!a || cat.floor !== a.floor || (a === blanket && cat.name !== "Nova")) continue;
       if (epsilonOnly(a) && cat.name !== "Epsilon") continue;
       // Older TV laps used the chaise entrance even for the upright seat.
@@ -18146,7 +18150,7 @@ function createGame(name, audio, signal) {
     q = P(other, nav.spawns[other], E ? -0.95 : 0.63);
   const chair = nav.supervisor.origin,
     stand = vec(-1.94, -2.13),
-    h = Object.assign(P("Supervisor", chair, nav.supervisor.yaw), {
+    h = Object.assign(P("Eylem", chair, nav.supervisor.yaw), {
       sit: 1,
       turn: 0,
       lean: 0,
@@ -21240,7 +21244,7 @@ async function playArcade(id) {
   }
   try {
     if (inHouse) {
-      await arcadeScript(kitchen ? "fuss.js?v=2" : "breakfast.js?v=5");
+      await arcadeScript(kitchen ? "fuss.js?v=3" : "breakfast.js?v=5");
       if (currentArcade !== token || s !== round || dialog !== "arcade") return;
       show("modal", false);
       audio.start();
@@ -22650,7 +22654,7 @@ function roomList() {
         const hosts = [s.brian.inside, s.human.inside].filter(person => h.canCuddle(person));
         if (hosts.length < 2) return sendHomeCat(a);
         popup("cuddle", '<h2 id="heading">Whose lap?</h2><div class="row">' +
-          hosts.map(person => '<button id="lap' + person.name + '">' + person.name + '</button>').join("") + '</div>',
+          hosts.map(person => '<button id="lap' + person.name + '">' + residentName(person) + '</button>').join("") + '</div>',
           Object.fromEntries(hosts.map(host => ["lap" + host.name, () => sendHomeCat({ ...a, host })])));
       };
     }
@@ -23902,7 +23906,7 @@ function tutorial() {
           (touch ? "" : "(I) ") +
           "to lower suspicion. During a chase, stay still for one second or bolt. Meow " +
           (touch ? "" : "(M) ") +
-          "to distract the supervisor. Get caught and she carries you back to the patio.",
+          "to distract Eylem. Get caught and she carries you back to the patio.",
       ) +
       tip(
         "herb",
