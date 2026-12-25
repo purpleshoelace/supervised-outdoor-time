@@ -4618,6 +4618,24 @@ function drawResident(brush, home, a, pet) {
   } else drawHuman(brush(a.p, a.yaw), a);
 }
 
+// The dish travels in Brian’s palm, then stays level on the trunk while he lets go.
+function drawCreamSaucer(g, [x,y,z], portion) {
+  const ring = (lo, hi, r, top, color) => g.rod(x,y+lo,z, x,y+hi,z, r,color,top);
+  ring(0, 0.012, 0.065, 0.067, 0x426c8a);
+  ring(0.012, 0.032, 0.067, 0.123, 0x81c9dc);
+  ring(0.032, 0.038, 0.123, 0.123, 0x306487);
+  ring(0.038, 0.04, 0.112, 0.112, 0xfff6df);
+  if (portion <= 0) return;
+  // Pipe a spiral with a curled peak. It shrinks with each lick.
+  const size = Math.sqrt(portion);
+  for (let i = 0; i <= 38; i++) {
+    const u = i / 38, angle = u * 16, radius = size * 0.053 * (1 - u);
+    const r = size * (0.031 - 0.023 * u ** 4);
+    g.ell(x+radius*Math.cos(angle), y+0.04+size*(0.015+0.086*u+0.02*u**9),
+      z+radius*Math.sin(angle), r,r*0.89,r, 0xfff9e8);
+  }
+}
+
 // All poses are in chair- or perch-local metres with +Z forward.
 // The same two-link solve keeps a foot on its step and a wrist at its target.
 function drawHuman(g, h) {
@@ -5297,7 +5315,16 @@ function drawHuman(g, h) {
       wrist = blend(wrist, [0.23, 0.536 + 0.295 * h.fold, 0.367 + 0.22 * h.fold], touch);
     }
     const offering = h.meal && sign > 0;
-    if (offering) {
+    if (offering && h.meal === "cream") {
+      const t = h.servingTime, fetch = h.goal === "fetchCream";
+      const lift = fetch ? (h.phase === "busy" ? smoothStep(age / 0.68) : 0) : 1;
+      const place = smoothStep(t / 0.84) - smoothStep((t - 4.55) / 0.68);
+      const release = smoothStep((t - 0.84) / 0.58) - smoothStep((t - 4.05) / 0.5);
+      const dish = blend([0.16, 1.05, 0.36], [0.04, 0.485, 0.57], place);
+      const hand = [dish[0] + 0.055 + 0.14 * release, dish[1] + 0.018 + 0.28 * release, dish[2] - 0.13 - 0.18 * release];
+      wrist = blend(wrist, hand, lift);
+      if (lift === 1) drawCreamSaucer(g, dish, 1 - smoothStep((t - 1.6) / 2.45));
+    } else if (offering) {
       const t = h.servingTime;
       const handing = h.meal === "treats";
       const taking = h.goal === "fetchFood";
@@ -12972,12 +12999,12 @@ function furnishUp(r) {
       b(7.375, 0.201, 1.78 + i * 0.576, 0.644, 0.39, 0.056, coffee);
       b(7.375, 0.208, 1.78 + i * 0.614, 0.162, 0.021, 0.03, brass);
       b(7.375, 0.206, 1.78 + i * 0.626, 0.121, 0.018, 0.018, coffee);
-      b(7.299, 0.5, 1.783 + i * 0.347, 0.067, 0.029, 0.229, ink, 0, 0.376 * i);
+      b(7.156, 0.5, 1.783 + i * 0.394, 0.067, 0.029, 0.229, ink, 0, 0.376 * i);
       for (let j = 0; j < 5; j++)
         e(
-          7.327 - j * 0.014,
+          7.184 - j * 0.014,
           0.518,
-          1.783 + i * (0.417 - j * 0.036),
+          1.783 + i * (0.464 - j * 0.036),
           0.012,
           0.006,
           0.009,
@@ -12990,15 +13017,15 @@ function furnishUp(r) {
 
     // Leave the front edge clear for the tumbler that cats can tip over.
     bottle(g, 7.56, 0.485, 1.32, 0.238, 0x96b3bf, steel);
-    e(7.496, 0.499, 1.621, 0.098, 0.017, 0.145, paper);
+    e(7.284, 0.499, 1.31, 0.098, 0.017, 0.145, paper);
     for (let i = 0; i < 8; i++)
-      b(7.47 + 0.032 * (i % 3), 0.525, 1.55 + 0.039 * Math.floor(i / 3), 0.023, 0.017, 0.025, oak, 0, i);
+      b(7.258 + 0.032 * (i % 3), 0.525, 1.24 + 0.039 * Math.floor(i / 3), 0.023, 0.017, 0.025, oak, 0, i);
     for (const side of sides) {
       const z = 2.275 + side * 0.042;
       e(7.557, 0.494, z, 0.033, 0.008, 0.039, ink);
       e(7.557, 0.5, z, 0.027, 0.005, 0.033, denim);
       d(7.557, 0.498, z + side * 0.034, 7.441, 0.5, z + side * 0.042, 0.005, ink);
-      const x = 7.354 + side * 0.124, toe = 2.67 + side * 0.063;
+      const x = 7.008 + side * 0.124, toe = 2.67 + side * 0.063;
       e(x, 0.027, toe, 0.071, 0.027, 0.141, coffee, 0, side * 0.28);
       e(x, 0.053, toe + 0.047, 0.058, 0.012, 0.063, ink);
       e(x - side * 0.015, 0.061, toe - 0.06, 0.069, 0.052, 0.085, walnut);
@@ -14986,10 +15013,13 @@ function drawMesses(brush, messes) {
 // Dining coordinates are local to the upstairs room. Keep the near edge
 // clear of the fruit bowl so Nova has a full length of table to patrol.
 const foodWishes = [
+  ["cream", "living", "Meow for whipped cream", [6.64, 1.46], 0, "eat", "lick", 1, "One little swirl.", [7.37, 0.485, 1.78]],
   ["wetFood", "dining", "Meow for wet food", [1.07, 2.63], Math.PI / 2, "eat", "eat", 1, "An empty pink bowl."],
   ["treats", "dining", "Ask for treats", [1.30, 2.26], -Math.PI / 2, "eat", "crunch", 1, "Crumbs on the table.", [2.01, 0.906, 2.34]],
 ];
 const foodJobs = {
+  fetchCream: ["kitchen", 2.41, 2.42, Math.PI / 2, "rest", "Get whipped cream from the fridge"],
+  cream: ["living", 7.41, 2.75, Math.PI, "look", "Bring Epsilon a saucer"],
   fetchFood: ["dining", 1.99, 0.85, Math.PI, "rest", "Pick something from the cart"],
   wetFood: ["dining", 1.47, 3.10, Math.PI, "look", "Serve Epsilon’s dinner"],
   treats: ["dining", 1.19, 2.34, Math.PI / 2, "rest", "Offer treats by hand"],
@@ -15008,14 +15038,15 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
   }
   function tick(dt) {
     for (const name of Object.keys(levels)) levels[name] = Math.min(1, levels[name] + dt / 330);
-    if (order && ((order !== h.task && order !== h.q.job) || !serving(order.server))) order = null;
+    if (order && (order.finished || (order !== h.task && order !== h.q.job) || !serving(order.server))) order = null;
   }
   function eat(name, id) {
-    levels[name] = Math.max(0, levels[name] - (id === "treats" ? 0.41 : id === "kibble" ? 0.68 : 1));
+    const portion = { cream: 0.22, treats: 0.41, kibble: 0.68, wetFood: 1 };
+    levels[name] = Math.max(0, levels[name] - (portion[id] ?? 1));
   }
-  function available() {
+  function available(brianOnly = false) {
     if (order || h.departing || s.rescue.active || bedtime(s.sky)) return;
-    return [s.human.inside, s.brian.inside]
+    return (brianOnly ? [s.brian.inside] : [s.human.inside, s.brian.inside])
       .filter(a => availableHuman(a) && !serving(a) && !Object.hasOwn(indoorChores, a.goal) &&
         !a.goal?.startsWith("inspect") && !["snooze", "doze"].includes(a.action) &&
         h.task?.roll?.who !== a && h.target?.a.host !== a && h.after?.host !== a)
@@ -15025,6 +15056,10 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
   function resident(a, routine) {
     if (order?.server !== a) {
       send(a, routine);
+    } else if (a.phase === "busy" && a.goal === "fetchCream" && a.age >= 1.2) {
+      play("pawWood");
+      say("Brian’s bringing the whipped cream!", "", 3);
+      send(a, "cream");
     } else if (a.phase === "busy" && a.goal === "fetchFood" && a.age >= 1.2) {
       play(order.a.id === "treats" ? "treats" : "openTin");
       say(residentName(a) + (order.a.id === "treats" ? " has the treats!" : " is bringing a can to the pink bowl."), "", 3);
@@ -15036,7 +15071,15 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
     play(c.name, null, c);
     signal("voice", { ...c, p: c.spot || c.p });
     if (c === h.p) s.meows++;
-    m.server = available();
+    const cream = m.a.id === "cream";
+    m.server = available(cream);
+    if (cream) {
+      if (!m.server) return say("Brian’s busy. Meow again in a little while.", "", 3);
+      order = m;
+      send(m.server, "fetchCream");
+      say("Brian heard you! He’s off to the fridge.", "", 3);
+      return;
+    }
     if (m.server) {
       order = m;
       send(m.server, "fetchFood");
@@ -15076,11 +15119,11 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
       pose(c, "idle");
       return true;
     }
-    if (!m.called) request(m, c);
     c.spot = (a.to || a.p).slice();
+    if (!m.called) request(m, c);
     // Only the player's own call opens the cupboard. The companion's
     // autonomous meals and a declined invitation follow the usual routine.
-    if (!treat && c === h.p && !m.offeredSupper && s.hearts >= goalById.supper.need) {
+    if (a.id === "wetFood" && c === h.p && !m.offeredSupper && s.hearts >= goalById.supper.need) {
       m.offeredSupper = true;
       pose(c, "meow");
       signal("supper", m);
@@ -15088,10 +15131,18 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
     }
     const server = m.server;
     const ready = order === m && server.goal === a.id && server.phase === "busy";
+    const cream = a.id === "cream";
     if (order !== m || m.time > 52) {
       pose(c, "meow");
       if (m.time > a.leg + 1.25) {
         if (order === m) order = null;
+        if (cream) {
+          // A busy Brian shouldn't cost Epsilon his perch or require another jump.
+          m.a = h.trunk;
+          m.landed = m.heard = true;
+          m.time = a.leg + 0.6;
+          return false;
+        }
         m.finished = true;
         m.duration = m.time + a.leg;
       }
@@ -15108,20 +15159,29 @@ function createFeeding(s, h, { pose, aim, play, signal, say, send, availableHuma
     }
     m.served = (m.served || 0) + dt;
     const t = m.served, bite = treat ? 1.18 : 1.6;
-    if (!treat && t >= 0.82 && t - dt < 0.82) play("plop", null, c);
-    pose(c, t < bite ? (treat && c.name === "Nova" && t > 0.54 ? "bat" : "sit") : "eat");
+    if (a.id === "wetFood" && t >= 0.82 && t - dt < 0.82) play("plop", null, c);
+    const finishedEating = t > bite + 2.45;
+    const reaching = treat && c.name === "Nova" && t > 0.54;
+    pose(c, t < bite ? (reaching ? "bat" : "sit") : finishedEating ? "sit" : "eat");
     if (t >= bite && !m.heard) {
       m.heard = true;
       play(a.sound, null, c);
     }
-    if (t > bite + 2.45) {
+    if (cream && finishedEating) {
+      if (!m.purring) {
+        m.purring = true;
+        play("purr", null, c);
+      }
+      if (t < bite + 3.65) return false;
+    }
+    if (finishedEating) {
       eat(c.name, a.id);
       order = null;
       m.finished = true;
       m.duration = m.time + a.leg;
       if (c === h.p) {
         grant(a, c.p);
-        say(treat ? c.name + " checks for one last crumb." : "Epsilon licks the pink bowl clean.", "win", 3);
+        say(cream ? "Epsilon licks the saucer clean." : treat ? c.name + " checks for one last crumb." : "Epsilon licks the pink bowl clean.", "win", 3);
       }
     }
     return false;
@@ -15237,6 +15297,8 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
     const ready = resting(b, "brianBed");
     if (m?.sleeping && !m.roll && (m.lap || ready)) {
       m.settledForBed = m.settled || h.familyVisit(m);
+      hopDown(m);
+    } else if (ready && m?.a === h.trunk && m.landed && !m.leaving && !m.next) {
       hopDown(m);
     } else if (ready && free(eps)) {
       missedPickup = false;
@@ -16407,6 +16469,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   const available = houseWishes.map(makeWish);
   const menu = foodWishes.map(makeWish);
   const treats = menu.find(a => a.id === "treats");
+  const cream = menu.find(a => a.id === "cream");
+  const trunk = { ...cream, id: "jumpTrunk", label: "Jump on the trunk", anim: "sit", sound: "pawWood" };
   const jumpTable = { ...treats, id: "jumpTable", label: "Jump on table", anim: "sit", sound: "pawWood" };
   const foodRequest = cat => cat.name === "Nova" ? treats : menu.find(a => a.id === "wetFood");
   const water = available.find(a => a.id === "water");
@@ -16532,7 +16596,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     get eveningTV() { return s.sky.hour >= routineHours.tv && s.sky.hour < routineHours.bed; },
     get brianWish() { return brianWish(); },
     get familySpot() { return familySpot(p); },
-    get perched() { return home.task?.a === jumpTable && home.task.landed && !home.task.leaving; },
+    trunk,
+    get perched() { return isPerch(home.task?.a) && home.task.landed && !home.task.leaving; },
+    get onTrunk() { return home.task?.a === trunk; },
+    get waitingForCream() { return home.task?.a === cream; },
     get tableAction() { return p.name === "Nova" && !home.perched ? jumpTable : treats; },
     get snuggleReady() { return !!spareCushion(q.job); },
     get departing() { return home.waiting || home.target?.a === exit || home.after === exit; },
@@ -16564,7 +16631,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   const parcel = home.parcel = createParcel(s, home, available.find(a => a.id === "carton"), { pose, play, say, poseChore });
   const messes = home.messes = createMesses(s, play);
   const wrapping = home.wrapping = createWrapping(s, home, { jumpTable, pose, aim, play, say, send, grant, hopDown, poseChore });
-  const onTable = a => a === jumpTable || a === wrapping.wish;
+  const isPerch = a => a === jumpTable || a === trunk;
+  const onFurniture = a => isPerch(a) || a === cream || a === wrapping.wish;
   const baubles = home.baubles = createOrnamentPlay(s, home, { pose, aim, play, say, schedule, send, stairStep });
   // Use the same visit for the player and the roaming cat. Leave Epsilon on
   // the counter until someone actually gets to him, even across a cat switch.
@@ -16707,6 +16775,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     if (a === wrapping.wish) return wrapping.available();
     if (a === ornaments) return p.name === "Nova" && home.decor.theme.id === "christmas" && (!baubles.occupied() || home.task?.a === ornaments);
     if (a === nibble) return p.name === "Epsilon";
+    if (a === trunk) return p.name === "Epsilon" && !home.onTrunk && home.task?.a !== cream;
+    if (a === cream) return p.name === "Epsilon" && home.onTrunk && home.perched;
     if (a === jumpTable) return p.name === "Nova" && !home.perched;
     if (a === treats) return p.name === "Epsilon" || home.perched;
     return a === parcel.box ? parcel.phase === "open" : !messes.dirty(a.id);
@@ -16721,7 +16791,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     actions = available.filter(a => !epsilonOnly(a) || p.name === "Epsilon");
     if (p.name === "Epsilon") actions[actions.indexOf(water)] = pawDrink;
     if (p.name === "Nova") actions.push(jumpTable, ornaments);
-    actions.push(...menu.filter(a => a.id !== "wetFood" || p.name === "Epsilon"));
+    else actions.push(trunk);
+    actions.push(...menu.filter(a => a === treats || p.name === "Epsilon"));
     all = [...actions, exit, ...stairs];
     const sofaOptions = p.name === "Nova" ? [blanket, cuddle, snuggle, belly] : [cuddle, snuggle];
     actions.splice(actions.indexOf(sofa) + 1, 0, ...sofaOptions);
@@ -17157,15 +17228,15 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       }
       wrapping.invite();
     }
-    if ((a === treats || a === wrapping.wish) && home.perched) {
+    if (a === cream || (!home.onTrunk && home.perched && (a === treats || a === wrapping.wish))) {
       // Already at the landing point. Start the call without routing to the floor.
       home.task = { a, time: a.leg, duration: 2 * a.leg + 1 };
       return;
     }
-    if (onTable(home.task?.a)) {
-      if (a === jumpTable && home.task.a === jumpTable) return;
+    if (onFurniture(home.task?.a)) {
+      if (isPerch(a) && home.task.a === a) return;
       home.task.next = { a, run };
-      if (home.perched) hopDown();
+      if (home.perched || home.waitingForCream) hopDown();
       else if (home.task.a === wrapping.wish) {
         if (home.task.time && !home.task.leaving) hopDown();
         else if (!home.task.time) { stop(); go(a, run); }
@@ -17506,6 +17577,11 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     play("rub");
   }
   function hopDown(m = home.task) {
+    if (m.a === cream) {
+      if (m.finished) return;
+      m.finished = true;
+      m.duration = m.time + m.a.leg;
+    }
     m.time = m.duration - m.a.leg;
     m.leaving = true;
     m.sleeping = m.settled = false;
@@ -17603,7 +17679,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       }
     }
     let yaw = a.yaw;
-    if (hop && (onTable(a) || a === treats || onCounter(a) || a.id === "tvScratcher")) yaw = out ? dir(to, a.p) : dir(a.p, to);
+    if (hop && (onFurniture(a) || a === treats || onCounter(a) || a.id === "tvScratcher")) yaw = out ? dir(to, a.p) : dir(a.p, to);
     else if (out) yaw += Math.PI;
     else if (!hop && a.id === "hammock") yaw = Math.PI;
     else if (!hop && m.waiting) {
@@ -17722,12 +17798,12 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     else if (a.id === "grayChair") chairVisit(m, c, dt);
     else if (a.id === "water") drinkVisit(m, c, dt);
     else poseChore(m, c, dt);
-    if (a === jumpTable && !m.leaving && m.time >= a.leg) {
+    if (isPerch(a) && !m.leaving && m.time >= a.leg) {
       if (!m.landed) {
         m.landed = true;
         grant(a, c.spot);
         if (m.next) hopDown(m);
-        else say("Ask for treats or stay and watch.", "", 3);
+        else say(a === trunk ? "Meow to ask Brian for whipped cream." : "Ask for treats or stay and watch.", "", 3);
       }
       if (!m.leaving) m.time = Math.min(m.time, a.leg + 0.6);
       return false;
@@ -17758,7 +17834,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       if (m.leaving && (epsilonOnly(a) || m.settledForBed)) return true;
     }
     if (m.goAway || m.washAt != null) return true;
-    if (a === jumpTable) return true;
+    if (isPerch(a)) return true;
     if (a.id === "kibble") feeding.eat(c.name, a.id);
     if (a === belly) {
       // The wish was earned at first contact, never just for hopping down.
@@ -17913,12 +17989,12 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       return;
     }
     const direct = input.x || input.z;
-    if (direct && (onTable(home.task?.a) || onCounter(home.task?.a))) {
+    if (direct && (onFurniture(home.task?.a) || onCounter(home.task?.a))) {
       if (onCounter(home.task.a)) leaveCounter();
       else {
         home.task.next = null;
         if (home.task.a === wrapping.wish && !home.task.time) return stop();
-        if (home.perched || (home.task.a === wrapping.wish && !home.task.leaving)) hopDown();
+        if (home.perched || home.waitingForCream || (home.task.a === wrapping.wish && !home.task.leaving)) hopDown();
       }
       if (chore(home.task, p, dt)) home.task = null;
       return;
@@ -17956,9 +18032,10 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   }
   function rest(voice) {
     if (onCounter(home.task?.a)) return leaveCounter();
-    if (onTable(home.task?.a)) {
+    if (onFurniture(home.task?.a)) {
       if (home.task.a === wrapping.wish && !home.task.leaving) return home.task.time ? hopDown() : stop();
-      if (home.perched) voice ? go(treats) : hopDown();
+      if (home.waitingForCream && !voice) return hopDown();
+      if (home.perched) voice ? go(home.onTrunk ? cream : treats) : hopDown();
       return;
     }
     if (!voice && home.departing) {
@@ -21541,6 +21618,8 @@ const houseShots = {
   nibble: [0.33, 0.235, 2.85],
   ornaments: [-0.09, 0.21, 1.95],
   glass: [-1.95, 0.97, 3.06],
+  jumpTrunk: [-1.22, 0.45, 2.12],
+  cream: [-1.22, 0.45, 2.12],
   paper: [-0.74, 0.92, 2.57],
   tvScratcher: [1.72, 0.35, 1.56],
   jumpTable: [-0.22, 0.44, 2.20],
@@ -21589,6 +21668,7 @@ function houseCamera(dt) {
       span: Math.max(innerHeight < 520 ? 24.6 : 20.2, 11.05 / ratio),
     });
   const m = h.task;
+  const trunk = h.onTrunk || h.waitingForCream;
   const tabletop = m?.a.id === "jumpTable" || m?.a.id === "treats";
   const near = m
     ? clamp(
@@ -21616,7 +21696,7 @@ function houseCamera(dt) {
     pitch: mix(closet ? 1.1 : ratio < 0.87 ? 1.015 : 0.89, elevation, near),
     span: mix(
       closet ? Math.max(4.58, 3.62 / ratio) : Math.max(5.65, 5.08 / ratio),
-      Math.max(zoom, (tabletop || m?.a.id === "wetFood" ? 1.87 : 2.93) / ratio),
+      Math.max(zoom, (tabletop || trunk || m?.a.id === "wetFood" ? 1.87 : 2.93) / ratio),
       near,
     ),
     x: mix(clamp(p[0], closet ? 1.57 : 2.33, 7.47), focus[0] +
@@ -21633,7 +21713,7 @@ function houseCamera(dt) {
               : 0.35),
       near,
     ),
-    z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
+    z: mix(clamp(p[2], 1.98, 14.94), focus[2] + (trunk ? 0.4 : m?.a.id === "scratchpost" ? 0.18 : 0.09), near),
   };
   // Share the shot across the table until Nova asks for a treat.
   const brian = s.brian.inside;
@@ -22108,6 +22188,7 @@ function houseAction() {
   if (h.canRoll()) return h.rollOver();
   if (h.task?.roll) return;
   if (h.task?.a.id === "wrapGift") return h.rest(false);
+  if (h.onTrunk || h.waitingForCream) return h.rest(h.onTrunk);
   if (h.perched) return sendHomeCat(tablePrompt(h));
   if (h.task?.a.id === "jumpTable") return;
   if (h.task?.a.id === "ornaments") return h.task.round?.result ? h.leaveCounter() : h.swat();
@@ -22719,7 +22800,7 @@ function houseHud() {
   const progress = h.task?.a.id === "wrapGift" ? 0 : h.task?.rally ? 0 : h.task?.round ? h.task.round.left / swatSeconds : h.task?.a.id === "nibble" ? 0 : roll ? roll.time / (roll.until + bellyTiming.recover)
     : h.task && !h.perched && !h.task.waiting && !h.task.sleeping && !h.task.inCarton ? h.task.time / h.task.duration : 0;
   $("progress").style.transform = "scaleX(" + progress + ")";
-  const hop = ready || h.perched || h.task?.a.id === "wrapGift" || h.wakeForDinner || h.task?.a.id === "ornaments";
+  const hop = ready || h.perched || h.waitingForCream || h.task?.a.id === "wrapGift" || h.wakeForDinner || h.task?.a.id === "ornaments";
   set(qsel("#sit span"), hop ? "Hop down" : h.holdDoor ? "Leave" : h.departing ? "Sit here" : "Sit");
   const sit = qsel("#sit i"), kind = hop ? "down" : "innocent";
   if (sit.dataset.i !== kind) {
@@ -22736,8 +22817,10 @@ function houseHud() {
     h.blanketCat === p && h.fold < 1 ? (h.checker ? "Checking…" : "Check blanket") :
     h.parcel.canAmbush ? "Ambush " + h.q.name + "!" :
     h.task?.a.id === "wrapGift" ? (h.task.leaving ? "Hopping down…" : h.task.time ? "Hop down" : "Cancel") :
+    h.onTrunk && h.perched ? "Meow for whipped cream" :
+    h.waitingForCream ? (h.task.finished ? "Hopping down…" : "Hop down") :
     h.perched ? tablePrompt(h).label :
-    h.task?.a.id === "jumpTable" ? (h.task.leaving ? "Hopping down…" : "Jumping…") :
+    h.onTrunk || h.task?.a.id === "jumpTable" ? (h.task.leaving ? "Hopping down…" : "Jumping…") :
     h.task?.rally ? (h.task.rally.buddy ? "Break away" : "Stop playing") :
     h.task?.a.ball ? "Stop" :
     h.task?.a.id === "ornaments" ? (h.task.leaving ? "Hopping down…" : !h.task.round ? "Jumping…" :
@@ -22798,7 +22881,7 @@ function houseHud() {
           : spot.id === "laundry" && s.map
             ? [1.13, 0, 12.94]
             : spot.p;
-    if (spot.id === "grayChair" || spot.id === "tvScratcher" || spot.id === "tub" || spot.id === "jumpTable" || spot.id === "treats") pin = spot.to;
+    if (spot.id === "grayChair" || spot.id === "tvScratcher" || spot.id === "tub" || spot.id === "jumpTable" || spot.id === "jumpTrunk" || spot.id === "cream" || spot.id === "treats") pin = spot.to;
     if (spot.id === "ornaments") pin = bellPoint(2);
     if (spot.id === "water") pin = homePoint("living", waterBowl.x, waterBowl.z);
     let [x, y] = r.project(pin, s.map ? 0.14 : active ? 1.08 : 0.58);
