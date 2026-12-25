@@ -826,8 +826,13 @@ body:has(.encounter) :is(#hud,#tools,#roomPins,#effects) {
   background:#175845; color:#fff8db; border:2px solid #ffe6ab; border-radius:24px;
   box-shadow:var(--shadow); font-size:clamp(13px,2vw,17px); font-weight:800;
 }
-.giftList {display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:14px}
-.giftList button {min-height:44px; padding:7px; font-size:0.94em; white-space:normal}
+#invitation {
+  position:absolute; bottom:26%; left:50%; transform:translateX(-50%); display:flex;
+  background:#16473c; box-shadow:var(--shadow); border:2px solid #ffdf94;
+  border-radius:24px; width:max-content; max-width:92%; overflow:hidden;
+}
+#invitation button {min-height:44px; background:none; color:#fff8df; font-size:14px; padding:7px 14px}
+#invitation #skipInvite {color:#ffdf94; font-size:20px; border-left:1px solid #fff4}
 #festive {
   position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 4%); transform:translateX(-50%);
   width:max-content; max-width:96%; text-align:center; background:#133f38f5; color:#fff7df;
@@ -1883,6 +1888,10 @@ body:not(.playing) #gameTime, .mapping #gameTime { display:none }
  <button class="round" id="pause" title="Pause (P)" hidden aria-label="Pause"><i data-i="pause"></i></button>
 </div>
 <section id="hud" hidden>
+ <div id="invitation" hidden>
+  <button id="joinInvite"></button>
+  <button id="skipInvite" aria-label="Maybe later">×</button>
+ </div>
  <section id="festive" hidden>
   <span id="dayHint" role="status"></span>
   <div id="dayNames" hidden></div>
@@ -16029,26 +16038,35 @@ const treeBed = name => ({
 });
 function createChristmas(s, home, { play, pose, grant }) {
   const active = () => home.decor.theme.id === "christmas";
+  // Keep the paw's landing point separate from the object it reaches.
   const scenes = [
-    ["unwrap", "Open a present", 4.89, 14],
-    ["stocking", "Raid the stocking", 4.79, 13.68],
-    ["boxDuel", "Defend the box", 5.05, 14.11],
-    ["giftPaper", "Hide in wrapping paper", 4.41, 14.1],
-    ["portrait", "Take a family photo", 5.05, 14.2],
-    ["movie", "Christmas movie night", 8.13, 14.87],
-  ].map(([id, label, x, z]) => ({
-    id, label, festive: true, room: "living", floor: 1, p: [x, 0, z],
+    ["unwrap", "Open a present", 4.31, 13.95, [4.28,0.18,13.58]],
+    ["stocking", "Raid the stocking", 4.79, 13.59, [4.79,0.71,13.38]],
+    ["boxDuel", "Defend the box", 4.36, 14.53, [4.36,0.14,14.93]],
+    ["giftPaper", "Hide in wrapping paper", 3.67, 14.44, [3.67,0.07,14.44]],
+    ["portrait", "Take a family photo", 3.68, 13.77, [3.68,0.61,13.52]],
+    ["movie", "Christmas movie night", 8.13, 14.87, [0.71,1.08,15.088]],
+  ].map(([id, label, x, z, point]) => ({
+    id, label, point, festive: true, room: "living", floor: 1, p: [x, 0, z],
     yaw: 0, leg: 0, extra: true, anim: "sit", hearts: 1,
   }));
+  const scene = id => scenes.find(a => a.id === id);
+  const parcels = [scene("unwrap").point, [4.56,0.12,13.69], [5.98,0.18,13.55], [6.29,0.12,13.66]];
+  const mat = { Epsilon:treeBed("Epsilon"), Nova:treeBed("Nova") };
+  const dayNumber = () => Math.floor(s.sky.minutes / 1440);
+  const invited = { portrait:-1, movie:-1 };
+  let invitation;
   const toys = [];
   let opened = 0;
   function prize(index, point) {
     const spec = christmasToys[index];
-    const p = point || [3.62 + index * 0.52, 0.067, 14.89];
+    const p = point || [3.18 + index * 0.29, 0.067, 15.09];
     return { ...spec, p, speed: 0, present: true };
   }
   function restore(data) {
     opened = Number.isSafeInteger(data?.opened) && data.opened >= 0 ? data.opened : 0;
+    invitation = null;
+    for (const id of Object.keys(invited)) invited[id] = data?.invited?.[id] === dayNumber() ? dayNumber() : -1;
     toys.length = 0;
     for (let i = 0; i < Math.min(opened, christmasToys.length); i++) {
       const pos = data.places?.[i];
@@ -16057,23 +16075,84 @@ function createChristmas(s, home, { play, pose, grant }) {
       toys.push(prize(i, valid ? [pos[0], 0.067, pos[1]] : null));
     }
   }
-  const save = () => ({ opened, places: toys.map(b => [b.p[0], b.p[2]]) });
+  const save = () => ({ opened, invited: { ...invited }, places: toys.map(b => [b.p[0], b.p[2]]) });
   function present() {
     return home.wrapping.gifts.at(-1) || {
       color: [1,0,2,3][opened%4], ribbon: opened%4, tag: opened%3, paw: false,
     };
   }
-  function wishes() {
-    const list = active() ? scenes.filter(a => a.id !== "stocking" || home.p.name === "Epsilon") : [];
-    if (active()) list.push(treeBed(home.p.name));
-    for (const b of toys) {
-      const wish = home.baubles.wish(b);
-      if (wish) list.push(wish);
+  function available(a) {
+    if (!active()) return false;
+    if (a.id === "stocking") return home.p.name === "Epsilon";
+    if (a.id === "boxDuel" || a.id === "giftPaper") return opened > 0;
+    return true;
+  }
+  // Both keyboard proximity and taps use the same targets, including toys
+  // that remain out when the seasonal decorations are put away.
+  function findTarget(distance, limit, touch = false) {
+    if (home.floor !== 1 || home.travel) return;
+    let best;
+    function consider(action, point, radius) {
+      const gap = distance(point, radius);
+      if (gap < limit) {
+        best = action;
+        limit = gap;
+      }
     }
-    return list;
+    if (active()) {
+      for (const a of scenes) {
+        if (!available(a)) continue;
+        if (a.id === "unwrap") {
+          if (!touch) consider(a,a.p,0.3);
+          for (const p of parcels) consider(a, p, 0.21);
+        } else if (a.id === "movie") {
+          consider(a, a.point, 0.66);
+          if (!touch) {
+            consider(a, [1.21,0,14.64], 0.3);
+            consider(a, a.p, 0.3);
+          }
+        } else consider(a, touch ? a.point : a.p, a.id === "stocking" ? 0.17 : 0.3);
+      }
+      const bed = mat[home.p.name];
+      consider(bed, treeMat, 0.49);
+      if (!touch) consider(bed, bed.p, 0.29);
+    }
+    // A fallen ornament may be directly on the mat. Compare its screen
+    // distance with the other objects so a tap still starts a rally.
+    if (touch) for (const ball of home.baubles.balls) {
+      if (home.baubles.canBat(ball)) consider(ball, ball.p, 0.085);
+    }
+    for (const toy of toys) if (home.baubles.canBat(toy)) consider(toy, toy.p, 0.16);
+    return best?.kind ? home.baubles.wish(best) : best;
+  }
+  function morningPhoto() {
+    return active() && s.sky.hour >= 7 && s.sky.hour < 9 &&
+      invited.portrait !== dayNumber() && home.active && home.floor === 1 && !home.departing &&
+      !home.task && !home.target && !home.travel && !s.social;
+  }
+  function tick(dt) {
+    if (!active()) { invitation = null; return; }
+    const e = s.human.inside, b = s.brian.inside;
+    if (invitation) {
+      const host = invitation.host;
+      if ((invitation.left -= dt) <= 0 || !home.active || host.phase !== "busy" ||
+          host.goal !== invitation.goal || home.task?.day) invitation = null;
+      return;
+    }
+    if (!home.active || home.departing || home.travel || home.task || s.social || s.map || s.fastForward) return;
+    const photo = morningPhoto() && e.goal === "familyPhoto" && e.phase === "busy";
+    const movie = home.eveningTV && home.onCouch(b) && b.goal === "grayTV";
+    if (!photo && !movie) return;
+    const host = photo ? e : b, id = photo ? "portrait" : "movie";
+    if (invited[id] === dayNumber()) return;
+    invited[id] = dayNumber();
+    invitation = { host, goal:host.goal, action:scene(id), left:16,
+      text:photo ? "Eylem · Come take a photo by the tree!" : "Brian · Movie and snuggles?" };
   }
   function start(m) {
     const id = m.a.id;
+    invitation = null;
+    if (Object.hasOwn(invited,id)) invited[id] = dayNumber();
     m.day = { id, step: 0, motion: 0, score: 0, strikes: 0, beat: 0, result: "",
       gift: present(), look: [0, 0, 0, 0], shots: 0, perfect: 0 };
     if (id === "unwrap") play("rub");
@@ -16212,7 +16291,9 @@ function createChristmas(s, home, { play, pose, grant }) {
     pose(c, d.snack && !d.result ? "eat" : d.motion && id !== "movie" ? "bat" : "sit");
     return false;
   }
-  return { active, wishes, toys, save, restore, visit, act, present, get opened() { return opened; } };
+  return { active, scene, parcels, available, findTarget, morningPhoto, tick,
+    get invitation() { return invitation; }, decline() { invitation = null; },
+    toys, save, restore, visit, act, present, get opened() { return opened; } };
 }
 
 
@@ -16268,22 +16349,44 @@ function treePresents(brush, h, t) {
     const a = i*Math.PI/14;
     g.ell(0.754*Math.sin(a),0.015,0.754*Math.cos(a),0.043,0.007,0.026,0xffdf99,0,a);
   }
-  for (let i=0; i<4; i++) {
-    const x = i < 2 ? 4.38 + i*0.28 : 5.98 + (i-2)*0.31;
-    const parcel = brush([x,0.01,13.55+(i%2)*0.11],0.18*i);
+  for (const [i,[x,,z]] of day.parcels.entries()) {
+    const parcel = brush([x,0.01,z],0.18*i);
     const gift = i === 2 ? day.present() : { color:i, ribbon:3-i };
     const height = i%2 ? 0.17 : 0.29;
     parcel.box(0,height/2,0,0.26,height,0.26,wrapPaper[gift.color]);
     giftBow(parcel,0,0,0.26,height,wrapRibbon[gift.ribbon]);
     if (gift.paw) giftTag(parcel,0.066,height+0.01,0.066,0.07,gift);
   }
+  if (h.task?.day) return;
+  const camera = brush(day.scene("portrait").point,0.5);
+  for (const sign of [-1,1]) camera.rod(0,-0.05,0,sign*0.145,-0.596,0.1,0.015,0x443635);
+  camera.rod(0,-0.05,0,0,-0.596,-0.139,0.015,0x443635);
+  camera.box(0,0,0,0.32,0.20,0.123,0xc83247);
+  camera.box(-0.06,0.112,0,0.14,0.06,0.093,0xffecd1);
+  camera.ell(0,0,0.061,0.092,0.092,0.077,0x352936);
+  camera.ell(0.013,0.014,0.127,0.048,0.048,0.015,0x67b4cb);
+  if (h.eveningTV && h.people.some(a => a.goal === "grayTV" && h.onCouch(a))) sleighRide(brush,t);
+  if (!day.opened) return;
+  emptyGiftBox(brush, day.scene("boxDuel").point);
+  const paper = brush(day.scene("giftPaper").point,-0.18);
+  for (let i=-4;i<=4;i++) {
+    const y=0.043*Math.cos(i*2.5);
+    paper.box(i*0.084,y,0,0.123,0.014,0.49,i%3 ? 0xad2044 : 0xffce73,0,0,-0.65*Math.sin(i*2.5));
+    paper.ell(i*0.084,y+0.012,0.13,0.018,0.008,0.018,0xffefd5);
+  }
+}
+function emptyGiftBox(brush,[x,,z]) {
+  const box = brush([x,0.018,z],-0.1);
+  openCarton(box,0,0,0,0.62,0.51,0.22);
+  box.box(0,0.11,0.261,0.17,0.12,0.01,0xc43841);
+  giftTag(box,0.15,0.239,0.268,0.1,{tag:0,paw:true});
 }
 function christmasView(id, ratio) {
   const [x,y,z,angle,pitch,height,width] = {
     unwrap: [5.39,0.45,14,0,0.47,2.05,2.23],
     stocking: [4.79,0.53,13.63,-0.94,0.36,1.93,1.83],
-    boxDuel: [5.24,0.35,14.1,0,0.43,1.86,2.51],
-    giftPaper: [4.98,0.29,14.16,0.08,0.54,2.12,3.42],
+    boxDuel: [4.76,0.38,14.87,0,0.7,1.86,2.51],
+    giftPaper: [4.39,0.32,14.44,0.08,0.59,2.12,3.42],
     portrait: [5.3,0.98,13.94,0,0.17,2.94,2.97],
     movie: [8.5,0.61,15.18,-1.86,0.65,2.92,3.25],
     treeNap: [5.3,0.76,13.73,0,0.45,2.87,2.67],
@@ -16325,7 +16428,7 @@ function drawChristmasVisit(brush,h,m) {
     else g.box(0,0.031,0.301,0.56,0.015,0.051,ribbon,0,-0.2);
     giftTag(top,-0.095,0.023,0.094,0.118,d.gift);
     if (d.toy) drawChristmasToy(brush,d.toy,t,1.35);
-    cat(h.p,m.a.p,1.22,d.motion?"bat":"sit",d.motion ? 0.62-d.motion : t);
+    cat(h.p,[4.89,0,14],1.22,d.motion?"bat":"sit",d.motion ? 0.62-d.motion : t);
     cat(h.q,[5.96,0,14.25],-1.76,d.toy?"stalk":"sit");
   }
   if (id === "stocking") {
@@ -16347,20 +16450,21 @@ function drawChristmasVisit(brush,h,m) {
     const lost=d.strikes>=2 && d.result;
     const approach=smoothStep((d.beat-0.6)/1.28);
     const reach=d.blocked ? smoothStep(d.motion/0.5)*approach : d.fake ? 0.24 : approach;
-    const box=brush([4.93,0.026,14.1],-0.1);
-    openCarton(box,0,0,0,0.68,0.55,0.226);
-    box.box(0,0.11,0.282,0.17,0.12,0.01,0xc43841);
-    giftTag(box,0.19,0.239,0.294,0.1,{tag:0,paw:true});
-    cat(lost?h.q:h.p,[4.93,0.045,14.1],1.11,d.motion?"bat":"sit",d.motion?0.5-d.motion:t);
+    const [bx,,bz] = m.a.point;
+    emptyGiftBox(brush,m.a.point);
+    const hop = smoothStep(t/0.64);
+    cat(lost?h.q:h.p,[bx,0.04+0.43*Math.sin(Math.PI*hop),bz-0.4*(1-hop)],1.11,
+      hop<1?"pounce":d.motion?"bat":"sit",d.motion?0.5-d.motion:t);
     const jump=Math.sin(reach*Math.PI);
-    cat(lost?h.p:h.q,[6.1-reach*0.7,0.28*jump,14.13],-1.5,d.attack?"pounce":"stalk",d.beat-0.7);
+    cat(lost?h.p:h.q,[bx+1.03-reach*0.56,0.28*jump,bz-0.27],-1.5,d.attack?"pounce":"stalk",d.beat-0.7);
   }
   if (id === "giftPaper") {
+    const [px,,pz] = m.a.point;
     const u=d.motion ? 1-d.motion/1.55 : 0, leap=Math.sin(Math.PI*u);
-    const x=4.31+(d.slide?1.63:1.05)*leap;
-    cat(h.q,[5.98-0.81*(0.5-0.5*Math.cos(d.beat*1.36))+0.26*leap,0.13*leap,14.19],-1.5,d.close?"stalk":"walk");
-    cat(h.p,[x,d.slide?0.045:0.38*leap,14.1],1.46,d.motion&&!d.slide?"pounce":"stalk",u);
-    const g=brush([d.slide?x:4.31,0.026,14.1]);
+    const x=px+(d.slide?1.63:1.05)*leap;
+    cat(h.q,[px+1.67-0.81*(0.5-0.5*Math.cos(d.beat*1.36))+0.26*leap,0.13*leap,pz],-1.5,d.close?"stalk":"walk");
+    cat(h.p,[x,d.slide?0.045:0.38*leap,pz],1.46,d.motion&&!d.slide?"pounce":"stalk",u);
+    const g=brush([d.slide?x:px,0.026,pz]);
     for (let i=-6;i<=6;i++) {
       const y=0.048+(d.slide?0:0.41)*(1-(i/6)**2)*(1-leap)+0.026*Math.sin(i*5+t*4);
       g.box(i*0.081,y,0,0.127,0.019,0.67,i%3 ? 0xad2044 : 0xffce73,0,0,-i*0.14*(1-leap));
@@ -16370,25 +16474,25 @@ function drawChristmasVisit(brush,h,m) {
 }
 
 // An original moonlit sleigh ride on the existing living-room television.
-function christmasMovie(brush,cat,d,t) {
-  const started = d.motion || d.step;
-  if (started) {
-    const screen = brush([0.71,1.078,15.088],Math.PI/2);
-    screen.box(0,0,0,1.56,0.846,0.01,0x192849);
-    screen.ell(0.38,0.159,0.017,0.14,0.14,0.008,0xffdf9a);
-    for (let i=0;i<30;i++) {
-      const x=(i*0.29+t*0.11)%1.46-0.73, y=0.39-(i*0.093+t*0.15)%0.78;
-      screen.ell(x,y,0.04,0.012,0.012,0.01,0xfff5d5);
-    }
-    for (let i=0;i<8;i++) {
-      const x=(i*0.19+t*0.16)%1.35-0.68;
-      screen.tri([x-0.104,-0.41,0.05],[x+0.104,-0.41,0.05],[x,-0.09-0.03*(i%3),0.05],0x258e72);
-    }
-    const x=0.59-(t*0.29)%1.18,y=0.074+0.093*Math.sin(t*1.8);
-    screen.ell(x,y,0.052,0.116,0.042,0.015,0xec3c44);
-    screen.ell(x+0.035,y+0.059,0.052,0.053,0.059,0.016,0xffdf9a);
-    screen.rod(x-0.146,y-0.057,0.054,x+0.145,y-0.057,0.054,0.009,0xffffff);
+function sleighRide(brush,t) {
+  const screen = brush([0.71,1.078,15.088],Math.PI/2);
+  screen.box(0,0,0,1.56,0.846,0.01,0x192849);
+  screen.ell(0.38,0.159,0.017,0.14,0.14,0.008,0xffdf9a);
+  for (let i=0;i<30;i++) {
+    const x=(i*0.29+t*0.11)%1.46-0.73, y=0.39-(i*0.093+t*0.15)%0.78;
+    screen.ell(x,y,0.04,0.012,0.012,0.01,0xfff5d5);
   }
+  for (let i=0;i<8;i++) {
+    const x=(i*0.19+t*0.16)%1.35-0.68;
+    screen.tri([x-0.104,-0.41,0.05],[x+0.104,-0.41,0.05],[x,-0.09-0.03*(i%3),0.05],0x258e72);
+  }
+  const x=0.59-(t*0.29)%1.18,y=0.074+0.093*Math.sin(t*1.8);
+  screen.ell(x,y,0.052,0.116,0.042,0.015,0xec3c44);
+  screen.ell(x+0.035,y+0.059,0.052,0.053,0.059,0.016,0xffdf9a);
+  screen.rod(x-0.146,y-0.057,0.054,x+0.145,y-0.057,0.054,0.009,0xffffff);
+}
+function christmasMovie(brush,cat,d,t) {
+  if (d.motion || d.step) sleighRide(brush,t);
   const sleeping=d.step===3;
   for (const [i,seat] of [redSeat,graySeat].entries()) {
     const g=brush(homePoint(...seat.slice(0,3)),seat[3]);
@@ -16431,6 +16535,7 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
   let escaped = false;
   function normal(a) {
     if (bedtime(sky)) return home.night.routine(a === e);
+    if (a === e && home.christmas.morningPhoto()) return "familyPhoto";
     const evening = home.eveningTV;
     // Leave lunchtime and cooking alone. Afternoon showers can catch both
     // of them asleep, but only with everyone safely inside.
@@ -16586,10 +16691,9 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     // Brian waits for each gesture. An unhurried visit never eats into work or TV.
     const hour = Math.floor(sky.hour);
     if (!home.task?.gift) sky.update(sky.minutes + dt);
-    if (hour !== Math.floor(sky.hour) && home.christmas.active()) {
-      if (hour === 6) say("Christmas morning! Open a present in House wishes.", "", 5);
-      if (hour === 18) say("Hot cocoa is ready. Choose Christmas movie night in House wishes.", "", 5);
-    }
+    if (hour === 6 && sky.hour >= 7 && home.christmas.active())
+      say("Christmas morning! Tap a present under the tree.", "", 5);
+    home.christmas.tick(dt);
     home.night.tick(dt);
     home.feeding.tick(dt);
     home.parcel.tick();
@@ -16620,9 +16724,9 @@ function createHousehold(s, { prepare, loc, P, paths, stroll, stand, footrest, d
     home.messes.restore(saved?.messes);
     home.baubles.restore(saved?.ornaments);
     home.wrapping.restore(saved?.presents);
-    home.christmas.restore(saved?.christmas);
     // Old saves store elapsed play seconds. The first game minute is 08:00.
     sky.update(480 + (Number.isFinite(saved?.clock) && saved.clock >= 0 ? saved.clock : 0));
+    home.christmas.restore(saved?.christmas);
     home.night.reset(saved?.night);
     for (const a of adults) {
       // Older adventures stored Eylem and her lap under her original role.
@@ -16891,6 +16995,7 @@ const graySeat = ["living", 9.055, 2.055, Math.PI];
 const studySeat = ["study", 3.99, 2.075, Math.PI / 2];
 const houseJobs = {
   ...bedtimeJobs,
+  familyPhoto: ["living", 3.94, 0.98, -2.5, "look", "Set up the family photo"],
   eylemBed: ["bedroom", 2.97, 1.64, -Math.PI / 2, "doze", "Asleep", [1.44, 1.64]],
   brianBed: ["bedroom", 2.97, 2.56, -Math.PI / 2, "doze", "Asleep", [1.44, 2.56]],
   ...indoorChores,
@@ -17241,7 +17346,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
   }
   const offered = home.offered = a => {
     if (a.festive || a.id === "treeNap")
-      return christmas.active() && (a.id !== "stocking" || p.name === "Epsilon");
+      return christmas.available(a);
     if (a.ball) return !!baubles.canBat(a.ball);
     if (a === wrapping.wish) return wrapping.available();
     if (a === ornaments) return p.name === "Nova" && home.decor.theme.id === "christmas" && (!baubles.occupied() || home.task?.a === ornaments);
@@ -17473,7 +17578,9 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       const makeRoom = (couchJob(j.id) || routine === "grayTV" || routine === "redTV") && j.id !== routine;
       const startWork = (routine === "deskWork" || routine === "tableWork") && j.id === "read";
       const wrappingChange = routine !== j.id && (routine === "wrapGift" || j.id === "wrapGift");
-      if ((makeRoom || startWork || wrappingChange || (a.wait -= dt) <= 0) && !(j.id === "dinner" && climbing))
+      const photoChange = j.id === "familyPhoto" && routine !== j.id;
+      if (j.id === "familyPhoto" && christmas.invitation?.host === a) return;
+      if ((makeRoom || startWork || wrappingChange || photoChange || (a.wait -= dt) <= 0) && !(j.id === "dinner" && climbing))
         changeJob(a, nextChore(a) || routine);
     } else if (a.phase === "rise") {
       const u = clamp((a.elapsed += dt * 1.54));
@@ -17575,6 +17682,8 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
         gap = d;
       }
     }
+    const object = christmas.findTarget(point => dist(p.p, point), Math.min(gap, 0.62));
+    if (object) return object;
     return closest === jumpTable && wrapping.ready() && wrapping.available() ? wrapping.wish : closest;
   }
   function stop(quiet = false) {
@@ -22588,6 +22697,7 @@ function roomTransition(on) {
   release();
   show("swatTree", false);
   show("festive", false);
+  show("invitation", false);
   show("wrapTogether", false);
   audio.setIndoors(on);
   queued = null;
@@ -22726,14 +22836,12 @@ function housePointer(e) {
         return sendHomeCat(h.wrapping.wish);
     }
     if (h.floor === 1 && (!h.task || h.task.rally) && !s.social) {
-      let closest, radius = Math.max(22, innerHeight * 0.085 / cam.span);
-      for (const ball of [...h.baubles.balls,...h.christmas.toys]) if (h.baubles.canBat(ball)) {
-        const [x, y] = r.project(ball.p);
-        const gap = Math.hypot(e.clientX - x, e.clientY - y);
-        if (gap < radius) { closest = ball; radius = gap; }
-      }
-      const toy = h.baubles.wish(closest);
-      if (toy) return sendHomeCat(toy);
+      const object = h.christmas.findTarget((point, radius) => {
+        const [x,y] = r.project(point);
+        const gap = Math.hypot(e.clientX-x,e.clientY-y);
+        return gap < Math.max(22, radius * innerHeight / cam.span) ? gap : Infinity;
+      }, Infinity, true);
+      if (object) return sendHomeCat(object);
     }
     if (!s.social && !h.task && h.q.floor === h.floor && !h.q.spot) {
       const [x, y] = r.project(h.q.p, 0.25);
@@ -23076,7 +23184,6 @@ function roomList() {
       '<small>Dining table' + (s.done.wrapGift ? ' · Again' : '') + '</small></button></div>';
     buttons["w-wrapGift"] = () => sendHomeCat(wish);
   }
-  html += christmasWishes(h, buttons);
   const toy = h.baubles.wish(h.baubles.nearest(h.p));
   if (toy && !h.task?.round) {
     html += '<div class="row"><button id="w-batOrnament">Bat a fallen ornament</button></div>';
@@ -23291,22 +23398,12 @@ function wrappingHud(m) {
   const held = g.charging ? g.power/tapeChargeSeconds : g.pull || g.held/paperHoldSeconds;
   supply.style.setProperty("--held", clamp(held) + "turn");
 }
-function christmasWishes(h, buttons) {
-  const wishes = h.christmas.wishes();
-  let html = "";
-  for (const toys of [false,true]) {
-    const group = wishes.filter(a => !!a.ball === toys);
-    if (!group.length) continue;
-    html += "<h3>" + (toys ? "Toy basket" : "Christmas Day") + '</h3><div class="giftList">';
-    for (const a of group) {
-      const id = "w-" + a.id;
-      buttons[id] = () => sendHomeCat(a);
-      html += '<button id="' + id + '">' + a.label + '</button>';
-    }
-    html += "</div>";
-  }
-  return html;
+function joinInvitation() {
+  const invite = s.house.christmas.invitation;
+  if (invite) sendHomeCat(invite.action);
 }
+$("joinInvite").onclick = joinInvitation;
+$("skipInvite").onclick = () => s.house.christmas.decline();
 
 // Read this frame before WebGL clears it. The card stays on this device.
 function christmasCard() {
@@ -23341,6 +23438,9 @@ const photoCalls = familyNames.map((name, i) => {
   return b;
 });
 function christmasHud(h) {
+  const invitation = !s.map && !h.travel && !h.task && !s.social && h.christmas.invitation;
+  show("invitation", !!invitation);
+  if (invitation) set($("joinInvite"), invitation.text + (navigator.maxTouchPoints ? "" : " · F"));
   const d = !s.map && h.task?.day;
   show("festive", !!d);
   if (!d) return;
@@ -24855,6 +24955,11 @@ window.addEventListener("keydown", (e) => {
   }
   if (!s) {
     if (k === "enter" && document.activeElement === document.body) start();
+    return;
+  }
+  if (k === "f" && !$("invitation").hidden && s.house.active && !s.map && !s.house.task) {
+    e.preventDefault();
+    if (!e.repeat) joinInvitation();
     return;
   }
   if (!s.map && s.house.task?.day && ["1","2","3","4","x"," ","e","escape"].includes(k)) {
