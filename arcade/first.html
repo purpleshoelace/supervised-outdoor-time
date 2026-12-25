@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>I Was Here First · Nova</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#211933;color:#fff4dc;overflow:hidden;text-align:center;font:600 17px/1.4 system-ui,sans-serif;touch-action:none}
+[hidden]{display:none!important}button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}button:focus-visible{outline:3px solid #fff;outline-offset:5px}
+#room,main,aside{position:absolute;inset:0;width:100%;height:100%}#room{overflow:visible;pointer-events:none}
+main{background:linear-gradient(#170f3077,transparent 28%,transparent 61%,#180f2eb8 80%,#180f2efa);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:clamp(18px,5vh,64px) 12px clamp(22px,6vh,80px);pointer-events:none}
+header,footer{width:100%}nav{position:absolute;top:max(env(safe-area-inset-top),16px);right:16px;display:flex;gap:9px;z-index:3}
+nav button,.back{border:1px solid #ffe4c44a;border-radius:50%;background:#241b40d6;width:44px;height:44px;display:grid;place-items:center}
+nav svg{width:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button{pointer-events:auto;transition:transform .15s,filter .15s}button:hover{filter:brightness(1.12)}button:active{transform:translateY(3px)}
+h1,h2{font: bold clamp(40px,min(9.3vh,10vw),112px)/1.05 Georgia,serif;letter-spacing:-.055em;margin:6px 0 0;text-shadow:0 5px 0 #211430,0 7px 28px #251334}em{color:#ffc678}
+small{font-size:12px;letter-spacing:.23em;text-transform:uppercase;color:#ffd492;font-weight:850}
+#quote{margin:6px auto 0;font:italic clamp(17px,2.5vh,26px)/1.25 Georgia,serif;text-shadow:0 2px 4px #231336}
+#prompt{font: bold clamp(21px,3.4vh,36px)/1.16 Georgia,serif;letter-spacing:-.02em;text-wrap:balance;text-shadow:0 2px 7px #201432}
+#hint{font-size:clamp(14px,1.95vh,20px);color:#efdded;min-height:1.45em;margin:6px auto 0;text-wrap:balance}
+.primary{background:linear-gradient(#ffdc94,#ffb857);border-radius:40px;border:2px solid #ffe1a2;color:#3e2031;box-shadow:0 5px #bb643b,0 10px 22px #130c2b85;padding:.68em 1.85em;font-size:clamp(18px,2.6vh,26px);font-weight:850;letter-spacing:-.03em;margin-top:2.5vh}
+#guide{display:block;margin:14px auto 0;padding:6px 14px;color:#f3d9cc;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+#score{display:flex;gap:14px;align-items:center;justify-content:center;margin:14px auto 0;font-size:clamp(13px,2.1vh,19px);font-weight:850;text-shadow:0 1px 3px #271936;font-variant-numeric:tabular-nums}
+#score span{width:6em;color:#ffcf84;text-align:right}#score span:last-child{color:#c7bcff;text-align:left}
+#rail{height:13px;width:min(36vw,310px);border:2px solid #261730;border-radius:12px;position:relative;background:#9384cf;box-shadow:0 0 0 1px #ffedcd6e}
+#meter{background:#ffbd64;border-radius:9px;height:100%;width:50%}
+#rail:after{content:"";position:absolute;top:-5px;bottom:-5px;left:50%;width:3px;background:#fff4dc;box-shadow:0 0 4px #301638}
+#verb{stroke:#23172f;stroke-width:7px;paint-order:stroke;stroke-linejoin:round}
+body.play h1{font-size:min(6.5vw,4.9vh)}
+@media(max-height:670px){body.play #quote{display:none}body.play header{padding-top:4px}body.play #score{margin-top:6px}}
+#timer{width:min(78%,410px);margin:18px auto 3vh;height:10px;background:#160f28;border:1px solid #fce2c366;border-radius:10px;overflow:hidden}
+#bar{height:100%;background:#ffcd79;transform-origin:left}
+aside{z-index:4;background:#160e2bba;display:grid;place-items:center;padding:14px;backdrop-filter:blur(7px)}
+article{background:#312748;border:1px solid #ffc98866;border-radius:28px;padding:clamp(20px,4vh,44px);max-width:480px;max-height:95dvh;overflow:auto;touch-action:pan-y;box-shadow:0 18px 55px #160f2c77}
+article h2{font-size:38px}article p{font-size:16px;font-weight:500;text-align:left;color:#f2e3ee}b{color:#ffcf81}
+.back{width:auto;border-radius:24px;font-size:14px;padding:0 16px}
+body.play footer{padding-bottom:2vh}
+@media(max-width:760px){main{padding-top:max(74px,9vh);padding-bottom:max(22px,6vh)}h1{font-size:min(11vw,7vh)}#hint{max-width:340px}nav button{width:39px;height:39px}#quote{max-width:330px}}
+@media(max-height:620px){main{padding:9px 8px 12px}h1,body.play h1{font-size:6.2vh}small{font-size:10px}#quote{font-size:15px;margin-top:3px}#score{margin-top:5px}#prompt{font-size:18px}#hint{font-size:13px;margin:1px auto}.primary{font-size:16px;padding:6px 19px;margin-top:7px}#guide{display:inline-block;margin:0}.back{position:fixed;left:8px;top:8px;height:34px;font-size:12px;padding:0 9px}#timer{margin:5px auto}nav{top:8px;right:8px}nav button{width:34px;height:34px}}
+</style>
+<svg id="room" xmlns="http://www.w3.org/2000/svg" viewBox="-360 -490 720 980" aria-label="Nova, a blue-eyed seal point cat, curled up on Brian’s pillow">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#211733"/><stop offset="1" stop-color="#675077"/></linearGradient>
+<pattern id="paper" width="66" height="66" patternUnits="userSpaceOnUse"><path d="M33 1Q34 10 39 11Q34 12 33 21Q32 12 27 11Q32 10 33 1" fill="#ffddbe" opacity=".14"/><circle cx="1" cy="45" r="1.7" fill="#fff1c4" opacity=".25"/></pattern>
+<radialGradient id="glow"><stop stop-color="#fff5a9"/><stop offset=".28" stop-color="#ffb45e" stop-opacity=".58"/><stop offset="1" stop-color="#f58857" stop-opacity="0"/></radialGradient>
+<linearGradient id="wood" x2=".1" y2="1"><stop stop-color="#ad6053"/><stop offset="1" stop-color="#4d2a41"/></linearGradient>
+<linearGradient id="quilt" x2=".35" y2="1"><stop stop-color="#ffe0b4"/><stop offset=".55" stop-color="#cda8b4"/><stop offset="1" stop-color="#867fa9"/></linearGradient>
+<radialGradient id="pillow" cx=".29" cy=".3" r=".8"><stop stop-color="#82719a"/><stop offset=".7" stop-color="#514777"/><stop offset="1" stop-color="#302a58"/></radialGradient>
+<radialGradient id="coat" cx=".28" cy=".25" r=".8"><stop stop-color="#ffe7b5"/><stop offset=".47" stop-color="#dca575"/><stop offset=".8" stop-color="#a26954"/><stop offset="1" stop-color="#70414a"/></radialGradient>
+<radialGradient id="seal" cx=".59" cy=".58" r=".63"><stop stop-color="#261c32"/><stop offset=".61" stop-color="#493041"/><stop offset="1" stop-color="#895041"/></radialGradient>
+<linearGradient id="feet" x2="0" y2="1"><stop stop-color="#815044"/><stop offset=".6" stop-color="#45293a"/><stop offset="1" stop-color="#26192f"/></linearGradient>
+<linearGradient id="ice" x2="0" y2="1"><stop stop-color="#417ab4"/><stop offset="1" stop-color="#98f6ff"/></linearGradient>
+<radialGradient id="shade"><stop stop-color="#27152e" stop-opacity=".75"/><stop offset="1" stop-color="#27152e" stop-opacity="0"/></radialGradient>
+<path id="spark" d="M0-17Q1-1 10 0Q1 1 0 17Q-1 1-10 0Q-1-1 0-17" fill="#ffdb85"/>
+<path id="pad" d="M-306-172Q-341-211-281-190C-154-217 152-213 281-180Q337-198 306-156C333-73 338 76 306 146Q350 201 287 173C117 220-127 208-282 176Q-347 201-310 152C-339 75-341-91-306-172Z"/>
+<g id="paw" fill="currentColor"><ellipse rx="13" ry="10" cy="6"/><ellipse rx="4" ry="6" cy="-5" cx="-13" transform="rotate(-28 -13 -5)"/><ellipse rx="4.5" ry="6" cy="-11" cx="-5"/><ellipse rx="4.5" ry="6" cy="-11" cx="5"/><ellipse rx="4" ry="6" cy="-5" cx="13" transform="rotate(28 13 -5)"/></g>
+<g id="eye"><path d="M-24-6Q-7-16 19-4Q22 18 1 17Q-16 16-24-6" fill="url(#ice)" stroke="#21162b" stroke-width="4"/><ellipse cx="3" cy="0" rx="9.5" ry="14" fill="#191526"/><circle cx="-2" cy="-5" r="4.7" fill="white"/><circle cx="8" cy="6" r="1.8" fill="#bbf7ff"/></g>
+<g id="ear"><path d="M-81-12Q-108-105-89-114Q-76-118-27-52" fill="url(#feet)" stroke="#332032" stroke-width="5"/><path d="M-75-39Q-93-89-86-98Q-78-96-49-61L-63-62L-59-53L-73-58Z" fill="#c07173"/></g>
+</defs>
+<rect x="-2600" y="-1700" width="5200" height="3400" fill="url(#wall)"/><rect x="-2600" y="-1700" width="5200" height="3400" fill="url(#paper)"/>
+<g transform="translate(618 -278)" stroke="#20193a" stroke-width="15"><rect x="-155" y="-320" width="310" height="566" fill="#283564"/><path fill="#ffdda2" stroke="none" d="M-65-121a54 54 0 1 0 74 69a60 60 0 0 1-74-69"/><g id="stars" stroke="none"/><path d="M0-320V246M-155 3H155M-169 248H169" fill="none"/><path fill="#504174" d="M111-320H216V245L130 245Q192 120 131 52Q48-98 111-320Z"/></g>
+<g fill="url(#wood)" stroke="#43253d" stroke-width="7"><path d="M-451 95V-201Q-435-302-272-294Q0-333 272-294Q435-302 451-201V95Z"/><path d="M-418 5V-187Q-403-266-276-261Q0-302 276-261Q403-266 418-187V5Z" fill="#603448" stroke="#cb8062" stroke-width="4"/>
+<g id="post"><rect x="-463" y="-234" width="44" height="580" rx="17"/><circle cx="-441" cy="-242" r="31"/></g><use href="#post" transform="scale(-1 1)"/></g>
+<g id="cord"><path d="M-455-254Q-274-132 0-256Q274-132 455-254" stroke="#362038" stroke-width="4" fill="none"/></g>
+<g id="table"><path d="M-801 102H-475V450H-801Z" fill="#633746" stroke="#3c2239" stroke-width="8"/><path d="M-785-14H-491L-464 93Q-466 121-484 121H-803Q-821 118-818 90Z" fill="url(#wood)" stroke="#43233b" stroke-width="7"/><rect x="-769" y="152" width="270" height="123" rx="10" fill="#814048"/><ellipse cx="-634" cy="210" rx="16" ry="10" fill="#efaf67"/></g><use href="#table" transform="scale(-1 1)"/>
+<g transform="translate(-626 41)"><ellipse cy="-157" rx="375" ry="394" fill="url(#glow)"/><ellipse rx="106" ry="24" fill="url(#shade)"/><ellipse rx="70" ry="19" fill="#543140"/><path d="M0-7V-195M49-146V-80" stroke="#f9b95d" stroke-width="7"/><circle cx="49" cy="-73" r="8" fill="#ffdc8e"/><path d="M-79-302Q0-327 79-302L120-154Q0-112-120-154Z" fill="#ffbf75"/><path d="M-41-310L-59-141Q0-130 59-141L41-310Z" fill="#ffdb8a"/><ellipse cy="-154" rx="120" ry="23" fill="#fff0ad"/></g>
+<g transform="translate(633 48) rotate(4)"><rect x="-99" y="-32" width="208" height="59" rx="7" fill="#194552"/><rect x="-90" y="-20" width="192" height="31" rx="6" fill="#f5bf92"/><rect x="-106" y="-54" width="200" height="34" rx="5" fill="#bb5360"/><path d="M-53-26V33L-42 22L-31 33V-26" fill="#efaa4b"/>
+<ellipse cx="60" cy="-118" rx="38" ry="30" stroke="#acafbd" stroke-width="15" fill="none"/><rect x="-57" y="-166" width="125" height="107" rx="31" fill="#f0d9be"/><ellipse cx="5" cy="-155" rx="62" ry="18" fill="#9e746f"/><ellipse cx="5" cy="-151" rx="54" ry="13" fill="#573348"/><use href="#paw" transform="translate(5 -102)" color="#af6466"/></g>
+<path d="M-440-90Q0-135 440-90L720 1400H-720Z" fill="url(#quilt)" stroke="#4a2b45" stroke-width="8"/>
+<g id="stitch" stroke="#906183" opacity=".33" stroke-width="3" fill="none"/>
+<ellipse cy="67" rx="410" ry="235" fill="url(#shade)"/>
+<g transform="rotate(-4) translate(0 12)"><use href="#pad" y="16" fill="#2a2148" stroke="#24193b" stroke-width="8"/><use href="#pad" fill="url(#pillow)" stroke="#d38f77" stroke-width="5"/><use href="#pad" transform="scale(.94 .92)" stroke="#ecb789" stroke-width="2" stroke-dasharray="9 7" fill="none"/>
+<path d="M-310-158Q-279-111-219-113L-296-133M305 145Q238 91 191 108L256 122M288-161L233-117L268-128M-299 142L-223 98L-263 130" fill="#322756" opacity=".55"/><g id="embroidery"/></g>
+<defs>
+  <linearGradient id="tee" x2=".85" y2=".4"><stop stop-color="#60537c"/><stop offset=".38" stop-color="#39334e"/><stop offset="1" stop-color="#201d35"/></linearGradient>
+  <radialGradient id="skin" cx=".25" cy=".34" r=".76"><stop stop-color="#ffdbab"/><stop offset=".64" stop-color="#f8ad83"/><stop offset="1" stop-color="#cb6b66"/></radialGradient>
+  <linearGradient id="blanket" x2=".12" y2="1"><stop stop-color="#8cb9c4"/><stop offset=".24" stop-color="#54819b"/><stop offset=".8" stop-color="#322e58"/></linearGradient>
+  <path id="bedcover" d="M-510 158Q-421 116-285 163T-34 165Q92 121 205 145T510 109L685 1030H-685Z"/>
+</defs>
+<g id="brian" stroke="#352038" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse rx="181" ry="210" fill="url(#shade)" stroke="none"/>
+  <g id="farArm">
+    <path d="M-6 57Q-136 43-154-24Q-167-71-100-118L-68-124L-55-90L-103-42Q-83-11-28-13Z" fill="url(#skin)"/>
+    <path fill="url(#tee)" d="M-8-11Q-39-17-64-25L-94 28Q-51 64 4 65Z"/>
+    <path stroke="#bf6c60" fill="none" stroke-width="3" d="M-116-22L-105-40"/>
+  </g>
+  <g id="shoulders">
+    <path fill="url(#tee)" d="M-72 279C-68 205-141 137-103 50Q-77-10-24-15L44-12Q126 0 143 138L167 298Z"/>
+    <path fill="#252036" stroke="none" d="M28 71Q-19 93-30 178L100 232L58 34L48 107Z"/>
+    <path fill="#b55e59" d="M-38-38L-43 6Q-28 56 26 27Q43 17 46-42Z"/>
+    <path fill="none" stroke="#827099" stroke-width="3" d="M-59 7Q-40 64 23 40"/>
+  </g>
+  <g id="head">
+    <path fill="#2d1c30" d="M-95-45Q-121-69-111-102Q-100-95-89-96Q-72-145-13-153L-25-168Q1-170 23-158Q72-163 83-122Q119-110 104-57L117-66Q124-33 88-13L97-9Q73 12 38 4L-69-42Z"/>
+    <path fill="url(#skin)" d="M-74-99Q-98-77-88-49Q-113-34-88-28C-86 9-52 24-14 18Q39 13 56-32L65-86Q11-146-74-99Z"/>
+    <path fill="#b66254" opacity=".43" stroke="none" d="M-86-28Q-34 6 1-44L36-29Q19 12-13 16Q-71 27-86-28"/>
+    <path fill="#302035" d="M-90-98Q-73-131-14-134Q61-152 80-84Q93-30 49-10L32-27L17-25L10-56Q-4-60-12-94Q-27-80-48-83L-45-96Q-62-82-86-82L-76-100Z"/>
+    <path stroke="#6c4653" stroke-width="5" fill="none" d="M-76-119Q-50-147-9-143M14-144Q50-149 68-118M9-104Q19-75 40-73"/>
+    <path fill="url(#skin)" d="M21-44Q43-70 55-47Q66-19 27-17"/>
+    <path fill="none" stroke="#a8524b" stroke-width="4" d="M34-40Q47-53 46-39L39-31M-62-53Q-75-34-61-35"/>
+    <path fill="none" stroke-width="7" id="brows" d="M-83-70Q-74-76-64-71M-49-72Q-33-81-16-70"/>
+    <g id="look" fill="#301c31" stroke="none">
+      <ellipse cx="-77" cy="-54" rx="5" ry="9"/><ellipse cx="-39" cy="-54" rx="7" ry="10"/>
+      <path fill="none" stroke="#a55156" stroke-width="3" d="M-45-40Q-37-36-29-40M-82-42L-75-40"/>
+    </g>
+    <path id="lips" d="M-63-18Q-50-12-38-19" fill="none"/>
+    <path stroke-width="2.5" stroke="#874551" d="M-66-5L-63-2M-55 3L-53 6M-38 1L-36 5M-17-4L-15-1M-5-14L-3-11M3-23L5-20"/>
+    <path fill="#292645" d="M-95-120Q-70-134-19-115L83-79L80-64L4-89Q-15-72-50-99Q-78-89-94-97Z"/>
+    <path stroke="#887099" stroke-width="3" fill="none" d="M-86-115Q-57-124-14-107"/>
+  </g>
+</g>
+<g id="covers" stroke="#28203e" stroke-width="6">
+  <use href="#bedcover" fill="url(#blanket)"/>
+  <path d="M-510 158Q-421 116-285 163T-34 165Q92 121 205 145T510 109" stroke="#bad4cd" stroke-width="12" fill="none"/>
+  <path d="M-495 183Q-421 141-285 188T-34 190Q92 146 205 170T495 134" stroke="#fff2ce" stroke-width="3" stroke-dasharray="9 8" fill="none"/>
+  <path fill="#344069" opacity=".5" stroke="none" d="M-215 185Q-115 239 3 197Q-89 272-215 185M156 185Q228 166 332 189L247 192L304 260Z"/>
+</g>
+<g id="nova">
+<g id="cat" stroke="#352136" stroke-width="5" stroke-linejoin="round">
+<g id="belly"><path d="M-148 61C-222-56-60-153 74-129C234-124 295 40 182 97Q54 166-148 61" fill="url(#coat)"/>
+<path d="M-109 44Q-38-80 99-15Q174 62 89 104Q-54 133-109 44" fill="#ffd8a3" stroke="none"/>
+<path d="M195 80C222-8 90-51 80 36Q77 65 44 80Q19 103 64 115L140 109" fill="url(#coat)"/>
+<path d="M83 73C45 42 10 67 19 95Q25 119 77 107" fill="url(#feet)"/></g>
+<g fill="none" stroke-linecap="round"><path id="tailEdge" stroke-width="43"/><path id="tail" stroke="#623949" stroke-width="33"/></g>
+<path d="M-104-10C-143 33-106 93-41 81Q-5 120 22 95Q45 63 8 51L-28 17" fill="url(#coat)"/>
+<path d="M-12 48C-62 48-51 93-26 105Q15 124 26 89Q34 51-12 48Z" fill="url(#feet)"/>
+<g id="face" transform="translate(-103 -33) rotate(-7)">
+<use href="#ear"/><use href="#ear" transform="scale(-1 1)"/>
+<path d="M-89-14C-92-103 80-114 93-14L99 12L91 10L97 27Q81 70 9 83Q-60 82-95 40L-88 33L-100 21L-91 20Z" fill="url(#coat)"/>
+<path d="M-69-23Q-39-46-12-26L0-38L14-25Q61-48 76-10Q101 42 30 70Q-24 90-71 43Q-95 5-69-23" fill="url(#seal)" stroke="none"/>
+<g id="eyes"><use href="#eye" x="-37"/><use href="#eye" transform="translate(37) scale(-1 1)"/></g>
+<path d="M-54-25L-38-30M54-25L39-29" stroke="#efba85" opacity=".6" stroke-linecap="round"/>
+<g fill="#75505a" stroke="none" opacity=".75"><ellipse cx="-14" cy="39" rx="22" ry="14"/><ellipse cx="14" cy="39" rx="22" ry="14"/></g>
+<path d="M-11 28Q0 24 11 28Q0 44-11 28M0 37V43Q-6 50-16 47M0 43Q7 49 16 47" fill="#281529" stroke="#211529" stroke-width="3.6" stroke-linecap="round"/>
+<path id="mouth" d="M-10 48Q0 71 11 48Z" fill="#ed9286" opacity="0"/>
+<g id="whisker" fill="none" stroke="#ffebd0" stroke-width="2" stroke-linecap="round" opacity=".86"><path d="M37 34Q88 28 120 33M36 41Q85 41 117 56M34 46Q67 51 94 68"/></g><use href="#whisker" transform="scale(-1 1)"/></g>
+</g></g>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <g id="reach">
+    <path id="arm" fill="none" stroke="#342037" stroke-width="58"/>
+    <path id="armSkin" fill="none" stroke="#f3a07b" stroke-width="48"/>
+    <path id="sleeve" fill="none" stroke="#33203b" stroke-width="90"/>
+    <path id="fabric" fill="none" stroke="url(#tee)" stroke-width="80"/>
+    <g id="hand" stroke="#47233a" stroke-width="4">
+      <path fill="url(#skin)" d="M-22 26Q-36 16-40-6L-49-23Q-52-38-38-33L-25-20V-44Q-22-59-11-50Q-7-68 6-53Q22-56 20-39Q32-45 34-30L33 3Q32 17 21 26"/>
+      <path d="M-11-50V-24M6-53V-27M20-40V-21M-25-20Q-12-16-9-7" fill="none" stroke-width="3"/>
+    </g>
+  </g>
+  <g id="swat" stroke="#322039">
+    <path id="leg" stroke-width="53" fill="none"/>
+    <path id="fur" stroke-width="44" stroke="#d59e70" fill="none"/>
+    <g id="mitt" stroke-width="4">
+      <ellipse rx="38" ry="32" fill="url(#feet)"/>
+      <path d="M26-20L14-13M36-3L19-1M30 16L18 11" fill="none" stroke-width="3"/>
+    </g>
+  </g>
+</g>
+<g id="impact" visibility="hidden" fill="#ffdf92"><use href="#spark" x="40" y="-12"/><use href="#spark" x="-24" y="-43"/><use href="#spark" x="-38" y="20"/></g>
+<g id="cue" visibility="hidden">
+<circle r="60" fill="#26173522" stroke="#291531" stroke-width="15"/>
+<circle id="ring" r="60" fill="none" stroke-width="9" pathLength="100" stroke-dasharray="100"/>
+<g id="snack" fill="#ffa74e" stroke="#fbd484" stroke-width="4" transform="translate(0 -13)"><path d="M-32-15L-15-6Q10-28 33 0Q12 24-15 7L-32 16Z"/><circle cx="18" cy="-3" r="3" stroke="none" fill="#633543"/></g>
+<text id="verb" y="10" fill="#fff4df" font-size="26" font-weight="900" text-anchor="middle"></text></g>
+</svg>
+<main><header><small id="label">✦　 Nova’s bedtime　 ✦</small><h1 id="title">I Was Here <em>First</em></h1><div id="quote">“Nova. Please.”</div><div id="score" hidden><span id="novaShare"></span><div id="rail"><div id="meter"></div></div><span id="brianShare"></span></div></header>
+<footer><div id="prompt">Brian wants his spot back.</div><div id="hint" aria-live="polite">Keep more than half the pillow to win.</div>
+<div id="timer" hidden><div id="bar"></div></div>
+<button id="start" class="primary">Defend my spot　▶</button><button id="guide">How to play</button></footer></main>
+<nav><button id="back" class="back" hidden>Back to bed</button><button id="sound" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="wave"/></svg></button><button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5V19M16 5V19"/></svg></button></nav>
+<aside hidden id="panel"><article><small>Nova’s playbook</small><h2 id="panelTitle">How to play</h2>
+<p>Brian keeps inching in. Push him back and keep <b>more than half the pillow</b> when the third round ends. Take 85% for a perfect win.</p>
+<p><b>Swat</b> · Tap Brian’s hand.<br><b>Hold</b> · Press Nova until she goes limp.<br><b>Swipe</b> · Drag in the arrow’s direction to pull the duvet back.<br><b>Stretch</b> · Tap the opening to fill it.</p>
+<p><b>Wait</b> · Ignore a fake reach. Resist the treat, too. One bite and Brian gets the bed!</p>
+<p>Use touch or a mouse. On a keyboard, use <b>Space</b> for taps and holds, <b>← →</b> to swipe and <b>P</b> to pause.</p>
+<button id="resume" class="primary">Got it</button></article></aside>
+<script>
+const $ = id => document.getElementById(id), embedded = parent !== window;
+const rounds = [
+  ["Negotiation", "Just a little room?", ["swat","swat","swat","swat"]],
+  ["Eviction proceedings", "How can one cat weigh this much?", ["hold","swipe","fake","swat","stretch"]],
+  ["Brian has work tomorrow", "That’s my whole pillow, Nova.", ["swat","swipe","hold","stretch","treat","swat"]]
+];
+const T = {swat:["SWAT","Tap Brian’s hand","Nice swat!"],hold:["HOLD","Hold the ring to go limp","Immovable."],swipe:["","Swipe against the pull","Duvet reclaimed!"],stretch:["TAP","Tap the gap to stretch","Every inch is yours."],fake:["WAIT","Fake reach! Don’t tap.","Didn’t fall for it."],treat:["WAIT","Ignore the treat!","Such restraint."]};
+const spark = (x,y,size) => '<use href="#spark" transform="translate('+x+' '+y+') scale('+size+')"/>';
+for(let i=0;i<18;i++){
+  const x=(i%9)*55, y=-254+121*x/455*(1-x/455)+3, side=i<9?-1:1;
+  $("cord").innerHTML+='<g transform="translate('+side*x+' '+y+')"><circle r="34" fill="url(#glow)"/><circle r="6" fill="#fff4b4"/></g>';
+}
+for(let i=0;i<24;i++) $("stars").innerHTML+=spark(i*83%286-143,i*57%402-230,.22+i%4*.08);
+for(let i=0;i<16;i++) $("embroidery").innerHTML+=spark((i%2?1:-1)*(202+i*43%85),i*89%304-148,.38+i%5*.12);
+for(let i=-6;i<=6;i++) $("stitch").innerHTML+='<path d="M'+i*95+' -50l580 760M'+i*95+' -50l-580 760"/>';
+let muted=new URLSearchParams(location.search).get("sound")==="0", audio;
+function speaker(){
+  $("wave").setAttribute("d",muted?"M16 9L22 15M22 9L16 15":"M16 8Q20 12 16 16M19 4Q26 12 19 20");
+  $("sound").ariaLabel=muted?"Unmute":"Mute";
+}
+function sound(from,to,duration,volume=.07){
+  if(muted||!window.AudioContext)return;
+  audio??=new AudioContext(); if(audio.state==="suspended") audio.resume();
+  const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
+  o.type=to<210?"triangle":"sine";o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration);
+  g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+duration);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+duration);
+}
+speaker();$("sound").onclick=()=>{muted=!muted;speaker();sound(440,720,.2)};
+// Both actors and the meter follow the same share of the pillow.
+const bed = {
+  share: .5, from: .5, change: 0, seconds: 0,
+  start() {
+    this.share = this.from = .5;
+    this.change = 0;
+  },
+  tick(dt) {
+    this.seconds = Math.max(0, this.seconds - dt);
+    if (phase==="cue") this.share = Math.max(.06, this.share - [.032, .042, .05][round] * dt);
+  },
+  push(ok) {
+    this.from = this.share;
+    const gain = {swat:.081, hold:.112, swipe:.099, stretch:.11, fake:.058, treat:.066};
+    // Brian braces at the edge. Nova has more leverage when she’s cornered.
+    const leverage = 1.35 - this.share;
+    this.change = ok ? gain[move]*leverage : move === "treat" ? .14 - this.share : -.083;
+  },
+  settle(progress) {
+    this.share = Math.min(.94, Math.max(.06, this.from + this.change * progress));
+  },
+  get percent() { return Math.round(this.share*100); },
+  get result() {
+    if (move === "treat" && !won) return "bribed";
+    return this.percent >= 85 ? "perfect" : this.percent > 50 ? "won" : "lost";
+  }
+};
+const clamp = t => Math.min(1, Math.max(0,t));
+const ease = t => (t=clamp(t), t*t*(3-2*t));
+const mix = (a,b,t) => a+(b-a)*t;
+const faceX = share => -201+278*share;
+const reactionTime = .77;
+let approach=0, leanAtContact=0;
+let phase="ready",round,index,deck,move,left,duration,elapsed=0,held=null,paused=false,dir=1,x=0,y=0,won,ending;
+const pick = list=>list[Math.floor(Math.random()*list.length)];
+function startRound(){
+  phase="intro";left=1.75;index=0;
+  bed.seconds=[8,11,14][round];
+  const [name,line,moves]=rounds[round];
+  deck=moves.slice();
+  // Teach each new move first. Cycle the deck for fast players.
+  for(let i=deck.length-1;i>1;i--){
+    const j=1+Math.floor(Math.random()*i);
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+  $("title").textContent=name;$("quote").textContent="“"+line+"”";
+  $("prompt").textContent=["Keep more than half the pillow","Hold, swipe and stretch","Watch for bribes"][round];
+  $("hint").textContent=["Swat his hand before he settles in","Leave fake reaches alone.","One treat and the bed is his."][round];
+  $("timer").hidden=true;sound(330+round*110,660+round*110,.4);
+}
+function cue(){
+  phase="cue";move=deck[index++ % deck.length];dir=pick([-1,1]);held=null;
+  const cheek=faceX(bed.share);
+  // Keep the target still and within a paw's reach as Brian creeps closer.
+  x=cheek+pick([60,103,150]);
+  y=pick([22,70,118]);
+  if(move==="stretch"){x=cheek+102;y=-106}
+  if(move==="hold"){x=cheek-89;y=35}
+  if(move==="swipe"){x=cheek+52-dir*74;y=146}
+  duration=left=[1.48,1.56,1.18][round]+(move==="hold" ? .38 : 0);
+  const wait=move==="treat"||move==="fake", swipe=move==="swipe";
+  $("prompt").textContent=T[move][1]+(swipe?(dir>0?" →":" ←"):"");
+  $("hint").textContent=wait?"Hands off until the ring runs out":swipe?"Drag from the ring or use an arrow key":move==="hold"?"Press and hold here or hold Space":"Tap the ring or press Space";
+  $("snack").style.display=move==="treat"?"":"none";
+  $("verb").textContent=swipe?(dir>0?"→":"←"):T[move][0];
+  $("verb").setAttribute("y",swipe?18:-75);
+  $("verb").setAttribute("font-size",swipe?65:26);
+  $("ring").setAttribute("stroke",wait?"#ff857c":move==="hold"?"#a6e9ff":"#ffcd72");
+  $("cue").setAttribute("visibility","visible");$("timer").hidden=false;
+  sound(wait?400:530,wait?190:760,.13);
+}
+function resolve(ok){
+  approach=ease((duration-left)/.21);
+  leanAtContact=1-clamp(left/duration);
+  phase="feedback";won=ok;left=reactionTime;held=null;
+  $("cue").setAttribute("visibility","hidden");$("timer").hidden=true;
+  bed.push(ok);
+  $("prompt").textContent=ok?T[move][2]:move==="treat"?"Crunch.":"Brian gains an inch.";
+  $("hint").textContent=ok?pick(["“Really, Nova?”","“Please.”","“That’s my side.”","“Unbelievable.”"]):"Mrrrrow!";
+  sound(ok?580:325,ok?1030:131,.29);
+}
+function finish(){
+  phase="end";ending=bed.result;
+  const [title,detail,line]={
+    perfect:["All yours.","Nova stretches across the whole pillow.","“I’ll take these six inches, then.”"],
+    won:["Pillow secured!","Brian squeezes in around you.","“I guess we’re sharing.”"],
+    lost:["The royal eviction","One gentle nudge. One very loud complaint.","“Goodnight, Nova.”"],
+    bribed:["Bought for a biscuit","Brian gets the pillow. You get the treat.","“That was easy.”"]
+  }[ending];
+  $("title").textContent=title;$("quote").textContent=line;$("label").textContent="✦　"+bed.percent+"% of the pillow　✦";
+  $("prompt").textContent=detail;$("hint").textContent=ending==="lost"?"You turn your back and fall asleep.":"";
+  $("back").hidden=true;
+  $("start").textContent=embedded?"Back to bed":"Play again　↻";
+  $("start").hidden=$("guide").hidden=false;$("pause").hidden=true;
+  if(ending==="lost")sound(550,198,.68,.17);
+}
+function leave(){
+  parent.postMessage({type:"nova-bed",ending:ending||"lost",muted},"*");
+}
+$("back").hidden=!embedded;$("back").onclick=leave;
+$("start").onclick=()=>{
+  if(embedded&&ending)return leave();
+  ending=move=null;round=0;bed.start();
+  document.body.classList.add("play");
+  $("start").hidden=$("guide").hidden=true;$("pause").hidden=$("score").hidden=false;
+  startRound();
+};
+function panel(show){
+  paused=show;held=null;
+  const playing=$("start").hidden;
+  $("panelTitle").textContent=playing?"Paws for a moment":"How to play";
+  $("resume").textContent=playing?"Resume":"Got it";
+  $("panel").hidden=!show;
+  document.querySelector("main").inert=document.querySelector("nav").inert=show;
+  if(show)$("resume").focus();
+}
+$("pause").onclick=$("guide").onclick=()=>panel(true);
+$("resume").onclick=()=>panel(false);
+function pause(){if($("start").hidden)panel(true)}
+window.onblur=pause;
+window.onmessage=e=>{if(embedded&&e.source===parent&&e.data==="pause")pause()};
+document.onvisibilitychange=()=>{if(document.hidden)pause()};
+const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($("room").getScreenCTM().inverse());
+function press(id,p){
+  if(phase!=="cue"||paused||held)return;
+  if(p&&Math.hypot(x-p.x,y-p.y)>86)return;
+  if(move==="hold"||move==="swipe"){
+    held={id,x:p?.x,time:0};
+  }else resolve(move==="swat"||move==="stretch");
+}
+function release(id){
+  if(held?.id===id)held=null;
+}
+window.onpointerdown=e=>{
+  if(e.target.closest("button,aside")||e.button!==0)return;
+  press(e.pointerId,point(e));
+};
+window.onpointermove=e=>{
+  if(held?.id!==e.pointerId)return;
+  const p=point(e),dx=p.x-held.x;
+  if(move==="swipe"&&Math.abs(dx)>48)resolve(dx*dir>0);
+  if(move==="hold"&&Math.hypot(p.x-x,p.y-y)>98)release(e.pointerId);
+};
+window.onpointerup=window.onpointercancel=e=>release(e.pointerId);
+window.onkeydown=e=>{
+  if(e.repeat)return;
+  if(e.code==="Escape"||e.code==="KeyP")return paused?panel(false):pause();
+  if(paused||phase!=="cue")return;
+  if(e.code==="Space"){e.preventDefault();if(move!=="swipe")press("key")}
+  if(move==="swipe"&&["ArrowLeft","ArrowRight"].includes(e.code))resolve((e.code==="ArrowLeft"?-1:1)===dir);
+};
+window.onkeyup=e=>{if(e.code==="Space")release("key")};
+function advance(dt){
+  elapsed+=dt;
+  if(phase==="ready"||phase==="end")return;
+  if(phase!=="intro")bed.tick(Math.min(dt,Math.max(0,left)));
+  left-=dt;
+  if(phase==="cue"){
+    if(move==="hold"&&held){
+      held.time+=dt;
+      if(held.time>=.62)return resolve(true);
+    }
+    const ratio=clamp(left/duration);
+    $("bar").style.transform="scaleX("+ratio+")";
+    $("ring").setAttribute("stroke-dashoffset",100*(move==="hold"&&held?1-held.time/.62:ratio-1));
+    if(left<=0)resolve(move==="fake"||move==="treat");
+  }else if(phase==="feedback"){
+    // The paw reaches the hand at 0.14 s. Only then does Brian give ground.
+    bed.settle(ease((reactionTime-left-.14)/.43));
+    if(left>0)return;
+    if(move==="treat"&&!won)finish();
+    else if(bed.seconds>0)cue();
+    else if(round<2){round++;startRound()}
+    else finish();
+  }else if(left<=0)cue();
+}
+const transform = (id,value) => $(id).setAttribute("transform",value);
+const shift = (x,y) => "translate("+x+" "+y+")";
+function stroke(ids,path){
+  for(const id of ids)$(id).setAttribute("d",path);
+}
+function draw(){
+  const feedback = phase==="feedback", active = phase==="cue";
+  const t = feedback ? reactionTime-left : 0;
+  const hit = feedback && won && move==="swat";
+  const reach = active ? ease((duration-left)/.21) :
+    feedback ? mix(approach,1,ease(t/.14))*(1-ease((t-.14)/.37)) : 0;
+  const recoil = hit ? Math.sin(Math.PI*clamp((t-.14)/.51)) : 0;
+  const bat = hit ? ease(t/.14)*(1-ease((t-.22)/.33)) : 0;
+  const heavy = move==="hold" ? (held ? clamp(held.time/.62) : won ? reach : 0) : 0;
+  const pull = move==="swipe" ? (feedback&&won ? dir*66*Math.sin(Math.PI*t/reactionTime) : -dir*30*reach) : 0;
+  const stretch = ending==="perfect" ? 1 : move==="stretch" && won ? reach : 0;
+  const lean = active ? 1-clamp(left/duration) : feedback ? leanAtContact*(1-ease((t-.14)/.45)) : 0;
+  const breath = Math.sin(elapsed*2.6);
+  const share = bed.share, percent=bed.percent;
+  if(phase!=="ready"){
+    $("novaShare").textContent="Nova "+percent+"%";
+    $("brianShare").textContent=(100-percent)+"% Brian";
+    $("meter").style.width=percent+"%";
+    if(!ending)$("label").textContent="Round "+(round+1)+" of 3　·　"+(bed.seconds>0?Math.ceil(bed.seconds)+"s":"Last move");
+  }
+
+  // Brian curls his shoulders toward the open space and ducks as he reaches.
+  const curled=clamp((share-.38)*2), startled=recoil>.18;
+  const squeezed=ending==="lost"||ending==="bribed";
+  const bx=-8+share*316+recoil*49-lean*16, by=breath*2+lean*18-recoil*20+(squeezed?18:0);
+  const angle=-9-curled*16-lean*11+recoil*35-(squeezed?16:0);
+  transform("brian",shift(bx,by));
+  transform("farArm","rotate("+(-7*lean+9*recoil)+" -28 18)");
+  transform("head","rotate("+angle+" 0 0)");
+  transform("shoulders","rotate("+(-15*curled+recoil*12+reach*4*Math.sin(elapsed*9))+")");
+  const blink=ending||elapsed%4.25>4.06;
+  transform("brows",shift(0,startled?-9:lean*5-breath*2));
+  transform("look",shift(0,-54)+" scale(1 "+(blink?.12:startled?1.38:1-.43*lean)+") translate(0 54)");
+  stroke(["lips"],startled?"M-62-18Q-54-34-42-18Q-50-4-62-18":share>.56?"M-64-15Q-52-25-40-16":"M-63-18Q-50-10-38-21");
+  transform("covers",shift(pull,breath*2-6*lean));
+  // Keep Nova's face round while her body stretches across the pillow.
+  const cx=faceX(share)+18*bat+stretch*32+(squeezed?23:0), cy=-40+heavy*32+breath*3-8*bat;
+  const width=.43+share*.68, height=.82-.13*heavy+.02*breath;
+  const trunk=cx-103*width;
+  const turn=squeezed?shift(trunk*2,0)+" scale(-1 1)":"";
+  transform("nova",turn);
+  transform("cat",shift(trunk,22)+" scale("+(-width)+" "+height+")");
+  transform("face",shift(-103,(cy-22)/height)+" scale("+(.86/width)+" "+(.86/height)+") rotate("+(-5-12*bat+9*heavy)+")");
+  transform("eyes","scale(1 "+(ending||elapsed%4.6>4.46||heavy>.6?.08:1-.55*stretch)+")");
+  $("mouth").setAttribute("opacity",feedback&&!won?reach:0);
+  const flick=Math.sin(elapsed*(2+(round||0)))*(13+9*(round||0));
+  stroke(["tailEdge","tail"],"M207 36C311 151 76 135 0 145Q-76 157 -133 "+(135+flick));
+
+  // The hand and the ring share a contact point. Retreat through a bent elbow.
+  const trying=move==="stretch"?0:reach;
+  const hx=mix(bx-84,x,trying)+recoil*45+pull*.4;
+  const hy=mix(by+113,y,trying)-heavy*8;
+  const elbowX=bx+76-trying*28, elbowY=by+156-trying*24;
+  const arm="M"+(bx+74)+" "+(by+59)+" Q"+(bx+124)+" "+(by+119)+" "+elbowX+" "+elbowY;
+  stroke(["arm","armSkin"],arm+" Q"+(elbowX-16)+" "+(elbowY+35)+" "+hx+" "+hy);
+  stroke(["sleeve","fabric"],"M"+(bx+65)+" "+(by+44)+" Q"+(bx+88)+" "+(by+66)+" "+(bx+88)+" "+(by+92));
+  transform("hand",shift(hx,hy)+" rotate("+(-74+trying*15+recoil*31)+") scale(.84)");
+  const px=mix(cx+28+stretch*25,x-36+recoil*34,bat),py=mix(84-24*heavy,y+5,bat);
+  transform("swat",turn);
+  stroke(["leg","fur"],"M"+(cx-44)+" 72 Q"+(cx-5)+" "+(99-45*bat)+" "+px+" "+py);
+  transform("mitt",shift(px,py)+" rotate("+(-bat*24)+")");
+  const burst=Math.sin(Math.PI*clamp((t-.13)/.33));
+  $("impact").setAttribute("visibility",burst>0&&won&&move!=="treat"&&move!=="fake"?"visible":"hidden");
+  if(burst>0)transform("impact",shift(x,y)+" scale("+burst*1.65+")");
+  if(active)transform("cue",shift(x,y));
+}
+let last=performance.now();
+function frame(t){
+  if(!paused){advance(Math.min(.08,(t-last)/1000));draw()}
+  last=t;requestAnimationFrame(frame);
+}
+frame(last);
+</script></html>

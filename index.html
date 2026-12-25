@@ -9388,7 +9388,7 @@ function createPlayback(s) {
   function interrupted(input) {
     return input.x || input.z || s.target || s.house.target || s.house.travel ||
       s.leap || s.task?.cross || s.carrier || s.pursued() || s.household.emergency ||
-      s.rescue.missing || s.rescue.active;
+      s.rescue.missing || s.rescue.active || s.house.night?.canDefend;
   }
   function advance(dt, input, tick) {
     if (rate > 1 && interrupted(input)) set(1);
@@ -14621,12 +14621,13 @@ const bedtimeJobs = {
   scoopLeft: ["office", 1.22, 3.312, -Math.PI / 2, "scoop", "Scoop the first box"],
   scoopRight: ["office", 1.22, 2.602, -Math.PI / 2, "scoop", "Scoop the second box"],
   collectCat: ["living", 7.2, 2.3, 0, "catch", "Pick up Epsilon"],
+  nudge: ["bedroom", 3, 3.32, Math.PI, "catch", "Negotiate with Nova"],
   tuckIn: ["bedroom", 3.14, 0.9, 0, "catch", "Set Epsilon on Eylem"],
 };
 
 function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown }) {
   const stages = ["brush", "scoopLeft", "scoopRight", "eylemBed", "collectCat", "tuckIn",
-    "brianBrush", "brianBed", "nova", "masks", "sleep"];
+    "brianBrush", "nudge", "brianBed", "nova", "masks", "sleep"];
   const cat = name => s.cats.find(c => c.name === name).inside;
   const visitOf = c => c === h.p ? h.task : c.job;
   const resting = (a, id) => a.goal === id && a.phase === "busy";
@@ -14639,6 +14640,13 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
   const anchor = (c, late) => bed(1.44, late ? 2.56 : orange(c) ? 1.64 : 2.2, 0);
   const napId = c => orange(c) ? "sleepOnEylem" : "sleepBesideEylem";
   let stage, day, elapsed, waiting, fade, following, missedPickup;
+  let novaPending, outcome, scoot;
+  const holdsSpot = () => {
+    const m = visitOf(cat("Nova"));
+    return m?.a.night && m.sleeping;
+  };
+  const defending = () => stage === "nudge" && !outcome && resting(s.brian.inside, "nudge") &&
+    holdsSpot() && h.p.name === "Nova";
   function enter(next) {
     stage = next;
     elapsed = waiting = 0;
@@ -14650,19 +14658,27 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
     fade = 0;
     following = true;
     missedPickup = false;
+    novaPending = true;
+    outcome = null;
+    scoot = 0;
     if (!bedtime(s.sky)) return;
     if (saved?.day === day && stages.includes(saved.stage)) {
       missedPickup = saved.missedPickup === true;
+      novaPending = saved.novaPending ?? !["sleep", "masks"].includes(saved.stage);
+      if (["won", "perfect", "lost", "bribed"].includes(saved.outcome)) outcome = saved.outcome;
       // A save during the carry resumes from the last safe floor position.
       enter(saved.stage === "tuckIn" ? "collectCat" : saved.stage);
       elapsed = Number.isFinite(saved.elapsed) ? clamp(saved.elapsed, 0, 60) : 0;
     } else if (s.sky.hour < 6 || s.sky.hour >= 23) enter("sleep");
-    if (stage === "sleep") fade = 1;
+    if (stage === "sleep") {
+      fade = 1;
+      if (saved?.day !== day) novaPending = false;
+    }
   }
   function routine(eylem) {
     if (eylem) return ["brush", "scoopLeft", "scoopRight"].includes(stage)
       ? stage : "eylemBed";
-    if (stage === "collectCat" || stage === "tuckIn") return stage;
+    if (stage === "collectCat" || stage === "tuckIn" || stage === "nudge") return stage;
     if (stage === "brianBrush") return "brush";
     return ["brianBed", "nova", "masks", "sleep"].includes(stage) ? "brianBed" : "grayTV";
   }
@@ -14711,6 +14727,30 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
       start(eps, "walk", true);
     }
   }
+  function joinFamily(nova) {
+    if (!novaPending || nova.floor < 0 || s.social || s.rescue.active) return;
+    const m = visitOf(nova);
+    // On some evenings she gets a head start while Brian is still up.
+    const early = day % 3 === 1 && !missedPickup && ["tuckIn", "brianBrush"].includes(stage);
+    const ready = early || (stage === "nova" && elapsed > 0.8) || stage === "masks" || stage === "sleep";
+    if (m?.a.night) novaPending = false;
+    else if (ready && free(nova)) {
+      novaPending = false;
+      start(nova, "walk");
+    } else if (ready && m?.inCarton) h.parcel.spring(nova);
+    else if (ready && m?.landed && m.a.id === "jumpTable" && !m.next && !m.leaving) hopDown(m);
+    else if (m?.sleeping && !m.roll && (ready || m.lap === s.human.inside ||
+        (m.lap && stage === "brianBrush"))) {
+      m.settledForBed = m.settled || h.familyVisit(m);
+      hopDown(m);
+    }
+  }
+  function decide(result) {
+    outcome = result;
+    if (result === "bribed") h.feeding.eat("Nova", "treats");
+    else if (result === "lost") play("Nova", null, cat("Nova"));
+    signal("save");
+  }
   function tick(dt) {
     const e = s.human.inside, b = s.brian.inside;
     if (!bedtime(s.sky)) {
@@ -14723,6 +14763,7 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
     }
     elapsed += dt;
     const eps = cat("Epsilon"), nova = cat("Nova");
+    joinFamily(nova);
     if (missedPickup && stage !== "eylemBed") joinBrian(eps, b);
     if (stage === "sleep") {
       fade = clamp(fade + dt / 1.8);
@@ -14734,23 +14775,31 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
     }
     const timeForBed = s.sky.hour >= 22.5 || s.sky.hour < 6;
     if (stage === "nova") {
-      if (!waiting && free(nova)) {
-        start(nova, "walk");
-        waiting = 1;
-      }
       const m = visitOf(nova);
       const late = visitOf(eps);
       if (elapsed < 38 && ((m?.a.night && !m.sleeping) ||
           (onBrian(late) && !late.sleeping) || (missedPickup && late?.leaving))) return;
-      if (m?.sleeping || elapsed > 5) enter("masks");
+      if (holdsSpot() || elapsed > 5) enter("masks");
       return;
     }
     if (stage === "brianBed") {
       if (resting(b, stage)) enter("nova");
       return;
     }
+    if (stage === "nudge") {
+      if (!holdsSpot()) return enter("brianBed");
+      if (!resting(b, stage)) return;
+      if (!outcome && b.age >= (defending() ? 9 : 1.5)) decide("lost");
+      if (outcome) {
+        scoot += dt;
+        const reach = Math.sin(Math.PI * clamp(scoot / 1.65));
+        b.pickup = { height: 0.85, forward: 0.43 + 0.25 * reach, grip: reach, reach: reach * 0.65 };
+        if (scoot > 1.7) enter("brianBed");
+      }
+      return;
+    }
     if (stage === "brianBrush") {
-      if (resting(b, "brush") && b.age >= 3) enter("brianBed");
+      if (resting(b, "brush") && b.age >= 3) enter(holdsSpot() ? "nudge" : "brianBed");
       return;
     }
     if (stage === "collectCat" || stage === "tuckIn") {
@@ -14795,9 +14844,14 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
     const late = onBrian(visitOf(cat("Epsilon")));
     // Epsilon stays on Brian’s side on nights he walked up himself.
     const left = orange(c) !== late;
+    if (!step && !orange(c)) {
+      if (["tuckIn", "brianBrush", "nudge"].includes(stage) && !outcome) return bed(3, 2.56, 0.78);
+      if (outcome === "perfect" || outcome === "won") return bed(3, 2.37, 0.86);
+      return bed(2.94, late ? 2.02 : 2.18, 0.86);
+    }
     if (!step && late && orange(c)) return bed(2.99, 2.56, 1.069);
-    if (!step) return orange(c) && s.human.inside.action === "doze"
-      ? bed(2.99, 1.64, 1.069) : bed(2.99, orange(c) ? 1.45 : 2.12, 0.811);
+    if (!step) return s.human.inside.action === "doze"
+      ? bed(2.99, 1.64, 1.069) : bed(2.99, 1.45, 0.811);
     const side = left ? -1 : 1;
     return bed(step === 1 ? 2.52 : 2.13 + 0.06 * ((day + step + Number(left)) % 3),
       2.1 + side * (step === 1 ? 0.32 : step === 2 ? 0.58 : 0.33), step === 1 ? 0.985 : 0.891);
@@ -14910,14 +14964,23 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
     c.yaw = moving ? dir(from, target) : orange(c) ? 1.36 : -1.25;
     c.speed = moving ? 0.46 : 0;
     if (moving) c.stride += dt * 9;
-    pose(c, moving ? "walk" : "sleep");
+    const protesting = !orange(c) && stage === "nudge" && outcome === "lost" && scoot < 0.65;
+    if (!orange(c) && !moving && outcome === "perfect" && !position(c)) c.yaw = Math.PI;
+    pose(c, protesting ? "meow" : moving ? "walk" : "sleep");
     return false;
   }
   return {
     tick, routine, pickupPoint, visit, reset,
-    leave() { following = false; },
+    leave() {
+      following = false;
+      if (stage && h.p.name === "Nova") novaPending = false;
+    },
+    get canDefend() { return defending(); },
+    resolveSpot(result) { if (defending()) decide(result); },
+    get brianOffset() { return outcome === "perfect" ? 0.27 : outcome === "won" ? 0.2 : 0; },
     get focus() {
       if (!stage || h.floor !== 1 || h.travel || h.target || h.waiting || h.departing) return;
+      if (stage === "nudge" && holdsSpot()) return { bed: true, at: bed(3, 2.43, 0.85) };
       const watchingFromSofa = h.p.name === "Nova" && h.onSofa(h.task) && fade < 1;
       if (!h.task?.a.night && !watchingFromSofa && (!following || !free(h.p) || stage === "sleep")) return;
       const e = s.human.inside, b = s.brian.inside;
@@ -14941,13 +15004,13 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
       if (!stage) return;
       const m = visitOf(cat("Epsilon"));
       const pending = missedPickup || (onBrian(m) && m.mode === "walk");
-      return { stage, elapsed, day, missedPickup: pending || undefined };
+      return { stage, elapsed, day, novaPending, outcome, missedPickup: pending || undefined };
     },
     get scheduled() { return !!stage && stage !== "sleep"; },
     get dark() { return fade === 1; },
     get fade() { return fade || 0; },
     get mask() { return stage === "sleep" ? 1 : stage === "masks" ? smoothStep((elapsed - 1.9) / 1.55) : 0; },
-    waitingFor: c => (missedPickup && orange(c)) || stage && stage !== "sleep" && stage !== "masks" &&
+    waitingFor: c => (stage && novaPending && !orange(c)) || (missedPickup && orange(c)) || stage && stage !== "sleep" && stage !== "masks" &&
       (!orange(c) || !["brianBrush", "brianBed", "nova"].includes(stage)),
     resume(c, data) {
       if (!stage || c.floor < 0) return false;
@@ -14960,7 +15023,8 @@ function createBedtime(s, h, { pose, play, signal, setFloor, stairStep, hopDown 
         start(c, "wait");
         return true;
       }
-      if (!orange(c) && stage === "nova" && data.comingToBed) {
+      if (!orange(c) && data.comingToBed) {
+        novaPending = false;
         start(c, "walk");
         return true;
       }
@@ -15821,7 +15885,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
       return schedule(a, { id, dest: feet, feet, yaw, anim: "catch", sit: 0 }, immediate);
     }
     const [room, x, z, yaw, anim, , approach] = houseJobs[id];
-    const dest = homePoint(room, x, z);
+    const dest = homePoint(room, x, id === "brianBed" ? z + night.brianOffset : z);
     const feet = approach ? homePoint(room, ...approach) : dest;
     // Switch from a book to the keyboard without getting out of the same chair.
     const sameSeat = approach && a.phase === "busy" && a.sit && dist(a.p, dest) < 0.01;
@@ -16033,7 +16097,7 @@ function createHouse(s, { P, pose, aim, play, stepSound, say, signal, cancel, vi
     return closest;
   }
   function stop(quiet = false) {
-    if (home.task?.a.night || (!quiet && home.onSofa(home.task))) night.leave();
+    if (!quiet && (home.task?.a.night || home.onSofa(home.task))) night.leave();
     visits.leave();
     if (!quiet) s.household.slider.cancel();
     home.holdDoor = false;
@@ -20973,12 +21037,40 @@ function sendHomeCat(a) {
   release();
   s.house.go(a);
 }
+function defendPillow() {
+  const frame = document.createElement("iframe");
+  frame.title = "I Was Here First";
+  frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;background:#211933";
+  frame.src = "arcade/first.html?sound=" + Number(!muted);
+  function close(event) {
+    const data = event.data;
+    if (event.source !== frame.contentWindow || data?.type !== "nova-bed" ||
+        !["perfect", "won", "lost", "bribed"].includes(data.ending)) return;
+    window.removeEventListener("message", close);
+    frame.remove();
+    houseGame = null;
+    muted = !!data.muted;
+    save("mute", +muted);
+    soundIcon();
+    dismiss();
+    s.house.night.resolveSpot(data.ending);
+    saveAdventure();
+    dirty = true;
+  }
+  release();
+  audio.pause(true);
+  houseGame = { frame() {}, pause() { frame.contentWindow.postMessage("pause", "*"); } };
+  window.addEventListener("message", close);
+  document.body.append(frame);
+  frame.onload = () => frame.focus();
+}
 function houseAction() {
   if (s.social) return s.stepAway();
   if (s.map) map();
   const h = s.house;
   if (h.departing) return h.waiting && s.household.open ? sendHomeCat(h.exit) : h.stop();
   if (h.travel) return;
+  if (h.night.canDefend) return defendPillow();
   if (h.blanketCat === h.p && h.fold < 1) {
     if (!h.checker) h.checkBlanket();
     return;
@@ -21499,6 +21591,7 @@ function houseHud() {
     h.familyVisit(h.task) && h.task.waiting ? "Waiting for Brian…" :
     h.task?.a.id === "cuddle" && h.task.waiting ? "Waiting for a lap…" :
     h.wakeForDinner ? "Make a Fuss" :
+    h.night.canDefend ? "Defend my spot" :
     h.task?.sleeping && !ready ? (h.blanketCat === p ? "Come out" : "Wake up") :
     h.task?.a.night ? (p.action === "carried" ? "Hop down" : "Stay here") :
     ready ? "Roll over" : roll ? (roll.rubbing ? "Belly rubs!" : "Belly up…") : h.travel
